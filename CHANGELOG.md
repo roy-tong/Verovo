@@ -1,3 +1,15 @@
+## 1.1.1 — 2026-11-29
+
+### Fixed
+
+- Pack/proof_export/policy guard unknown states instead of collapsing to `PASS`; a new registry guard test covers the pack path.
+- `case` subcommand resolves the acceptance home by walking up from the script, so a checkout inside the family no longer needs an environment variable.
+- `growovo_handoff` consumes the family contract `ovo.verovo-handoff/1`.
+
+### Verification
+
+- 844 healthcheck tests, 445 buyer-ledger tests and the selftest pass.
+
 ## 1.1.0 — 2026-11-29
 
 ### Added
