@@ -45,17 +45,17 @@ Task / Acceptance / Owner
 | Spending control | `budget_control.py`, `control_receipt.py`, `control_adapter.py`, `monitor_state.py` | Control-path inventory, one authorized stop, subsequent-spend and bypass coverage; existing receipt logic is reused |
 | Value and decisions | `tool_value.py`, `incrementality.py`, `experiment_runner.py`, `experiment_export.py`, `lab/`, `optimization_review.py` | Blinded replacement, paired tests, proxy/experiment comparison and held-out decision utility |
 
-### 2.1 The L1–L6 research coverage map
+### 2.1 The research coverage map
 
 This map manages research coverage; it does not describe six product subsystems:
 
 | Layer | Research object | Engineering delivery in this cycle | Long-term reserve |
 | --- | --- | --- | --- |
-| L1 Discovery & Presentation | Eligibility, retrieval, presentation, ranking and selection source | Observable fields, missing states and discovery diagnostics in one harness | Cross-harness comparability and distribution bias |
-| L2 Behavior | Task penetration, attempts, operations, retries and fallback | Unified grains, review queues and metric sensitivity | Behavioral baselines across task categories |
-| L3 Consumption | Usage, expected charges, bills, authorization and stopping | Evidence tiers, a real period and control receipts | Cross-supplier reconciliation bases |
-| L4 Outcome | Acceptance, quality, rework and complete cost | Acceptance and Cost per Verified Success on the same tasks | Monetized business value and risk |
-| L5 Incremental Value | Availability, replacement, portfolio and presentation interventions | A minimal Availability / Replacement Lift pilot | Presentation / Complementarity Lift |
+| Discovery & Presentation | Eligibility, retrieval, presentation, ranking and selection source | Observable fields, missing states and discovery diagnostics in one harness | Cross-harness comparability and distribution bias |
+| Behavior | Task penetration, attempts, operations, retries and fallback | Unified grains, review queues and metric sensitivity | Behavioral baselines across task categories |
+| Consumption | Usage, expected charges, bills, authorization and stopping | Evidence tiers, a real period and control receipts | Cross-supplier reconciliation bases |
+| Outcome | Acceptance, quality, rework and complete cost | Acceptance and Cost per Verified Success on the same tasks | Monetized business value and risk |
+| Incremental Value | Availability, replacement, portfolio and presentation interventions | A minimal Availability / Replacement Lift pilot | Presentation / Complementarity Lift |
 | L6 Portfolio | Reuse, replacement, task expansion, longitudinal cost and dependency concentration | A longitudinal baseline beginning with the second period | Tool portfolio procurement and the provider-side Adoption Analytics hypothesis |
 
 ADSEVO A/D/S/E/V/O is only a diagnostic view over these records: Availability maps to eligibility and authorization; Discovery separates Retrieved from Presented; Selection records decision authority; Execution reuses Operation/Attempt; Verification reuses financial and control evidence; Outcome reuses independent acceptance. Missing states remain `UNOBSERVABLE` or `UNPROVABLE`, never inferred.
@@ -81,12 +81,12 @@ M4 waits for M2 decision-level observations and multi-step tasks. M5 waits for u
 **Deliverables**
 
 - Extend rather than replace CORE objects with `eligible_task_set_ref`, `retrieved_candidate_ids`, `presented_candidate_ids`, `presentation_order`, `selection_source`, `abstained`, `prompt_version` and `harness_version`. Retrieval and presentation retain separate evidence; order and selection source are not collapsed.
-- Maintain an ADSEVO and L1–L6 coverage matrix mapped to CORE/CORR/METRICS. Reference existing objects first; a new enum requires proof that the existing vocabulary cannot express the observation.
-- Use the frozen research evidence tiers `E0 invoice_only / E1 contract / E2 events / E3 state_version`, with a projection manifest and content hash per tier.
+- Maintain an ADSEVO research coverage matrix mapped to CORE/CORR/METRICS. Reference existing objects first; a new enum requires proof that the existing vocabulary cannot express the observation.
+- Use the frozen research evidence tiers `invoice_only / contract / events / state_version`, with a projection manifest and content hash per tier.
 - Add two metric contracts:
   - `decision_reversal_rate`: rankable task queues form the denominator; report necessarily changed, tie-dependent and unchanged lists; fix tie handling and task-cluster bootstrap.
   - `proxy_experiment_disagreement`: only cohorts where both proxy and experiment produce a direction enter the denominator; zero denominator returns `cannot_estimate`, never 0%.
-- Promote the research assets into small public regression fixtures: GS-02 E0/E1/E2 projections, τ² per-task aggregates, and FiQA per-question outcomes with hashes. Large upstream datasets remain external under their own licenses.
+- Promote the research assets into small public regression fixtures: GS-02 invoice, contract and event projections, τ² per-task aggregates, and FiQA per-question outcomes with hashes. Large upstream datasets remain external under their own licenses.
 - Update `docs/`; managed enum changes start in `registry/vocabularies.yaml`, followed by the generator rather than hand-edited consumers.
 
 **Acceptance**
@@ -106,7 +106,7 @@ M4 waits for M2 decision-level observations and multi-step tasks. M5 waits for u
 
 **Acceptance**
 
-- GS-02 is undecidable at E0/E1 and distinguishes 400 operations payable at USD 360 from 100 operations payable at USD 90 at E2; the USD 270 difference recomputes.
+- GS-02 is undecidable at the invoice and contract levels and distinguishes 400 operations payable at USD 360 from 100 operations payable at USD 90 at the event level; the USD 270 difference recomputes.
 - Every evidence request maps to a concrete field or record; removing that record lowers the conclusion as specified.
 - `spend-actions` never executes or authorizes payment; `proof replay` returns the same result for the same input.
 
@@ -162,7 +162,7 @@ M4 waits for M2 decision-level observations and multi-step tasks. M5 waits for u
 
 **Deliverables**
 
-- Evaluate five strategies on held-out tasks: S1 LLM choice, S2 semantic relevance, S3 lowest call price, S4 historical success rate and S5 task-level value with complete cost.
+- Evaluate five strategies on held-out tasks: LLM choice, semantic relevance, lowest call price, historical success rate and task-level value with complete cost.
 - Reuse `optimization_review.py` and Lab for task, version, assignment, acceptance, cost and guardrail records. Report success, complete cost, rework, latency, budget-overrun share and decision change rate.
 - Provide offline evaluation and procurement review only. Do not implement a production router or change routing automatically.
 
@@ -246,7 +246,7 @@ Review blockers and evidence every two weeks, and scope every four weeks. New wo
 
 ## 9. First two weeks
 
-1. Review WP0 schema and metric design; confirm reuse of CORE, CORR and existing fields, complete the ADSEVO/L1–L6 coverage matrix, and avoid parallel names.
+1. Review WP0 schema and metric design; confirm reuse of CORE, CORR and existing fields, complete the ADSEVO research coverage matrix, and avoid parallel names.
 2. Freeze the public scope, licenses and hashes of the minimal GS-02, τ² and FiQA regression fixtures.
 3. Freeze denominator, tie and zero-denominator rules for `decision_reversal_rate` and `proxy_experiment_disagreement`.
 4. Map the eligible set, retrieved candidates, actual presentation, order and selection source for one harness; document why unavailable fields are `UNOBSERVABLE`.
@@ -259,7 +259,7 @@ Review blockers and evidence every two weeks, and scope every four weeks. New wo
 | Milestone | Status | Current implementation |
 | --- | --- | --- |
 | M0 Measurement contracts | Implemented | M7.1 Decision Reversal Rate and M7.2 Proxy-Experiment Decision Disagreement registered; DATA adds optional retrieval/presentation/selection fields |
-| M1 Consumption verification | Implemented on synthetic evidence | `verovo evidence-review`: E0–E3, payable range, operation attribution and evidence requests; GS-02 two-world regression |
+| M1 Consumption verification | Implemented on synthetic evidence | `verovo evidence-review`: 证据层级, payable range, operation attribution and evidence requests; GS-02 two-world regression |
 | M2 Behavioral measurement | Implemented on local records | `verovo review-queue`: participation/final/calls, preserved ties and task-cluster bootstrap |
 | M3 Control evidence | Implemented on local receipts | `verovo control-coverage`: controlled/uncontrolled/unknown, stop receipt and post-stop spend; avoided spend stays null |
 | M4 Tool incrementality | Implemented as paired evaluation | `verovo experiment-pairs`: exact McNemar, paired bootstrap, cost/quality and proxy disagreement |

@@ -29,7 +29,7 @@ The detailed module plan, work packages and acceptance commands live in [the R&D
 | M5 Decision utility | 13–16, conditional | Held-out strategy comparison and an actual decision changed by measurement |
 | M6 Real-period dogfood | 1–16, parallel | One real supplier period, actual buyer disposition and second-period reuse |
 
-The long-term coverage map is L1 Discovery, L2 Behavior, L3 Consumption, L4 Outcome, L5 Incremental Value and L6 Portfolio. ADSEVO is only an internal diagnostic label mapped to CORE objects. The current cycle delivers minimal L1–L5 slices and starts an L6 longitudinal baseline; it does not ship six subsystems or a tool-loyalty score.
+The long-term coverage map is Discovery, Behavior, Consumption, Outcome, Incremental Value and Portfolio. ADSEVO is only an internal diagnostic label mapped to CORE objects. The current cycle delivers minimal Discovery-to-Incremental slices and starts a Portfolio longitudinal baseline; it does not ship six subsystems or a tool-loyalty score.
 
 **Implementation status (2026-11-29):** the M0–M5 projections are implemented as local read-only commands (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) with CLI and MCP coverage. M6 remains blocked on a real supplier period and buyer disposition; synthetic fixtures do not substitute for it.
 

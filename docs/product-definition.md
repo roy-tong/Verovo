@@ -48,7 +48,7 @@ Charge and Incremental Value do not create parallel core objects.
 The research map additionally distinguishes **eligible, retrieved, presented,
 selected, executed, verified and accepted** states. Retrieved and presented are
 different observations; presentation does not prove model attention, and repeated
-selection does not prove preference or loyalty. The long-term L1–L6 map covers
+selection does not prove preference or loyalty. The long-term research coverage map covers
 Discovery, Behavior, Consumption, Outcome, Incremental Value and Portfolio. These
 are measurement views over the existing objects, not six new subsystems. Provider-
 side Tool Adoption Analytics is a future hypothesis; the product stays buyer-first

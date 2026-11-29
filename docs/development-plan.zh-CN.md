@@ -47,17 +47,17 @@ Task / Acceptance / Owner
 | 支出控制 | `budget_control.py`、`control_receipt.py`、`control_adapter.py`、`monitor_state.py` | 控制路径清单、真实授权停止、后续费用与旁路覆盖；不重写现有回执逻辑 |
 | 价值与决策 | `tool_value.py`、`incrementality.py`、`experiment_runner.py`、`experiment_export.py`、`lab/`、`optimization_review.py` | 盲法替换、配对检验、代理—实验对照、留出任务上的决策效用 |
 
-### 2.1 L1–L6 研究覆盖地图
+### 2.1 研究覆盖地图
 
 这张表管理研究覆盖，不代表六套产品子系统：
 
 | 层 | 研究对象 | 本周期工程交付 | 长期保留 |
 | --- | --- | --- | --- |
-| L1 Discovery & Presentation | 适用、召回、呈现、排序、选择来源 | 一个 Harness 的可观察字段、缺失状态与发现链诊断 | 跨 Harness 可比性与分发偏差 |
-| L2 Behavior | 任务渗透、尝试、操作、重试、回退 | 统一粒度、复核名单、口径敏感性 | 跨任务类别的行为基准 |
-| L3 Consumption | 用量、应付、账单、授权、停止 | 证据档位、真实账期与控制回执 | 跨供应商对账口径 |
-| L4 Outcome | 验收、质量、返工、完整成本 | 同批任务的验收与 Cost per Verified Success | 业务价值与风险货币化 |
-| L5 Incremental Value | 可用性、替换、组合、呈现干预 | Availability / Replacement Lift 最小 pilot | Presentation / Complementarity Lift |
+| Discovery & Presentation | 适用、召回、呈现、排序、选择来源 | 一个 Harness 的可观察字段、缺失状态与发现链诊断 | 跨 Harness 可比性与分发偏差 |
+| Behavior | 任务渗透、尝试、操作、重试、回退 | 统一粒度、复核名单、口径敏感性 | 跨任务类别的行为基准 |
+| Consumption | 用量、应付、账单、授权、停止 | 证据档位、真实账期与控制回执 | 跨供应商对账口径 |
+| Outcome | 验收、质量、返工、完整成本 | 同批任务的验收与 Cost per Verified Success | 业务价值与风险货币化 |
+| Incremental Value | 可用性、替换、组合、呈现干预 | Availability / Replacement Lift 最小 pilot | Presentation / Complementarity Lift |
 | L6 Portfolio | 复用、替换、任务扩张、长期成本、依赖集中 | 第二账期开始积累纵向基线 | 工具组合采购与供给侧 Adoption Analytics 假设 |
 
 ADSEVO 的 A/D/S/E/V/O 只作为上述记录的诊断视图：Availability 对应适用与授权，Discovery 分 Retrieved 与 Presented，Selection 记录决策方，Execution 沿用 Operation/Attempt，Verification 沿用财务与控制证据，Outcome 沿用独立验收。任何状态缺失都保留 `UNOBSERVABLE` 或 `UNPROVABLE`，不倒推。
@@ -83,12 +83,12 @@ M4 必须等 M2 的决策级观测与多步任务集就绪；M5 必须等 M4 产
 **交付**
 
 - 在 CORE/METRICS 中补齐，而不是替换现有对象：`eligible_task_set_ref`、`retrieved_candidate_ids`、`presented_candidate_ids`、`presentation_order`、`selection_source`、`abstained`、`prompt_version`、`harness_version`。召回与呈现分别留证，顺序与选择来源不得合并。
-- 为 ADSEVO 与 L1–L6 建一张到 CORE/CORR/METRICS 的覆盖矩阵，只引用已有对象；确需新增枚举时先证明现有词汇无法表达。
-- 证据档位使用研究已冻结的 `E0 invoice_only / E1 contract / E2 events / E3 state_version`；每档保存投影清单与内容哈希。
+- 为 ADSEVO 建一张到 CORE/CORR/METRICS 的覆盖矩阵，只引用已有对象；确需新增枚举时先证明现有词汇无法表达。
+- 证据档位使用研究已冻结的 `invoice_only / contract / events / state_version`；每档保存投影清单与内容哈希。
 - 新增两个指标合同：
   - `decision_reversal_rate`：分母为可排名任务队列；输出必然更换、取决于并列、名单相同三类；固定并列规则与任务聚类 bootstrap。
   - `proxy_experiment_disagreement`：分母为代理侧与实验侧均能给出方向的队列；分母为零输出 `cannot_estimate`，不得写 0%。
-- 将研究资产转为小型公开回归 fixture：GS-02 的 E0/E1/E2 投影、τ² 的逐任务聚合结果、FiQA 的逐题结果与哈希。原始上游数据继续按各自许可外置，不把大数据集复制进产品仓库。
+- 将研究资产转为小型公开回归 fixture：GS-02 的账单、合同与事件投影、τ² 的逐任务聚合结果、FiQA 的逐题结果与哈希。原始上游数据继续按各自许可外置，不把大数据集复制进产品仓库。
 - 在 `docs/` 更新字段与口径说明；需要改枚举时只改 `registry/vocabularies.yaml`，再运行生成器，不手改下游消费者。
 
 **验收**
@@ -108,7 +108,7 @@ M4 必须等 M2 的决策级观测与多步任务集就绪；M5 必须等 M4 产
 
 **验收**
 
-- GS-02 在 E0/E1 输出不可判定，在 E2 区分 400 个操作应付 360 美元与 100 个操作应付 90 美元；差额 270 美元可复算。
+- GS-02 在账单与合同层输出不可判定，在事件层区分 400 个操作应付 360 美元与 100 个操作应付 90 美元；差额 270 美元可复算。
 - 每个补证请求都能落到具体缺失字段或记录；移除该记录后结论按预期降级。
 - `spend-actions` 仍不执行或授权付款；`proof replay` 对同输入返回一致结果。
 
@@ -164,7 +164,7 @@ M4 必须等 M2 的决策级观测与多步任务集就绪；M5 必须等 M4 产
 
 **交付**
 
-- 在留出任务上评估五种选择策略：S1 LLM 自主选择、S2 语义相关性、S3 单次成本最低、S4 历史成功率、S5 任务级价值与完整成本。
+- 在留出任务上评估五种选择策略：LLM 自主选择、语义相关性、单次成本最低、历史成功率和任务级价值与完整成本。
 - 复用 `optimization_review.py` 和 Lab 记录任务、版本、分配、验收、成本与 guardrail；输出通过率、完整成本、返工、延迟、超预算比例和决策改变率。
 - 只做离线评估和采购建议复核，不实现生产自动 Router，不自动修改路由。
 
@@ -248,7 +248,7 @@ python3 scripts/seo_check.py
 
 ## 9. 前两周执行清单
 
-1. 为 WP0 建一个 schema/指标设计评审，确认复用 CORE、CORR 和现有字段，完成 ADSEVO/L1–L6 覆盖矩阵，不引入平行命名。
+1. 为 WP0 建一个 schema/指标设计评审，确认复用 CORE、CORR 和现有字段，完成 ADSEVO 覆盖矩阵，不引入平行命名。
 2. 固定 GS-02、τ²、FiQA 三个最小回归 fixture 的公开范围、许可与哈希。
 3. 冻结 `decision_reversal_rate` 和 `proxy_experiment_disagreement` 的分母、并列与零分母规则。
 4. 为一个 Harness 写出适用集合、召回候选、实际呈现、顺序和选择来源的源格式映射；不可见字段列出 `UNOBSERVABLE` 原因。
@@ -261,7 +261,7 @@ python3 scripts/seo_check.py
 | 里程碑 | 状态 | 当前实现 |
 | --- | --- | --- |
 | M0 计量契约 | 已实现 | M7.1 Decision Reversal Rate、M7.2 Proxy-Experiment Decision Disagreement 已入 registry；DATA 增加 retrieval/presentation/selection 可选字段 |
-| M1 消费核验 | 已实现（合成证据） | `verovo evidence-review`：E0–E3、应付区间、操作归属、补证请求；GS-02 两世界回归 |
+| M1 消费核验 | 已实现（合成证据） | `verovo evidence-review`：证据层级、应付区间、操作归属、补证请求；GS-02 两世界回归 |
 | M2 行为度量 | 已实现（本地记录） | `verovo review-queue`：参与/末轮/调用量、并列保留、任务聚类 bootstrap |
 | M3 控制证据 | 已实现（本地回执） | `verovo control-coverage`：受控/未受控/未知覆盖、停止回执、停止后费用；实际避免支出保持 null |
 | M4 工具增量 | 已实现（配对评估） | `verovo experiment-pairs`：精确 McNemar、配对 bootstrap、成本/质量、代理不一致率 |
