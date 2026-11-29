@@ -125,6 +125,8 @@ TOOLS = [
                 "design": {"type": "string", "description": "local experiment-design JSON path"},
                 "out": {"type": "string", "description": "new local experiment-contract JSON or alert-outbox JSONL path"},
                 "alert_id": {"type": "string", "description": "alert_resolution: alert id in file"},
+                "registry": {"type": ["string", "object"],
+                             "description": "alert_resolution: authorized local registry path or object"},
                 "granularity": {"type": "string", "enum": ["minute", "hour", "day"],
                                 "description": "monitor_series UTC bucket size"},
                 "scope": {"type": "object", "description": "monitor_series optional task_id/tool/model scope"},
@@ -288,7 +290,12 @@ def _run_economics_ops(args):
         return _text(spend_forecast.evaluate(args["state"], spec))
     if action == "alert_resolution":
         alert = alert_resolution.load_alert(args["file"], args["alert_id"])
-        return _text(alert_resolution.from_alert(alert))
+        registry = args.get("registry")
+        if isinstance(registry, str) and registry.strip():
+            registry = alert_resolution.load_registry(registry)
+        if registry is not None and not isinstance(registry, dict):
+            raise ValueError("registry must be a path or an object")
+        return _text(alert_resolution.from_alert(alert, registry=registry))
     if action == "experiment_run":
         spec = json.loads(Path(args["contract"]).read_text(encoding="utf-8"))
         return _text(experiment_runner.run(spec, args["out"], process_runner=run_process))

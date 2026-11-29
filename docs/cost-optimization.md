@@ -164,10 +164,11 @@ To turn one alert into a shared next-action contract:
 
 ```bash
 verovo monitor resolution --file spend-alerts.jsonl --alert ALERT_ID > alert-resolution.json
+verovo monitor resolution --file spend-alerts.jsonl --alert ALERT_ID --registry authorized-registry.json > alert-resolution.json
 python3 -m ovo_acceptance resolution alert-resolution.json --json
 ```
 
-The projection maps orphan calls to task-mapping data, price drift to applicable-rule data, and retry/spend anomalies to buyer business options. It executes no retry, pause, purchase or supplier disposition. A retry-path pause option remains a recommendation whose external effect needs separate verification.
+Orphan anomalies carry event/operation/attempt identities. A `verovo.agent-task-registry/1` with a `mappings` array can resolve a unique task identity; a `verovo.approved-billing-rule-registry/1` with a `rules` array can resolve an exact tool/model/currency/price match. Both require source references on matched records. A unique match produces a side-effect-free local reprojection proposal; missing or conflicting matches remain `data_needed`, never guessed. Retry/spend anomalies remain buyer business options. No source record, retry, pause, purchase or supplier disposition is changed.
 
 ## Task-spend forecast
 

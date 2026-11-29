@@ -420,6 +420,53 @@ def cmd_check(args) -> int:
                       prom_path=getattr(args, "export_prometheus", None))
 
 
+def cmd_sources(args) -> int:
+    """Inventory every permitted local runtime, optionally analyzing each one."""
+    try:
+        since, until = _validate_run_args(args)
+        inventory = discover_mod.inventory(
+            since_days=None if (args.all or since or until) else args.days,
+            explicit_dir=args.dir, scan_all=args.all, since=since, until=until)
+        window_label = _window_label(args, since, until)
+    except _InputError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    labels = {"codex": "Codex", "claude": "Claude Code"}
+    print("Local runtime inventory")
+    for row in inventory["runtimes"]:
+        label = labels.get(row["runtime"], row["runtime"])
+        if row["file_count"]:
+            print("- %s: %d file(s) | %s .. %s | %s" % (
+                label, row["file_count"], row["earliest"] or "unknown",
+                row["latest"] or "unknown", row["root"]))
+        else:
+            print("- %s: no files | %s%s" % (
+                label, row["root"], (" | " + row["note"]) if row.get("note") else ""))
+    print("Boundary: %s" % inventory["boundary"])
+    if not args.check:
+        return 0
+    selected = [row for row in inventory["runtimes"]
+                if row["file_count"] and args.runtime in ("auto", row["runtime"])]
+    if not selected:
+        print("error: no discovered runtime matches --runtime %s" % args.runtime,
+              file=sys.stderr)
+        return 2
+    command = "python3 healthcheck/verovo " + shlex.join(
+        getattr(args, "_argv", sys.argv[1:]) or ["sources"])
+    result = 0
+    for row in selected:
+        label = labels.get(row["runtime"], row["runtime"])
+        html_path = "%s-%s.html" % (args.out_prefix, row["runtime"])
+        json_path = "%s-%s.json" % (args.out_prefix, row["runtime"])
+        print("\nAnalyzing %s (%d file(s))…" % (label, row["file_count"]))
+        code = _run_check(
+            row["files"], "own-data", window_label, command, html_path,
+            json_path, None, None, not args.no_history, project=args.project,
+            runtime=row["runtime"])
+        result = result or code
+    return result
+
+
 def cmd_demo(args) -> int:
     fixture = _demo_fixture_path()
     if not os.path.isfile(fixture):
@@ -1482,7 +1529,9 @@ def cmd_monitor(args) -> int:
             return 0
         if args.monitor_action == "resolution":
             alert = alert_resolution_mod.load_alert(args.file, args.alert)
-            print(json.dumps(alert_resolution_mod.from_alert(alert), ensure_ascii=False, indent=2))
+            registry = alert_resolution_mod.load_registry(args.registry) if args.registry else None
+            print(json.dumps(alert_resolution_mod.from_alert(alert, registry=registry),
+                             ensure_ascii=False, indent=2))
             return 0
         if args.monitor_action == "notify":
             payload = monitor_alerts_mod.emit(
@@ -2076,7 +2125,8 @@ def cmd_economics(args) -> int:
         if args.markdown:
             with open(args.markdown, "w", encoding="utf-8") as fh:
                 fh.write(economics_mod.report_markdown(result) + "\n")
-        print(economics_mod.report_text(result))
+        print(economics_mod.report_text(result) if args.details
+              else economics_mod.business_report_text(result))
         if args.json:
             print("\nJSON -> %s" % os.path.abspath(args.json))
         if args.markdown:
@@ -2277,6 +2327,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_econ.add_argument("--case", required=True, help="task-economics case JSON")
     p_econ.add_argument("--json", metavar="PATH", help="write machine-readable result")
     p_econ.add_argument("--markdown", metavar="PATH", help="write human-readable result")
+    p_econ.add_argument("--details", action="store_true",
+                        help="show calculation rows, coverage and audit details in the terminal")
     p_econ.set_defaults(func=cmd_economics)
 
     p_check = sub.add_parser("check", help="check local agent logs (default)")
@@ -2303,6 +2355,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--export-prometheus", metavar="PATH", default=None,
                          help="export report to Prometheus text format")
     p_check.set_defaults(func=cmd_check)
+
+    p_sources = sub.add_parser(
+        "sources", help="inventory every permitted local runtime, optionally analyze each")
+    _add_filter_args(p_sources)
+    p_sources.add_argument("--check", action="store_true",
+                           help="run a complete healthcheck report for every discovered runtime")
+    p_sources.add_argument("--out-prefix", default="verovo-source-report",
+                           help="report prefix; writes <prefix>-<runtime>.html|json")
+    p_sources.add_argument("--no-history", action="store_true",
+                           help="do not append per-runtime runs to local history")
+    p_sources.set_defaults(func=cmd_sources)
 
     p_demo = sub.add_parser("demo", help="run on a bundled synthetic session")
     p_demo.add_argument("--html", metavar="PATH", default=None)
@@ -2678,6 +2741,8 @@ def build_parser() -> argparse.ArgumentParser:
         "resolution", help="project one local alert into ovo.problem-resolution/1; read-only")
     p_mon_resolution.add_argument("--file", required=True, help="alert JSON or outbox JSONL")
     p_mon_resolution.add_argument("--alert", required=True, help="alert_id")
+    p_mon_resolution.add_argument("--registry", default="",
+                                  help="authorized local task-mapping or approved-billing-rule registry JSON")
     p_mon_resolution.add_argument("--json", action="store_true")
     p_mon_resolution.set_defaults(func=cmd_monitor)
     p_mon_forecast = msub.add_parser(

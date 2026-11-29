@@ -205,14 +205,19 @@ def anomalies(records: List[Dict[str, Any]], baseline_payload: Dict[str, Any], *
                 "task_id": task_id, "day": day, "retries": count,
                 "severity": "high", "suggestion": "inspect the failing step; retries may be billed more than once",
             })
-    orphan_days: Dict[str, int] = {}
+    orphan_records: Dict[str, list] = {}
     for record in records:
         if not record["task_id"]:
-            orphan_days[_day(record)] = orphan_days.get(_day(record), 0) + 1
-    for day, count in sorted(orphan_days.items()):
+            orphan_records.setdefault(_day(record), []).append(record)
+    for day, rows in sorted(orphan_records.items()):
+        refs = [{key: row.get(key) for key in (
+            "event_id", "operation_id", "attempt_id", "tool", "model", "source")}
+                for row in rows[:50]]
         found.append({
             "schema": ANOMALY_SCHEMA, "kind": "orphan_call",
-            "day": day, "records": count, "severity": "low",
+            "day": day, "records": len(rows), "severity": "low",
+            "observation_refs": refs, "observation_ref_count": len(rows),
+            "observation_refs_truncated": len(rows) > len(refs),
             "suggestion": "map these calls to a task or keep them as unallocated cost",
         })
     return found

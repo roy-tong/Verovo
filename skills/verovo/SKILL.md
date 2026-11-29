@@ -53,7 +53,9 @@ verovo monitor freeze-baseline --file USAGE --state STATE
 verovo monitor track --file USAGE --state STATE
 verovo monitor series --state STATE --granularity day
 verovo monitor notify --state STATE --out ALERTS_JSONL --severity medium
-verovo monitor resolution --file ALERTS_JSONL --alert ALERT_ID
+verovo monitor resolution --file ALERTS_JSONL --alert ALERT_ID [--registry AUTHORIZED_REGISTRY_JSON]
+verovo sources
+verovo sources --check --out-prefix PREFIX
 verovo monitor forecast --state STATE --contract FORECAST_JSON
 verovo budget check --state STATE --budget BUDGET
 verovo budget apply --adapter HOLD_ADAPTER --decision HOLD_DECISION --receipt-out NEW_RECEIPT

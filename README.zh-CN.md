@@ -69,7 +69,14 @@ python3 healthcheck/verovo economics \
   --json economics.json --markdown economics.md
 ```
 
-完整经济性尚不成立时，结果仍保留已归因子 total。未知成本、结果和 ROI 保持未知，不会被写成零。
+终端默认先展示已确认的经济结果、未决业务事项和下一步；追加 `--details` 可查看计算行与审计细节。完整经济性尚不成立时，结果仍保留已归因子 total。未知成本、结果和 ROI 保持未知，不会被写成零。
+
+自动发现本机所有受支持的 Agent 运行时，并分别完成分析：
+
+```bash
+python3 healthcheck/verovo sources
+python3 healthcheck/verovo sources --check --out-prefix /tmp/verovo-source
+```
 
 ## 从费用检查走到优化复核
 

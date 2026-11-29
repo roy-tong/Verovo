@@ -36,13 +36,19 @@ class MonitorTest(unittest.TestCase):
         rows = [row(day) for day in range(1, 9)]
         rows.append(row(9, unit_price="2"))
         rows.extend(row(10, task="t-retry", retry=True) for _ in range(6))
-        rows.append(row(11, task=""))
+        orphan = row(11, task="")
+        orphan.update(event_id="event-1", operation_id="operation-1", attempt_id="attempt-1")
+        rows.append(orphan)
         records = monitor.load_records(self.write(rows))
         found = monitor.anomalies(records, monitor.baseline(records))
         kinds = {item["kind"] for item in found}
         self.assertIn("unit_price_drift", kinds)
         self.assertIn("retry_storm", kinds)
         self.assertIn("orphan_call", kinds)
+        orphan_anomaly = next(item for item in found if item["kind"] == "orphan_call")
+        self.assertEqual("event-1", orphan_anomaly["observation_refs"][0]["event_id"])
+        self.assertEqual("operation-1", orphan_anomaly["observation_refs"][0]["operation_id"])
+        self.assertEqual("attempt-1", orphan_anomaly["observation_refs"][0]["attempt_id"])
 
     def test_insufficient_baseline_is_explicit(self):
         rows = [row(1), row(2), row(3)]
