@@ -20,7 +20,7 @@ def fingerprint(payload):
 
 def fixture():
     payload = {
-        "schema": "growovo.verovo-handoff/1",
+        "schema": "ovo.verovo-handoff/1",
         "run_id": "synthetic-run",
         "operations": [{
             "operation_id": "op-1", "run_id": "synthetic-run",

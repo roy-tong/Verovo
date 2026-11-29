@@ -3121,6 +3121,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def find_acceptance_home():
+    """找到 `ovo-acceptance` 运行时的目录，找不到返回 None。
+
+    以前 `case` 子命令硬编码 `Path(__file__).parents[4] / "ovo-acceptance"`：
+    只在主工作树处于那个固定深度时成立。在 `git worktree` 或
+    `临时工作区/<agent>/` 里跑时层级不同，`verovo case` 直接报"运行时未找到"
+    ——而那正是资产库要求必须能登记的场景。改成从包目录逐级向上找真正含
+    `ovo_acceptance/casebook.py` 的那一层；`OVO_ACCEPTANCE_HOME` 仍然优先。
+    """
+    override = os.environ.get("OVO_ACCEPTANCE_HOME")
+    if override:
+        return Path(override)
+    here = Path(__file__).resolve().parent
+    for ancestor in [here] + list(here.parents):
+        candidate = ancestor / "ovo-acceptance"
+        if (candidate / "ovo_acceptance" / "casebook.py").is_file():
+            return candidate
+    return None
+
+
 def main(argv=None) -> int:
     # Windows consoles default to legacy code pages (cp1252/cp936) that cannot
     # encode every glyph in the report output; degrade to '?' instead of
@@ -3132,8 +3152,8 @@ def main(argv=None) -> int:
             pass
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "case":
-        acceptance_home = Path(os.environ.get("OVO_ACCEPTANCE_HOME") or Path(__file__).resolve().parents[4] / "ovo-acceptance")
-        if not acceptance_home.is_dir():
+        acceptance_home = find_acceptance_home()
+        if acceptance_home is None or not acceptance_home.is_dir():
             print("OVO 案例运行时未找到，请设置 OVO_ACCEPTANCE_HOME", file=sys.stderr)
             return 2
         sys.path.insert(0, str(acceptance_home))

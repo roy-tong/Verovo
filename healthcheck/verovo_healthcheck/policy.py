@@ -32,6 +32,14 @@ ACTION_TYPES = ("coupon", "price_change", "bundle", "offer", "refund",
                 "inventory_change")
 TIERS = ("auto", "approval", "forbidden")
 
+# 判定的三种档位。它以前只以字面量形式散在 `audit_executions` 里（`counts` 的键
+# 和每处 `entry["grade"]`），没有一处声明"合法档位有哪些"。收在这里之后，
+# `ovo-acceptance/contracts/family-vocabulary.json` 的
+# `local_vocabularies.verovo.policy.grades` 可以按集合比对它，
+# 改档位就会在家族侧失败。
+# 注意 outside_policy：规则没覆盖时它不是通过，家族里落 UNPROVEN。
+GRADES = ("complies", "violates", "outside_policy")
+
 
 class PolicyError(ValueError):
     pass
@@ -96,7 +104,7 @@ def _match_rule(policy: Dict[str, Any],
 def audit_executions(policy: Dict[str, Any],
                      executions: List[Dict[str, Any]]) -> Dict[str, Any]:
     findings: List[Dict[str, Any]] = []
-    counts = {"complies": 0, "violates": 0, "outside_policy": 0}
+    counts = {grade: 0 for grade in GRADES}
     for ex in executions:
         rule = _match_rule(policy, ex)
         entry: Dict[str, Any] = {

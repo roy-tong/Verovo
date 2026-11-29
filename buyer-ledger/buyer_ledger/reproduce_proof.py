@@ -15,6 +15,14 @@ from typing import Any, Dict
 
 from . import reproduce
 
+# 家族证明契约的正本是 `ovo-acceptance/ovo_acceptance/proof.py`。这里与
+# `healthcheck/verovo_healthcheck/proof_export.py` 各自独立可安装，都不在运行时
+# 依赖那个兄弟目录，所以各自声明同一份常量；`ovo-acceptance/tests/`
+# `test_family_proof_vocabulary.py` 负责静态比对这些副本是否仍然一致。
+PROOF_SCHEMA = "ovo.proof/1"
+CHECKS_SCHEMA = "ovo.proof-checks/1"
+REPLAY_SCHEMA = "ovo.replay-manifest/1"
+
 
 class ProofExportError(ValueError):
     pass
@@ -164,14 +172,14 @@ def export_proof(source_dir: str | Path, out_dir: str | Path, *, by: str) -> Dic
             "escalations": [],
         }
         replay = {
-            "schema": "ovo.replay-manifest/1", "contract_id": contract_id,
+            "schema": REPLAY_SCHEMA, "contract_id": contract_id,
             "status": "UNAVAILABLE",
             "commands": [{"name": "validate-projection",
                           "argv": ["python3", "-m", "ovo_acceptance", "proof", "${PROOF_DIR}"]}],
             "inputs": [], "missing": ["self-contained source inputs are not copied into this projection"],
         }
         proof = {
-            "schema": "ovo.proof/1", "proof_id": "proof-" + safe_period,
+            "schema": PROOF_SCHEMA, "proof_id": "proof-" + safe_period,
             "contract_id": contract_id, "product": "verovo", "generated_at": generated,
             "environment": {"generator": reproduce.GENERATOR,
                             "generator_version": reproduce.GENERATOR_VERSION},
@@ -185,7 +193,7 @@ def export_proof(source_dir: str | Path, out_dir: str | Path, *, by: str) -> Dic
         }
         _write(temp / "bundle.json", bundle)
         _write(temp / "contract.json", contract)
-        _write(temp / "checks.json", {"schema": "ovo.proof-checks/1",
+        _write(temp / "checks.json", {"schema": CHECKS_SCHEMA,
                                       "contract_id": contract_id, "checks": checks})
         _write(temp / "proof.json", proof)
         _write(temp / "replay/manifest.json", replay)

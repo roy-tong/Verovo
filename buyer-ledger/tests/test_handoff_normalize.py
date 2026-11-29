@@ -12,7 +12,7 @@ from tests.test_growovo_handoff import fingerprint
 
 def fixture(**overrides):
     payload = {
-        "schema": "growovo.verovo-handoff/1",
+        "schema": "ovo.verovo-handoff/1",
         "run_id": "r1",
         "operations": [
             {

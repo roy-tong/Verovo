@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-SOURCE_SCHEMA = "growovo.verovo-handoff/1"
+SOURCE_SCHEMA = "ovo.verovo-handoff/1"
 EVIDENCE_SCHEMA = "verovo.growovo-evidence/1"
 
 

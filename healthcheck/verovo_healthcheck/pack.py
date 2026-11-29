@@ -198,8 +198,27 @@ def evaluate(events, claims):
             "note": "attempt groups without operation evidence are disclosed, "
                     "not folded into counts",
         }
+        _fill_unimplemented(r)
         results.append(r)
     return results
+
+
+def _fill_unimplemented(result: dict) -> None:
+    """注册表声明 supported、但本模块没有计算的不变量，必须显式记 UNPROVABLE。
+
+    以前 `human_report` 对缺项是 `if not v: continue`——直接在报告里跳过。
+    于是"在 registry 里加一条 supported、忘了改代码"会让报告少一行、
+    汇总仍然 "all PASS"。声明与实现之间的缺口被静默吸收，正是这类注册表
+    最容易退化成的状态：文档而不是契约。
+    """
+    for inv in REGISTRY["invariants"]:
+        if inv["status"] != "supported" or inv["id"] in result:
+            continue
+        result[inv["id"]] = {
+            "verdict": UNPROVABLE,
+            "reason": "declared supported in pack_invariants.json but this pack computes "
+                      "no result for it — the registry and the implementation disagree",
+        }
 
 
 def human_report(results, metadata_warnings, claims_mode, registry):
@@ -214,6 +233,10 @@ def human_report(results, metadata_warnings, claims_mode, registry):
                 continue
             v = r.get(inv["id"])
             if not v:
+                # `_fill_unimplemented` 之后不该出现；留着这一行是为了万一有别的
+                # 入口构造 results，也不至于把一条声明静默吞掉。
+                lines.append(f"  ?  {inv['id']:<22} NO RESULT (declared supported)")
+                counts[UNPROVABLE] = counts.get(UNPROVABLE, 0) + 1
                 continue
             counts[v["verdict"]] = counts.get(v["verdict"], 0) + 1
             mark = {PASS: "✓ PASS ", FAIL: "✗ FAIL ", UNPROVABLE: "? UNPROVABLE"}[v["verdict"]]

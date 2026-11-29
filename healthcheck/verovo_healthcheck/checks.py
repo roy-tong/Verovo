@@ -19,6 +19,14 @@ from .model import (CheckResult, Evidence, Finding, Overview, RetryChain,
 ERROR_RUN_MIN = 3          # consecutive same-tool failures needed for HC-03
 MAX_EVIDENCE = 50
 
+# 一次检查的四种判决。文档上一行就写着这四个词，但代码里它们只以字面量形式散在
+# 二十来处 `res.status = "..."` 里，没有一处声明"合法判决有哪些"。收在这里之后
+# `ovo-acceptance/contracts/family-vocabulary.json` 的
+# `local_vocabularies.verovo.checks.verdicts` 才能按集合比对它。
+# "unknown" 不在这张表里：它是会话记录本身的解析状态（见 `_session_key` 附近），
+# 不是一次检查的判决。
+VERDICTS = ("ok", "finding", "unprovable", "info")
+
 
 def _short(session_id: str) -> str:
     return session_id[:8] if session_id else "?"
