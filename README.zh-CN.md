@@ -2,65 +2,80 @@
 
 <img src="assets/verovo-logo-card.png" alt="Verovo" width="300">
 
-**发现那些你原本不知道的经济问题。**
+**知道 Agent 花了多少钱，又创造了多少价值。**
 
-Verovo 是面向 AI Agent 的独立经济度量产品。它帮助开发者、AI 团队、财务和采购发现异常支出、独立核验供应商账单，并比较不同工具、模型和工作流获得合格业务结果的真实成本。
+开源 Agent 消费核验与经济价值度量基础设施。核验 AI 支出，度量任务经济性，评价 Agent 与工具的实际价值。
 
-[OVO 统一官网](https://roy-tong.github.io/ovo/) · [English](README.md) · [买方指南](docs/buyer-review.md) · [账期重放示例](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
+Verovo 是面向 AI Agent 的独立经济度量服务，帮助开发者、AI 团队、财务和采购发现异常支出、核验供应商账单，并比较不同工具、模型和工作流在合格结果上的真实成本。
 
-**关注进展：** [X @elliwoodtong](https://x.com/elliwoodtong) · [加入 OVO Discord](https://discord.gg/UqrM8MCXb)
+[OVO 统一官网](https://roy-tong.github.io/ovo/) · [English](README.md) · [买方指南](docs/buyer-review.md) · [重放示例](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
+
+**关注研发进展：**[X @elliwoodtong](https://x.com/elliwoodtong) · [加入 OVO Discord](https://discord.gg/UqrM8MCXb)
 
 [![CI](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml/badge.svg)](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml)
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-## 平台能告诉你收了多少，Verovo 核验这些投入值不值
+## 为什么需要 Verovo
 
-Agent 平台、网关和可观测工具已经能展示用量与价格。买方仍然需要独立答案：哪一次重试没有创造价值，哪一行账单需要补证，哪个工具能用合理成本交付一个被接受的任务。
+Agent 正在开始代表我们消费。它们选择模型、调用 MCP 工具、购买 API 服务，并以高频率持续运行。Agent 不再只是生产工具，它正在成为一种经济行为主体。
 
-Verovo 连接 Agent 日志、供应商记录和独立验收的业务结果，同时把财务正确性、控制、交付和价值保持为不同结论，而不是压成一个不透明的总分。
+但监督与度量并没有同步跟上。大多数用户无法回答 Agent 实际花了多少钱、这些费用是否真实且经过授权、哪些工具创造了价值，以及哪些支出来自失败重试和冗余操作。这是一个**经济监督缺口**——自主经济行为与核验能力之间的缺口。Verovo 的存在就是为了补上它。
 
-### 三种经济度量服务
+## 问题所在：平台能告诉你收了多少钱，Verovo 核验这些钱值不值
 
-| 服务 | 最小输入 | 业务交付 |
+Agent 平台、网关和可观测工具已经能展示用量与价格。但买方仍需要一个独立答案：哪次重试没有创造价值，哪条账单需要补证，哪个工具能以合理成本交付合格任务。
+
+Verovo 把 Agent 日志、供应商记录和独立验收的业务结果关联起来，不把财务正确性、控制、交付和价值压成一个不透明的分数。
+
+## 你会得到什么
+
+- **度量行为。** 观察 Agent 的选择、调用、执行和真实业务操作。
+- **核验资金。** 核验 Agent 消费的真实性、准确性、授权和预算约束。
+- **归因价值。** 在明确的对照条件下评价 Agent 和工具的实际经济贡献。
+- **改善决策。** 选择更合适的 Agent、工具和预算分配策略。
+
+### 三项经济服务
+
+| 服务 | 从什么开始 | 业务交付 |
 | --- | --- | --- |
-| **Agent Spend Healthcheck** | 可访问的 Agent 日志和用量记录 | 费用分布、重试、异常，以及低效支出对应的任务 |
-| **Independent Bill Audit** | 供应商账单和买方侧记录 | 重算费用、可支持差额、未决金额和可用于争议处理的证据 |
-| **Agent Economics Optimization** | 真实任务、成本和验收结果 | 工具/模型比较、受控实验，以及优化结果的独立复核 |
+| **Agent 费用体检** | 可访问的 Agent 日志和用量记录 | 成本分布、重试、异常和低效支出背后的任务 |
+| **独立账单审计** | 一份供应商账单和买方侧记录 | 重新核算的费用、有依据的差异、未决金额和可用于争议的材料 |
+| **Agent 经济性优化** | 真实任务、成本和验收结果 | 工具/模型比较、受控实验和对优化结果的独立复核 |
 
-一个有用的首次结果很直接：**“我发现了一个此前看不见的经济问题。”** 如果没有异常，在明确边界内给出可靠核验，同样是一种有效交付。
+有用的首个结果很直接：**“我发现了一个之前看不见的经济问题。”** 没有异常时，一次可靠的、有边界的核验同样是有效交付。
 
-## 从一笔费用走到经济决定
+## 真实案例：度量发现了仪表盘看不见的问题
 
-1. **发现真实使用环境。** 识别支持的本地 Agent Runtime 及其记录能证明什么；订阅用量不自动等于边际现金账单。
-2. **计算任务经济性。** 连接 Task、Operation 和 Attempt 身份，修订不重复计数，不同币种不强行相加。
-3. **定位异常。** 找出异常费用、重试循环、孤儿调用和证据缺口。
-4. **独立核验。** 使用明确的供应商规则，分别呈现已确认、估算和未决金额。
-5. **比较并复核。** 运行可比任务，比较每个合格结果的成本，在宣布方案更好之前先检查质量。
+Verovo 源于覆盖 **110+ 个仓库**的公开测量工作，产出 **65+ 项有证据支撑的发现，覆盖 5 类反复出现的计量问题**。这些复现证明的是技术测量能力，不是客户节省或付费采用。
 
-Verovo 不需要再做一个模型网关。现有网关和 Runtime 负责执行控制，Verovo 检查控制范围、回读和后续证据。
+另有一个 **4.50 美元的合成账单差额**，用来说明历史计价规则为什么必须进入计算。它是测试夹具，不是客户损失，也不是已挽回金额。
 
-## 证据来自度量，而不是更大的看板
+[阅读 Token 计量缺陷报告](campaigns/audit-report-2026-09.md) · [查看主张与复现](https://roy-tong.github.io/Verovo/claims.html)
 
-Verovo 起源于对 **110+ 个仓库**的公开测量，形成了 **65+ 条证据支持的发现，覆盖 5 类重复计费问题**。这些复现证明技术度量能力，不代表客户已经节省费用或付费采用。
+## 如何工作
 
-另一个 **4.50 美元的合成计费差异**说明历史价格规则为什么必须进入计算链。它是测试夹具，不是客户损失，也不是实际追回金额。
+1. **发现真实环境。** 识别受支持的本地 Agent 运行时及其可证明的记录；订阅用量不自动等于边际现金支出。
+2. **计算经济性。** 关联任务、操作和尝试身份，不重复计算修订，也不混淆不同币种。
+3. **调查异常。** 发现异常成本、重试循环、无任务归属调用和证据缺口。
+4. **独立审计。** 应用明确的供应商规则，让已确认、估算和未决金额保持分离。
+5. **比较并复核。** 运行可比任务，度量每个合格结果的成本，在宣布某方案更优之前复核质量。
 
-[阅读 Token-Accounting Bug Report](campaigns/audit-report-2026-09.md) · [查看主张与复现](https://roy-tong.github.io/Verovo/claims.html)
+Verovo 不需要成为另一个模型网关。现有网关和运行时负责执行控制；Verovo 核验其范围、回读和后续证据。
 
-## 运行第一次费用检查
+## 快速开始
 
 ```bash
-# 稳定版
+# Stable
 <!--OVO:verovo-stable-->pipx install verovo==1.0.0
 verovo review --sample<!--/OVO:verovo-stable-->
-# 预发行验收版
+# Preview
 <!--OVO:verovo-preview-->pipx install verovo==1.0.0
 verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 ```
 
-这个离线合成复核用本地观察对照明确的费用与交付标准。继续查看任务经济性：
+离线合成复核把明确的收费与交付标准同本地观察进行比较。任务经济性：
 
 ```bash
 git clone https://github.com/roy-tong/Verovo.git && cd Verovo
@@ -69,48 +84,60 @@ python3 healthcheck/verovo economics \
   --json economics.json --markdown economics.md
 ```
 
-终端默认先展示已确认的经济结果、未决业务事项和下一步；追加 `--details` 可查看计算行与审计细节。完整经济性尚不成立时，结果仍保留已归因子 total。未知成本、结果和 ROI 保持未知，不会被写成零。
+终端报告优先展示已确认经济性、未决业务事项和下一步；加 `--details` 查看计算行与审计明细。完整经济性不完整时仍保留已归集小计。未知成本、结果和 ROI 保持未知，而不是变成零。
 
-自动发现本机所有受支持的 Agent 运行时，并分别完成分析：
+自动发现所有受支持的本地 Agent 运行时并分别分析，无需手动寻找日志：
 
 ```bash
 python3 healthcheck/verovo sources
 python3 healthcheck/verovo sources --check --out-prefix /tmp/verovo-source
 ```
 
-## 从费用检查走到优化复核
+## 质量与信任
 
-```text
-Agent 日志 / 供应商账单
-    ↓
-统一的用量、成本与结果记录
-    ↓
-异常或独立核验差额
-    ↓
-可比的工具、模型或工作流实验
-    ↓
-独立质量与成本复核
-    ↓
-保留 / 回滚 / 无法判断
-```
+- 已确认、估算和未决金额保持分离；潜在节省和已实现节省是不同结果。
+- 未知成本、结果和 ROI 保持未知，而不是变成零。
+- 一次没有观察到节省的成功实验，也是诚实的结果。
+- OTel、Langfuse、LiteLLM 和评估运行器是集成对象，不代表每个连接器都已交付。
 
-潜在节省与已实现节省是两个结果。实验成功但没有观察到节省，也是一种诚实结论。
+## 度量哲学
 
-## 当前能力与下一步证据
+Verovo 位于两套成熟学科的交汇处：财务审计与商业价值度量。
 
-- **当前可用：** 本地 Runtime 发现、持续费用监测、异常记录、预算建议与控制回执、独立买方复核、逐行处置、任务经济性、受控本地实验和 Proof 重放。
-- **下一步验证：** 授权生产控制、完整后续费用对账、一个真实供应商账期，以及质量不下降的实际优化。
-- **采用目标：** 让开发者、技术负责人和专业复核者持续独立使用，而不是增加更多费用图表。
+| 经济活动 | 度量需求 |
+| --- | --- |
+| 人工商业交易 | 会计、内部控制、财务审计 |
+| 企业信息化 | ERP、采购管理、电子对账 |
+| 互联网交易 | 支付核验、数字广告监测 |
+| 云计算消费 | 云成本管理、FinOps |
+| AI 模型消费 | Token 成本、模型用量管理 |
+| Agent 自主消费 | 跨供应商消费核验、授权、任务经济性与价值度量 |
 
-实现边界见[功能状态](docs/feature-status.md)和[验证路线图](ROADMAP.md)。OTel、Langfuse、LiteLLM 和评测执行器是集成分工对象，不代表所有连接器都已发布。
+长期愿景分两层：面向用户的 **AI 消费审计与优化服务**，以及面向 Agent 生态的 **Agent 经济度量基础设施**。两者不必采用完全相同的产品形态。
+
+## 路线图
+
+- **当前可用：** 本地运行时发现、持久支出监控、异常记录、建议性预算与控制回执、独立买方复核、行级支出处理、任务经济性、受控本地实验和证明重放。
+- **下一步验证：** 授权生产控制、完整的后续支出对账、真实供应商账期和同等或更优质量的优化。
+- **采用目标：** 开发者、技术负责人和专业复核者的重复独立使用，而不是更多成本图表。
+
+见[功能状态](docs/feature-status.md)和[验证路线图](ROADMAP.md)，了解实时供应商与客户验证边界。
+
+## OVO 产品生态
+
+OVO 是围绕产品建设的 AI 原生专业服务，分别解决三个问题：
+
+- **Askovo** — 研究与验证：判断什么值得做。
+- **Growovo** — 市场进入与增长：让产品找到真实用户。
+- **Verovo** — 经济度量：知道工作花了多少钱、值不值。
 
 ## 继续了解
 
 - [买方复核指南](docs/buyer-review.md)
 - [任务经济性](docs/task-economics.md)
-- [支持的账单复算](examples/showcase/README.md)
+- [支持的复算](examples/showcase/README.md)
 - [Buyer Ledger](buyer-ledger/README.md)
 - [Provider SDK](sdk/README.md)
-- [路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)
+- [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)
 
-Verovo 以 MIT 协议开源。通过[买方任务页](https://roy-tong.github.io/Verovo/first-look.html#contact)带来一个 Agent 环境、一个供应商账期和一项决定，或加入 [Discord](https://discord.gg/UqrM8MCXb)。
+Verovo 以 MIT 开源。通过[买方任务页](https://roy-tong.github.io/Verovo/first-look.html#contact)带来一个 Agent 环境、一个供应商账期和一项决策，或加入 [Discord](https://discord.gg/UqrM8MCXb)。
