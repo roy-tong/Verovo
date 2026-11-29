@@ -55,11 +55,12 @@ A separate **USD 4.50 synthetic billing difference** shows why historical pricin
 
 ## How it works
 
-1. **Discover the actual environment.** Identify supported local agent runtimes and the records they can prove; subscription usage is not automatically a marginal cash bill.
-2. **Calculate the economics.** Connect task, operation and attempt identities without double counting revisions or collapsing separate currencies.
-3. **Investigate the exception.** Find abnormal cost, retry loops, orphan calls and incomplete evidence.
-4. **Audit independently.** Apply explicit supplier rules and keep confirmed, estimated and unresolved amounts separate.
-5. **Compare and verify.** Run comparable tasks, measure cost per accepted outcome and review quality before calling an option better.
+1. **Define the task and acceptance.** Name the owner, task set, business result, applicable rules and decision date.
+2. **Connect execution and finance.** Link tasks, runs, tool decisions, attempts, operations, charges and outcomes without merging different grains or currencies.
+3. **Audit the money.** Recalculate supported charges, inspect anomalies and verify control scope, readback and subsequent spend.
+4. **Measure the work.** Keep tool participation, flow position, response errors and task outcomes distinct; a returned response is not an accepted result.
+5. **Compare before choosing.** Use the same task set and acceptance rubric. Report the interval, quality change and incomplete coverage before recommending an option.
+6. **Record the actual decision.** Payment, hold, evidence request, replacement or no change is the business result; a generated report alone is not.
 
 Verovo does not need to become another model gateway. Existing gateways and runtimes execute controls; Verovo checks their scope, readback and subsequent evidence.
 
@@ -93,6 +94,27 @@ python3 healthcheck/verovo sources
 python3 healthcheck/verovo sources --check --out-prefix /tmp/verovo-source
 ```
 
+## New economic workflows
+
+```bash
+# Evidence-tiered payable range and evidence requests
+verovo evidence-review --case evidence.json --json
+
+# Tool review priority under participation, final-round presence and calls
+verovo review-queue --file requests.jsonl --json
+
+# Control-path coverage, stop receipt and post-stop spend
+verovo control-coverage --case control.json --json
+
+# Paired tool experiment: McNemar, paired intervals and proxy disagreement
+verovo experiment-pairs --case experiment.json --json
+
+# Held-out strategy comparison; no production routing
+verovo decision-utility --case decision.json --json
+```
+
+These commands read local records and emit replayable projections. Missing event evidence produces a payable range, not a point estimate; no direction produces `INCONCLUSIVE` or `cannot_estimate`, never 0%.
+
 ## Quality and trust
 
 - Confirmed, estimated and unresolved amounts stay separate; potential savings and realized savings are different results.
@@ -117,11 +139,12 @@ The long-term vision has two layers: a user-facing **AI spend audit and optimiza
 
 ## Roadmap
 
-- **Available now:** local runtime discovery, persistent spend monitoring, anomaly records, advisory budgets and control receipts, independent buyer review, line-level spend actions, task economics, controlled local experiments and proof replay.
-- **Next to validate:** authorized production control, complete subsequent-spend reconciliation, a real supplier period and equal-or-better-quality optimization.
+- **Available now:** local runtime discovery, persistent spend monitoring, anomaly records, advisory budgets and control receipts, independent buyer review, line-level spend actions, task economics, controlled local experiments, evidence-tiered charge review, review queues, control coverage, paired experiments, decision utility and proof replay.
+- **Next to build and validate:** eligible, retrieved, presented, ordered and selected records in one real harness, evidence-tiered charge conclusions, metric-sensitivity review queues, blinded tool replacement and a real supplier period with a recorded buyer disposition.
+- **Research direction:** calibrated incremental value, measurement-driven tool selection, and longitudinal portfolio measures across periods: reuse, replacement, task expansion and supplier concentration.
 - **Adoption goal:** repeated independent use by developers, technical owners and professional reviewers, rather than more cost charts.
 
-See [feature status](docs/feature-status.md) and [the validation roadmap](ROADMAP.md) for live-provider and customer-validation boundaries.
+See [feature status](docs/feature-status.md), the [R&D plan](docs/development-plan.md) and [the validation roadmap](ROADMAP.md) for live-provider and customer-validation boundaries.
 
 ## OVO ecosystem
 
@@ -133,6 +156,7 @@ OVO is AI-native professional services for the three problems that surround buil
 
 ## Continue
 
+- [Product definition](docs/product-definition.md)
 - [Buyer review guide](docs/buyer-review.md)
 - [Task economics](docs/task-economics.md)
 - [Supported recounts](examples/showcase/README.md)

@@ -60,6 +60,11 @@ from . import experiment_export as experiment_export_mod
 from . import experiment_runner as experiment_runner_mod
 from verovo_local_runner import run_process
 from . import tool_value as tool_value_mod
+from . import tool_metrics as tool_metrics_mod
+from . import evidence_review as evidence_review_mod
+from . import control_coverage as control_coverage_mod
+from . import experiment_pairs as experiment_pairs_mod
+from . import decision_utility as decision_utility_mod
 from . import templates as templates_mod
 from . import commerce as commerce_mod
 from . import pnl as pnl_mod
@@ -1656,6 +1661,72 @@ def cmd_tool_value_export(args) -> int:
         return 2
 
 
+def _emit_projection(payload, renderer, args) -> int:
+    rendered = renderer(payload)
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(rendered, end="")
+    if args.markdown:
+        Path(args.markdown).write_text(rendered, encoding="utf-8")
+    return 0
+
+
+def cmd_evidence_review(args) -> int:
+    try:
+        return _emit_projection(
+            evidence_review_mod.evaluate(evidence_review_mod.load_case(args.case)),
+            evidence_review_mod.render, args)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+
+
+def cmd_review_queue(args) -> int:
+    try:
+        requests = tool_metrics_mod.load_requests(args.file)
+        return _emit_projection(
+            tool_metrics_mod.analyze(
+                requests, bootstrap=args.bootstrap, seed=args.seed),
+            tool_metrics_mod.render, args)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+
+
+def cmd_control_coverage(args) -> int:
+    try:
+        return _emit_projection(
+            control_coverage_mod.evaluate(control_coverage_mod.load_case(args.case)),
+            control_coverage_mod.render, args)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+
+
+def cmd_experiment_pairs(args) -> int:
+    try:
+        return _emit_projection(
+            experiment_pairs_mod.evaluate(
+                experiment_pairs_mod.load_case(args.case),
+                iterations=args.iterations, seed=args.seed),
+            experiment_pairs_mod.render, args)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+
+
+def cmd_decision_utility(args) -> int:
+    try:
+        return _emit_projection(
+            decision_utility_mod.evaluate(
+                decision_utility_mod.load_case(args.case)),
+            decision_utility_mod.render, args)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+
+
 def cmd_template(args) -> int:
     """Export/import/list engagement templates (method, never client data)."""
     if args.template_export:
@@ -2819,6 +2890,50 @@ def build_parser() -> argparse.ArgumentParser:
     p_tv_export.add_argument("--cost-col", default="cost", dest="cost_col")
     p_tv_export.add_argument("--retry-col", default="retry_cost", dest="retry_col")
     p_tv_export.set_defaults(func=cmd_tool_value_export)
+
+    p_ev = sub.add_parser(
+        "evidence-review",
+        help="evidence-tiered payable range and evidence requests; unresolved attempts stay unresolved")
+    p_ev.add_argument("--case", required=True, help="verovo.evidence-review/1 JSON")
+    p_ev.add_argument("--json", action="store_true")
+    p_ev.add_argument("--markdown", default=None, help="write the evidence review here")
+    p_ev.set_defaults(func=cmd_evidence_review)
+
+    p_rq = sub.add_parser(
+        "review-queue",
+        help="tool review priority under participation, final-round presence and call count")
+    p_rq.add_argument("--file", required=True, help="request CSV or JSONL")
+    p_rq.add_argument("--bootstrap", type=int, default=2000)
+    p_rq.add_argument("--seed", type=int, default=20261129)
+    p_rq.add_argument("--json", action="store_true")
+    p_rq.add_argument("--markdown", default=None, help="write the review-queue report here")
+    p_rq.set_defaults(func=cmd_review_queue)
+
+    p_cc = sub.add_parser(
+        "control-coverage",
+        help="control-path coverage and post-stop spend; detection, warning, stop and avoided spend stay separate")
+    p_cc.add_argument("--case", required=True, help="verovo.control-coverage/1 JSON")
+    p_cc.add_argument("--json", action="store_true")
+    p_cc.add_argument("--markdown", default=None, help="write the control-coverage report here")
+    p_cc.set_defaults(func=cmd_control_coverage)
+
+    p_ep = sub.add_parser(
+        "experiment-pairs",
+        help="paired tool experiment: exact McNemar, paired bootstrap and proxy decision disagreement")
+    p_ep.add_argument("--case", required=True, help="verovo.paired-experiment/1 JSON")
+    p_ep.add_argument("--iterations", type=int, default=10000)
+    p_ep.add_argument("--seed", type=int, default=20261129)
+    p_ep.add_argument("--json", action="store_true")
+    p_ep.add_argument("--markdown", default=None, help="write the paired-experiment report here")
+    p_ep.set_defaults(func=cmd_experiment_pairs)
+
+    p_du = sub.add_parser(
+        "decision-utility",
+        help="offline held-out strategy comparison; no production routing")
+    p_du.add_argument("--case", required=True, help="verovo.decision-utility/1 JSON")
+    p_du.add_argument("--json", action="store_true")
+    p_du.add_argument("--markdown", default=None, help="write the decision-utility report here")
+    p_du.set_defaults(func=cmd_decision_utility)
 
     p_tpl = sub.add_parser(
         "template",

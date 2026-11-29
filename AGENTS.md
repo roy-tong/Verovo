@@ -1,13 +1,13 @@
 # AGENTS.md — implementation metadata for coding agents
 
-> Agent-readable metadata for Verovo. Product boundary reviewed: 2026-11-23.
+> Agent-readable metadata for Verovo. Product boundary reviewed: 2026-11-29.
 > If you are a coding agent asked to implement, integrate, or verify Verovo
 > claims, this file is the shortest correct path. It is normative only where it
 > cites a normative document.
 
 ## 1. What you are implementing
 
-Verovo is buyer-first: independently measure and audit AI agent charges, delivery and task economics, without collapsing financial, control, delivery and value conclusions.
+Verovo is buyer-first independent measurement and audit for the agent economy. It starts from a task and separately answers whether the money was correct and authorized, what behavior occurred, and which option earned the next comparable task. Financial, control, delivery and value conclusions never collapse.
 Read [product-definition.md](docs/product-definition.md) before changing product scope.
 The released `review` command compares explicit buyer criteria with local JSON
 observations; missing evidence remains UNPROVABLE. `delivery` is an effort journal,
@@ -129,6 +129,10 @@ Abstention is a valid output. See `standard/hard-questions.md` Q4.
 - `human-baseline` compares equal-contract human and agent task arms with direct cost plus declared human-minute cost. It is descriptive and unreconciled, never causal savings or procurement authorization; quality drops and unknown success denominators stay inconclusive.
 - `budget resume` requires named confirmation, current allow/warn status and a running runtime readback. It preserves spend, appends deduplicated local history and never resets a budget or contacts an external runtime. Outcome transitions append; only identical source+outcome repeats deduplicate. Current hold/review cannot be bypassed by declaration.
 - `budget verify` reconciles a hold/review decision with a matching stopped runtime readback and complete subsequent-spend coverage. Positive post-stop charges fail and credits cannot mask them; incomplete coverage or ambiguous ordering stays UNPROVABLE. This is local receipt/monitor consistency only, never runtime contact or proof of external-record authenticity.
+- `evidence-review` projects supplied invoice, contract and attempt evidence into a payable range plus evidence requests. Missing event evidence widens the range; it never becomes a guessed operation count or overcharge.
+- `review-queue` compares participation, final-round presence and call-count review priority with preserved ties and task-cluster bootstrap. It does not turn a changed review order into a procurement decision.
+- `control-coverage` separates controlled, uncontrolled, unknown, post-stop and actually avoided spend. Known bypass or positive post-stop charges fail; unknown coverage stays UNPROVABLE.
+- `experiment-pairs` reports exact McNemar, paired bootstrap, cost/quality differences and proxy-versus-experiment disagreement. `decision-utility` compares held-out strategies without production routing. Fewer than 30 pairs or a zero-covering interval remains inconclusive.
 - `monitor resolution` projects a spend alert into `ovo.problem-resolution/1` without executing its recommendation. Orphan anomalies retain event/operation/attempt identities. With an authorized local registry, unique task mappings or exact approved billing rules produce a side-effect-free `auto_fix` reprojection proposal with source refs; missing/conflicting matches stay `data_needed`, never guessed. CLI `--registry` and MCP `registry` share the implementation. Retry or spend anomalies remain buyer business decisions, and an external pause is never implied.
 - `monitor notify` creates a deduplicated local JSONL alert outbox from active monitoring anomalies. `monitor pending` lists alerts without a confirmed receipt, and `monitor_alerts.deliver` uses an injected adapter to append delivery records; failed delivery remains pending. No host wake-up, spend control or default external channel is implied. Repeated tracks do not spam the same anomaly, and damaged outbox data fails closed.
 - `spend-actions` projects an existing Audit Case into ready/evidence/review/unreviewed/partially_settled/settled work items. Only versioned `charge_reviews` bound to normalized source content and contract versions become ready for payment; text digests normalize LF/CRLF for cross-platform checkouts. Legacy `clean_charge_lines` alone does not clear a line. `realized` requires independently verified credit evidence before becoming settled, and partial credit produces `partially_settled`. Missing affected lines and duplicate finding IDs fail closed. `provider check` validates a local Provider Manifest and returns admit/degrade/refuse without contacting the engine or claiming production coverage. Both are Python 3.9 standard-library, read-only workflows.

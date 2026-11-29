@@ -1,14 +1,21 @@
 # Verovo product definition
 
-Baseline: 2026-10-30. Implementation alignment: 2026-11-23.
+Baseline: 2026-11-29. Implementation alignment: 2026-11-23.
 
-**Verovo is the independent measurement and audit layer for AI agents: a buyer-side financial audit and task economics engine.**
-It connects technical usage, financial records and business outcomes to compute
-direct/shared task costs and cost per verified success. Verified monetary value
-supports ROI calculation; missing evidence remains explicit.
-It connects applicable charging rules, spending and usage records, delivery
-evidence and buyer requirements to support payment, reconciliation, acceptance,
-remediation and renewal decisions. Provider-side work extends from concrete
+**Verovo is the independent measurement and audit layer for the agent economy: a buyer-first financial audit, behavioral measurement and task economics engine.**
+It starts from a delegated task, then connects the task's runs, tool decisions,
+attempts, operations, charges and independently accepted outcomes. It answers
+three questions without collapsing them into one score:
+
+| Layer | Question | Product output |
+| --- | --- | --- |
+| **Audit the Money** | Was the charge real, correctly calculated, authorized and properly dispositioned? | Supported recounts, independent buyer review, line-level spend actions, budget and stop-receipt evidence |
+| **Measure the Behavior** | What work happened between the task and the charge? | Task/run linkage, decision and execution identities, attempt/operation grain, retry and outcome coverage, cost per verified success |
+| **Attribute the Value** | Which tool, agent or workflow deserves the next comparable task? | Comparable cost and acceptance analysis, controlled local experiments and quality review; incremental value only when a valid intervention supports it |
+
+Verified monetary value supports ROI calculation; missing evidence remains explicit.
+The same records support payment, reconciliation, acceptance, remediation,
+renewal and procurement decisions. Provider-side work extends from concrete
 transactions rather than defining a second equal-priority market.
 
 ## Users and responsibilities
@@ -32,6 +39,29 @@ the criteria, observations and coverage actually reviewed.
 
 ## Objects and current focus
 
+The canonical object chain remains `Task → Decision Opportunity → Selection →
+Operation → Attempt → Outcome`; Candidate Set and Tool Presentation describe what
+was actually offered. Charges live in the financial case. Incremental value is a
+derived analysis, not another usage event. The research-facing names Exposure,
+Charge and Incremental Value do not create parallel core objects.
+
+The research map additionally distinguishes **eligible, retrieved, presented,
+selected, executed, verified and accepted** states. Retrieved and presented are
+different observations; presentation does not prove model attention, and repeated
+selection does not prove preference or loyalty. The long-term L1–L6 map covers
+Discovery, Behavior, Consumption, Outcome, Incremental Value and Portfolio. These
+are measurement views over the existing objects, not six new subsystems. Provider-
+side Tool Adoption Analytics is a future hypothesis; the product stays buyer-first
+to avoid confusing independent measurement with a supplier's commercial interest.
+
+The agent's optimization objective, the supplier's billing unit and the buyer's
+value measure are separate constructs. An agent may optimize for task success while
+a supplier charges per request and a buyer evaluates incremental accepted outcomes.
+AI-mediated advertising, where an advertiser pays to influence a human decision,
+is also distinct from agent-mediated consumption, where a principal pays for work
+performed on its behalf. The two systems may converge, but that possibility is not
+a current market fact.
+
 AI applications, coding agents, automation platforms, tools/APIs and model
 services are the long-term object map. AI support is an initial application
 scenario. Tool-period reconciliation is another concrete buyer task. Broader
@@ -50,11 +80,11 @@ It is not a universal contract parser, autonomous quality judge or refund system
 
 ## Keep these layers separate
 
-- Buyer-first, charges and delivery: product boundary.
+- Buyer-first, charges, behavior, delivery and value: product boundary.
 - Support, coding, automation, tools and models: objects and scenarios.
 - Ledger, rules, SDK, browser access and evidence hashes: capabilities.
-- A/B POCs, sample sizes and schedules: adjustable validation plans.
-- Open source, scoped projects and possible repeat service: operating models.
+- Controlled experiments, decision utility and routing: research and validation plans.
+- Open source, repeated use and actual buyer dispositions: operating evidence.
 
 Provider upstream spend is a buyer task. Provider downstream billing work needs
 a specific dispute, revenue discrepancy or procurement requirement. Shared code
@@ -65,12 +95,14 @@ does not establish demand on both sides or a network effect.
 State the changed layer, previous scope, proposed scope, reason and review
 condition. New engineering capabilities or a narrow experiment do not silently
 replace this definition. Customer value, actual payment and repeat purchase are
-separate from engineering tests and open-source use.
+separate from engineering tests and open-source use. The north-star validation is
+a measurement changing a real payment, retention or procurement decision; report
+volume is not a substitute.
 
 The current [free measurement runs](https://roy-tong.github.io/Verovo/services.html)
-remain free and limited to measurement samples. Enterprise review scope and any
-fee are agreed for a concrete task; there is no fixed enterprise rate or recovery
-guarantee. See [commercial scope](commercial-narrative.md).
+remain free and limited to measurement samples. Verovo currently follows an
+open-source validation route; no fixed enterprise rate or recovery guarantee is
+published. See [commercial scope](commercial-narrative.md).
 
 ## Spend actions and Provider admission (implemented 2026-11-23)
 

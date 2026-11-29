@@ -1,8 +1,9 @@
 # Choose a buyer task
 
-Updated 2026-10-31. [Stable product definition](product-definition.md).
+Updated 2026-11-29. [Stable product definition](product-definition.md).
 
-Verovo is buyer-first, with two independent workflows: charges and delivery.
+Verovo is buyer-first. A task is the unit of analysis; charges, behavior, delivery
+and value are separate questions supported by the same task-linked evidence.
 A task begins with a responsible buyer, a decision, a bounded account/period or
 work item, usable evidence and explicit criteria.
 

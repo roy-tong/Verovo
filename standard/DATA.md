@@ -96,16 +96,29 @@ entity / capability 归属与 Attempt/Operation 重建由统计层完成：
 ### presentation
 ```jsonc
 { "decision_id": "d1", "candidate_set_id": "cs1", "category_id": "search.web.general",
-  "category_version": "v1", "choice_mode": "exclusive", "rank_in_candidate_set": 3 }
+  "category_version": "v1", "choice_mode": "exclusive", "rank_in_candidate_set": 3,
+  "eligible_task_set_ref": "task-set:retail-v1", // OPTIONAL; eligibility evidence
+  "retrieved_candidate_set_id": "retrieval:r1",  // OPTIONAL; retrieved != presented
+  "presentation_order": 3 }                       // OPTIONAL; actual visible order
 ```
+
+`retrieved_candidate_set_id` and `candidate_set_id` are different observations:
+retrieval does not prove presentation, and presentation does not prove model
+attention. Missing fields stay absent; a call log MUST NOT be reverse-engineered
+into either state.
 
 ### selection
 ```jsonc
 { "decision_id": "d1", "selection_id": "s1", "rank": 1,
   "decision_authority": "model",        // Core §2.5
   "selection_constraint": "autonomous", // Core §2.6
+  "selection_source": "model",          // OPTIONAL: model | user | router | forced
+  "abstained": false,                   // OPTIONAL; abstention is a result
   "selection_reason_observable": false }
 ```
+
+Repeated selection is not preference or loyalty. Defaults, caching, lock-in and
+missing alternatives remain separate explanatory evidence.
 
 ### attempt_started
 ```jsonc

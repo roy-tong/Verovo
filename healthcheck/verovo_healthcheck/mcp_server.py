@@ -47,6 +47,11 @@ from . import optimization_review
 from . import optimization_loop
 from . import human_baseline
 from . import tool_value
+from . import tool_metrics
+from . import evidence_review
+from . import control_coverage
+from . import experiment_pairs
+from . import decision_utility
 from . import vendors as vendors_mod
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -107,8 +112,11 @@ TOOLS = [
                     "optimize_verify", "optimization_loop_create", "optimization_loop_tick", "optimization_loop_status",
                     "optimization_loop_pause", "optimization_loop_resume", "human_baseline", "experiment_run",
                     "tool_value_analyze", "tool_value_export",
+                    "evidence_review", "review_queue", "control_coverage",
+                    "experiment_pairs", "decision_utility",
                 ]},
                 "file": {"type": "string", "description": "local usage/task JSONL or CSV path"},
+                "case": {"type": "string", "description": "local evidence, control-coverage, paired-experiment or decision-utility case JSON path"},
                 "economics_case": {"type": "string", "description": "canonical task-economics case JSON for derived tool-value input"},
                 "state": {"type": "string", "description": "local monitoring state JSON path"},
                 "dir": {"type": "string", "description": "existing local optimization-loop directory"},
@@ -254,6 +262,11 @@ def _run_economics_ops(args):
         "experiment_run": ("contract", "out"),
         "tool_value_analyze": (),
         "tool_value_export": ("file", "design", "out"),
+        "evidence_review": ("case",),
+        "review_queue": ("file",),
+        "control_coverage": ("case",),
+        "experiment_pairs": ("case",),
+        "decision_utility": ("case",),
     }
     if action not in required:
         return _err("unknown economics action: %s" % action)
@@ -302,6 +315,16 @@ def _run_economics_ops(args):
     if action == "human_baseline":
         contract = json.loads(Path(args["contract"]).read_text(encoding="utf-8"))
         return _text(human_baseline.evaluate(args["human"], args["agent"], contract))
+    if action == "evidence_review":
+        return _text(evidence_review.evaluate(evidence_review.load_case(args["case"])))
+    if action == "review_queue":
+        return _text(tool_metrics.analyze(tool_metrics.load_requests(args["file"])))
+    if action == "control_coverage":
+        return _text(control_coverage.evaluate(control_coverage.load_case(args["case"])))
+    if action == "experiment_pairs":
+        return _text(experiment_pairs.evaluate(experiment_pairs.load_case(args["case"])))
+    if action == "decision_utility":
+        return _text(decision_utility.evaluate(decision_utility.load_case(args["case"])))
     if action == "optimize_verify":
         baseline = tool_value.load_tasks(args["baseline"])
         final = tool_value.load_tasks(args["final"])

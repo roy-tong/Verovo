@@ -1,8 +1,8 @@
 # Verovo Roadmap
 
-## Product boundary — 2026-10-31
+## Product boundary — 2026-11-29
 
-Buyer-first independent measurement and audit of **AI agent charges, delivery and task economics**. Providers extend the product through concrete transaction needs. [Stable definition](docs/product-definition.md).
+Buyer-first independent measurement and audit for the agent economy. Start with a task; keep financial correctness, control, delivery, behavior and value as separate conclusions. [Stable definition](docs/product-definition.md).
 
 ## Available on main
 
@@ -11,19 +11,39 @@ Buyer-first independent measurement and audit of **AI agent charges, delivery an
 - `spend-actions`: an existing Audit Case becomes a line-level worklist with ready/evidence/review/unreviewed/partially_settled/settled actions. Clean recommendations bind normalized source content and contract versions; settlement requires independently verified applied credit. It does not execute or authorize payment.
 - `provider check`: local Provider Manifest validation and admission with explicit readiness, version, resource-limit, coverage and cleanup semantics. It does not claim live engine contact.
 - Task economics, canonical period proofs, Buyer Ledger tooling and catalog; cataloged platforms are not live-validated.
+- Persistent spend monitoring, advisory budgets, control readback and subsequent-spend verification.
+- Comparable tool/task analysis, controlled local experiments, descriptive incrementality statistics and optimization review.
 - Local developer diagnostics, conformance and free measurement runs.
+
+## 16-week R&D plan
+
+The detailed module plan, work packages and acceptance commands live in [the R&D plan](docs/development-plan.md) ([中文](docs/development-plan.zh-CN.md)).
+
+| Milestone | Weeks | Outcome |
+| --- | --- | --- |
+| M0 Measurement contracts | 1–2 | Reuse CORE/CORR; add decision observations, evidence tiers, reversal and disagreement contracts |
+| M1 Consumption verification | 3–5 | Evidence-tiered payable ranges, evidence requests and supplier disclosure coverage |
+| M2 Behavioral measurement | 3–6 | Candidate presentation in one harness, multi-step tasks and metric-sensitivity review |
+| M3 Control evidence | 6–8 | One authorized stop, path coverage, subsequent spend and late-settled charges |
+| M4 Tool-incrementality pilot | 7–12 | Blinded replacement, paired statistics and proxy/experiment comparison |
+| M5 Decision utility | 13–16, conditional | Held-out strategy comparison and an actual decision changed by measurement |
+| M6 Real-period dogfood | 1–16, parallel | One real supplier period, actual buyer disposition and second-period reuse |
+
+The long-term coverage map is L1 Discovery, L2 Behavior, L3 Consumption, L4 Outcome, L5 Incremental Value and L6 Portfolio. ADSEVO is only an internal diagnostic label mapped to CORE objects. The current cycle delivers minimal L1–L5 slices and starts an L6 longitudinal baseline; it does not ship six subsystems or a tool-loyalty score.
+
+**Implementation status (2026-11-29):** the M0–M5 projections are implemented as local read-only commands (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) with CLI and MCP coverage. M6 remains blocked on a real supplier period and buyer disposition; synthetic fixtures do not substitute for it.
 
 ## Next validation work
 
 1. **Make one real period actionable.** Bring a supplier account, period and due date through the existing rules and records. Record which lines the buyer pays, holds, supplements or sends for vendor review; a generated report alone is not the business result.
-2. **Verify what control actually stopped.** On one authorized retry-prone paid path, compare stop receipts with subsequent charges, late-settled pre-stop calls and bypass paths. Runtime spending enforcement is a separate review, not a current product claim.
-3. **Support one real procurement comparison.** Fix the agent and acceptance rubric, compare two tools on similar tasks, include failure/rework/human takeover cost, and record whether the buyer reuses the comparison in procurement.
+2. **Make agent behavior measurable at decision level.** Record actual candidate presentation, order, selection source and abstention in one supported harness. Where the source cannot observe them, keep them UNOBSERVABLE rather than deriving them from calls.
+3. **Verify what control actually stopped.** On one authorized retry-prone paid path, compare stop receipts with subsequent charges, late-settled pre-stop calls and bypass paths. Runtime spending enforcement is a separate review, not a current product claim.
+4. **Support one real procurement comparison.** Fix the agent and acceptance rubric, compare tools on similar multi-step tasks, include failure/rework/human takeover cost, and record whether the buyer reuses the comparison in procurement.
+5. **Prove decision utility before routing.** Compare value-guided selection with simpler strategies on held-out tasks. If the measurement changes no real choice or harms quality, revise the metric rather than shipping a router.
 
-Input adapters and automation follow actual blockers in these tasks. OTel/FOCUS mappings, LiteLLM/Langfuse imports, offline mitmproxy and Inspect runners are conditional integration choices, not shipped universal connectors. A general quality platform, universal contract parsing, public agent rankings, runtime spending enforcement and payment settlement are not current commitments.
+Input adapters and automation follow actual blockers in these tasks. OTel/FOCUS mappings, LiteLLM/Langfuse imports, offline mitmproxy and Inspect runners are conditional integration choices, not shipped universal connectors. A general quality platform, universal contract parsing, public agent rankings, runtime spending enforcement, production routing and payment settlement are not current commitments.
 
-Charge review project fees, acceptance/renewal fees and suitable recovery-based
-terms remain hypotheses; no fixed enterprise rate is published. Existing
-[free measurement runs](https://roy-tong.github.io/Verovo/services.html) stay free.
+Verovo is MIT open source. Near-term validation targets repeated independent use, one complete real-task case and a second task or third-party contribution. No fixed enterprise rate or recovery-based terms are published. Existing [free measurement runs](https://roy-tong.github.io/Verovo/services.html) stay free.
 
 A POC, ledger or SDK is an execution choice, not a replacement for the product
 boundary. Track engineering behavior, buyer value, payment and repeat purchase
