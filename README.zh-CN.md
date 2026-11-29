@@ -2,7 +2,7 @@
 
 <img src="assets/verovo-logo-card.png" alt="Verovo" width="300">
 
-**知道 Agent 花了多少钱，又创造了多少价值。**
+**知道 Agent 花了多少，也知道它们交付了什么。**
 
 开源 Agent 消费核验与经济价值度量基础设施。核验 AI 支出，度量任务经济性，评价 Agent 与工具的实际价值。
 
