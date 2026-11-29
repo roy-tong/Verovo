@@ -55,10 +55,14 @@ into ROI, payment authorization or realized savings.
 
 ```bash
 verovo economics --case case.json --json out.json --markdown out.md
+verovo economics --case case.json --details
 ```
 
-The command is read-only with respect to the case and writes only the requested
-output paths.
+The default terminal report leads with confirmed cost, buyer-verified outcomes,
+open business items and the next step. `--details` adds calculation rows,
+coverage and audit detail. JSON and Markdown outputs keep their complete
+contracts. The command is read-only with respect to the case and writes only the
+requested output paths.
 
 ## Human alternative baseline
 

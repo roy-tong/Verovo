@@ -69,7 +69,14 @@ python3 healthcheck/verovo economics \
   --json economics.json --markdown economics.md
 ```
 
-The result keeps attributed subtotals when full economics are incomplete. Unknown costs, outcomes and ROI remain unknown instead of becoming zero.
+The terminal report leads with confirmed economics, open business items and the next step; add `--details` for calculation rows and audit detail. The result keeps attributed subtotals when full economics are incomplete. Unknown costs, outcomes and ROI remain unknown instead of becoming zero.
+
+To discover every supported local agent runtime and analyze each without manual log hunting:
+
+```bash
+python3 healthcheck/verovo sources
+python3 healthcheck/verovo sources --check --out-prefix /tmp/verovo-source
+```
 
 ## A measurable path from healthcheck to optimization
 

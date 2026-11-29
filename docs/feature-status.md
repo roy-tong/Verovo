@@ -1,5 +1,12 @@
 # Verovo: implementation status
 
+## Multi-runtime economic discovery (working tree, 2026-11-29)
+
+- `verovo sources` inventories every supported local runtime instead of silently choosing only the first one. It reports each root, file count, observed file-time range and empty/unsupported state.
+- `verovo sources --check` runs a complete healthcheck report per discovered runtime (`<prefix>-<runtime>.html|json`) so the user does not need to know whether usage came from Codex or Claude.
+- Reports remain runtime-scoped: amounts, sessions, checks and evidence are not merged across sources and do not imply complete supplier charges. Discovery is local and read-only.
+- Verification: discovery inventory and per-runtime CLI analysis pass; no network, external write or cross-runtime total is claimed.
+
 ## Agent Native service frame (2026-11-26)
 
 - **Agent Spend Healthcheck**: accessible agent logs and usage records become cost distribution, retries, anomalies and the tasks behind inefficient spend. Subscription usage is not automatically a marginal cash bill.
@@ -15,7 +22,7 @@
 
 ## Measurement eligibility and control adapters (working tree, 2026-11-26)
 
-- `economics` adds a read-only `ovo.task-result/1` projection. Fully covered cost and buyer-outcome evidence maps to `completed`; open allocation or acceptance evidence maps to `partial_result` while preserving attributed subtotals, source refs and scoped recovery actions. The projection does not alter cost, ROI, payment or realized-saving semantics.
+- `economics` adds a read-only `ovo.task-result/1` projection. Fully covered cost and buyer-outcome evidence maps to `completed`; open allocation or acceptance evidence maps to `partial_result` while preserving attributed subtotals, source refs and scoped recovery actions. The default terminal report leads with confirmed economics and open business items; `--details` exposes calculation rows, coverage and audit detail. The projection does not alter cost, ROI, payment or realized-saving semantics.
 - `monitor track` prefers explicit event or operation+attempt identity over content hash, retains same-event revisions without double counting and rejects unrevised identity conflicts. Changed revisions must be provably newer through an integer sequence or timezone-aware timestamp; older replays and unordered revisions cannot replace current state. Frozen baselines include historical unit prices; CSV `false`/`0` retries parse as false.
 - `tool-value --economics-case CASE` derives task costs and acceptance directly from Canonical Task Economics; incomplete cost or unknown buyer acceptance is refused. CSV/JSONL remains a declared compatibility input and eligibility exposes `declared_csv_or_jsonl` vs `derived_canonical_task_economics`. Comparable group, currency, task type, rubric, uniqueness and evidence checks remain mandatory before statistics. MCP `tool_value_analyze` accepts the same `economics_case` input.
 - `optimize-verify` validates task acceptance/cost contracts, requires identical task IDs for a sufficient `same_task_set` comparison and supports an explicit quality-score guardrail alongside success rate.
@@ -35,7 +42,7 @@
 - `monitor series` projects persistent records into UTC minute/hour/day buckets with half-open windows and task/tool/model scope. Amount, record and retry counts stay per currency, unknown currency is separate and no cross-currency total is produced. CLI, Skill and MCP action `monitor_series` share the read-only projection.
 - `monitor track` persists deduplicated records, an explicitly frozen historical baseline and anomaly first/last-seen history. `monitor freeze-baseline` rebuilds the baseline only on request; late records remain pending and damaged state is never overwritten.
 - `monitor notify` appends active anomalies to a deduplicated local JSONL outbox. Alert identity is stable across repeated tracks; inactive anomalies are not emitted. Every record remains `pending_local_delivery` with external delivery, host wake-up and spend control explicitly unperformed. Damaged outbox JSONL fails closed. CLI, Skill and MCP (`verovo_economics_ops` action `monitor_notify`) share the same emitter.
-- `monitor resolution` projects one alert into `ovo.problem-resolution/1`: orphan calls request task mappings, price drift requests applicable rules, and retry/spend anomalies remain business decisions. No pause, retry or supplier disposition is executed. CLI, Skill and MCP action `alert_resolution` share the projection.
+- `monitor resolution` projects one alert into `ovo.problem-resolution/1`: orphan calls retain event/operation/attempt identities, and an authorized local registry can resolve a unique task mapping or exact approved billing rule into a side-effect-free `auto_fix` reprojection proposal with source refs. Missing or conflicting matches stay `data_needed`; retry/spend anomalies remain business decisions. No source record, pause, retry or supplier disposition is changed. CLI `--registry`, Skill and MCP `registry` share the implementation.
 - `tool-value` now reports per-arm Wilson 95% success-rate intervals and a Newcombe 95% interval for the treatment-minus-control difference, including whether it covers zero. Empty arms keep null intervals, small samples select no winner, and population selection bias remains unassessed. These are descriptive intervals, not causal or procurement verdicts.
 - `monitor forecast` estimates remaining task cost from same-task/currency observations in a half-open period and explicit progress evidence. Zero progress or no matching records keeps estimates null. The linear projection is `estimate_not_cap`, never a final bill or applied budget limit. CLI, Skill and MCP action `monitor_forecast` share the evaluator.
 - `tool_value_analyze` MCP action exposes the same cost/success comparison and Wilson/Newcombe intervals as `verovo tool-value`, without writing an experiment contract or selecting a winner.

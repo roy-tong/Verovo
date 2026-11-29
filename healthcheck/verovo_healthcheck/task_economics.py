@@ -876,6 +876,58 @@ def load_case(path: str) -> Dict[str, Any]:
     return data
 
 
+def business_report_text(result: Dict[str, Any]) -> str:
+    total = result["totals"]
+    task_result = result.get("task_result") or {}
+    complete = task_result.get("status") == "completed"
+    success_count = total.get("verified_success_tasks")
+    lines = [
+        "AI economics delivery — %s" % result["case_id"],
+        "",
+        "Business result: %s" % (
+            "complete cost and outcome view" if complete else
+            "partial delivery; confirmed results are available while open items remain"),
+        "",
+        "Confirmed attributed cost: %s %s" % (
+            result["currency"], total["attributed_cost_subtotal"]),
+        "Buyer-verified successful tasks: %s" % (
+            success_count if success_count is not None else "not yet determinable"),
+    ]
+    if total.get("fully_loaded_cost") is not None:
+        lines.append("Fully loaded cost: %s %s" % (
+            result["currency"], total["fully_loaded_cost"]))
+    if total.get("cost_per_verified_success") is not None:
+        lines.append("Cost per verified success: %s %s" % (
+            result["currency"], total["cost_per_verified_success"]))
+    if total.get("roi") is not None:
+        lines.append("Verified-value ROI: %s" % total["roi"])
+
+    missing = task_result.get("missing_conditions") or []
+    lines += ["", "Open items: %d" % len(missing)]
+    messages = []
+    for row in missing:
+        scope = row.get("scope")
+        if scope == "cost_allocation":
+            text = ("Some costs are not fully allocated; fully loaded cost and related ratios "
+                    "remain unavailable, while the confirmed subtotal stays usable.")
+        elif scope == "business_acceptance":
+            text = ("Some task outcomes are not buyer-verified; they are not counted as "
+                    "successful delivery.")
+        else:
+            text = "A scoped financial or outcome item remains open; no unknown value is filled in."
+        if text not in messages:
+            messages.append(text)
+    lines.extend("- %s" % row for row in messages)
+    lines += [
+        "",
+        "Next: use the confirmed results now and complete only the missing cost or outcome "
+        "records to unlock the remaining economics.",
+        "No payment, renewal or realized-saving decision is implied by this report.",
+        "For calculation rows and audit details, rerun with --details.",
+    ]
+    return "\n".join(lines)
+
+
 def report_text(result: Dict[str, Any]) -> str:
     total = result["totals"]
     lines = [

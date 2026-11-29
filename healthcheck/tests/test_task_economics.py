@@ -182,6 +182,28 @@ class TestTaskEconomics(unittest.TestCase):
             self.assertTrue(md_path.is_file())
             self.assertIn("Task economics", md_path.read_text(encoding="utf-8"))
 
+    def test_cli_defaults_to_business_delivery_and_exposes_details_on_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "case.json"
+            path.write_text(json.dumps(base_case()), encoding="utf-8")
+            command = [sys.executable, "-m", "verovo_healthcheck.cli", "economics",
+                       "--case", str(path)]
+            default = subprocess.run(command, text=True, capture_output=True,
+                                     cwd=str(Path(__file__).resolve().parents[1]))
+            self.assertEqual(0, default.returncode, default.stdout + default.stderr)
+            self.assertIn("AI economics delivery", default.stdout)
+            self.assertIn("Confirmed attributed cost", default.stdout)
+            self.assertIn("Open items", default.stdout)
+            self.assertNotIn("task_id\ttype", default.stdout)
+            self.assertNotIn("Coverage:", default.stdout)
+
+            detailed = subprocess.run(command + ["--details"], text=True, capture_output=True,
+                                      cwd=str(Path(__file__).resolve().parents[1]))
+            self.assertEqual(0, detailed.returncode, detailed.stdout + detailed.stderr)
+            self.assertIn("Verovo task economics", detailed.stdout)
+            self.assertIn("Coverage:", detailed.stdout)
+            self.assertIn("task_id\ttype", detailed.stdout)
+
     def test_cli_refuses_output_over_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "case.json"
