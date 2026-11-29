@@ -2,7 +2,7 @@
 
 <img src="assets/verovo-logo-card.png" alt="Verovo" width="300">
 
-**Know what your agents are worth.**
+**Know what your agents cost. Know what they deliver.**
 
 Open-source agent economic measurement. Audit AI spending, measure task economics, and evaluate agent and tool value.
 
@@ -64,7 +64,19 @@ A separate **USD 4.50 synthetic billing difference** shows why historical pricin
 
 Verovo does not need to become another model gateway. Existing gateways and runtimes execute controls; Verovo checks their scope, readback and subsequent evidence.
 
-## Quick start
+## Start in two ways
+
+### For agent users
+
+Bring the economic question to your agent — no audit contract or JSON template:
+
+> Check my AI spend for the last month. Find unusual charges and waste, verify the bills you can access, and tell me which models and tools are worth keeping and what can be optimized.
+
+The host agent discovers the runtime records, restates scope and authorization, then runs the audit and returns confirmed amounts, open items and the next step.
+
+### For developers
+
+Run the offline sample first:
 
 ```bash
 # Stable
@@ -126,6 +138,8 @@ These commands read local records and emit replayable projections. Missing event
 
 Verovo sits where two mature disciplines meet: financial audit and commercial measurement.
 
+### Track 1 — Financial audit
+
 | Economic activity | Measurement need |
 | --- | --- |
 | Human commerce | Accounting, internal control, financial audit |
@@ -133,7 +147,18 @@ Verovo sits where two mature disciplines meet: financial audit and commercial me
 | Internet transactions | Payment verification, ad measurement |
 | Cloud consumption | Cloud cost management, FinOps |
 | AI model consumption | Token cost, usage management |
-| Autonomous agent consumption | Cross-supplier verification, authorization, task economics and value measurement |
+| Autonomous agent consumption | Cross-supplier verification, authorization and stop coverage |
+
+### Track 2 — Commercial measurement
+
+| Era | What it measured | What it answered |
+| --- | --- | --- |
+| Nielsen | Audience attention | How many people were reached |
+| Google search ads | Demand and conversion | Did expressed demand convert |
+| ByteDance O-5A | Audience relationships | How demand and trust moved |
+| Alibaba AIPL | Consumer lifecycle | How transactions and long-term value formed |
+| OpenAI ads | Intent in conversation | How commercial information matches intent |
+| Verovo | Task, operation, cost and accepted outcome | What the agent did, what it cost and what the result was worth |
 
 The long-term vision has two layers: a user-facing **AI spend audit and optimization service**, and an **agent economic measurement infrastructure** for the agent ecosystem. The two are allowed to have different shapes.
 
