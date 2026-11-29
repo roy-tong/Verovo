@@ -13,6 +13,16 @@ from typing import Any, Dict, List, Tuple
 
 from . import __version__, canonical_finance, period_intake
 
+# 家族证明契约的正本是 `ovo-acceptance/ovo_acceptance/proof.py`。三个产品各自
+# 独立可安装，运行时不能 import 那个兄弟目录，所以在各自产品里声明同一份常量，
+# 由 `ovo-acceptance/tests/test_family_proof_vocabulary.py` 静态比对所有副本。
+PROOF_SCHEMA = "ovo.proof/1"
+CHECKS_SCHEMA = "ovo.proof-checks/1"
+REPLAY_SCHEMA = "ovo.replay-manifest/1"
+
+# 同上：家族五态。以前聚合出来的是 `BLOCKED`——家族词汇里根本没有这个值。
+PROOF_STATUSES = frozenset({"PASS", "FAIL", "UNCHECKED", "INDETERMINATE", "EXPIRED"})
+
 
 class ProofExportError(ValueError):
     pass
@@ -55,13 +65,22 @@ def _write_json(path: Path, value: Dict[str, Any]) -> None:
 
 
 def _status(checks: List[Dict[str, Any]]) -> str:
+    """把逐项检查压成一个家族证明态，取值只来自 `PROOF_STATUSES`。
+
+    次序（只看最坏的一项）：FAIL > INDETERMINATE > UNCHECKED > EXPIRED > PASS。
+    INDETERMINATE（跑了、判不了）排在 UNCHECKED（没跑）之前——前者信息量更大。
+    以前这两种态被一起压成 `BLOCKED`：既不在家族词汇里，也让"判不了"和
+    "没查过"无法区分。
+    """
     statuses = {item["status"] for item in checks}
-    if "FAIL" in statuses:
-        return "FAIL"
-    if statuses & {"UNCHECKED", "INDETERMINATE"}:
-        return "BLOCKED"
-    if "EXPIRED" in statuses:
-        return "EXPIRED"
+    outside = statuses - PROOF_STATUSES
+    if outside:
+        raise ProofExportError(
+            "INPUT_REQUIRED: check status outside the family vocabulary: %s"
+            % ", ".join(sorted(outside)))
+    for status in ("FAIL", "INDETERMINATE", "UNCHECKED", "EXPIRED"):
+        if status in statuses:
+            return status
     return "PASS"
 
 
@@ -254,7 +273,7 @@ def export_proof(bundle_dir: str | Path, out_dir: str | Path, *, by: str,
             "escalations": [],
         }
         proof = {
-            "schema": "ovo.proof/1", "proof_id": "proof-" + safe_case,
+            "schema": PROOF_SCHEMA, "proof_id": "proof-" + safe_case,
             "contract_id": contract_id, "product": "verovo", "generated_at": generated_at,
             "environment": {"product_version": __version__, "runtime": "Python " + sys.version.split()[0],
                             "platform": sys.platform},
@@ -270,7 +289,7 @@ def export_proof(bundle_dir: str | Path, out_dir: str | Path, *, by: str,
             ],
         }
         replay = {
-            "schema": "ovo.replay-manifest/1", "contract_id": contract_id, "status": "AVAILABLE",
+            "schema": REPLAY_SCHEMA, "contract_id": contract_id, "status": "AVAILABLE",
             "commands": [
                 {"name": "replay-canonical", "argv": ["verovo", "proof", "replay", "${PROOF_DIR}", "--bundle", "${PERIOD_BUNDLE}"]},
                 {"name": "validate-proof", "argv": ["python3", "-m", "ovo_acceptance", "proof", "${PROOF_DIR}"]},
@@ -288,7 +307,7 @@ def export_proof(bundle_dir: str | Path, out_dir: str | Path, *, by: str,
         with (temp / "trace.jsonl").open("w", encoding="utf-8") as handle:
             for step in steps:
                 handle.write(json.dumps(step, ensure_ascii=False) + "\n")
-        _write_json(temp / "checks.json", {"schema": "ovo.proof-checks/1", "contract_id": contract_id, "checks": checks})
+        _write_json(temp / "checks.json", {"schema": CHECKS_SCHEMA, "contract_id": contract_id, "checks": checks})
         _write_json(temp / "proof.json", proof)
         _write_json(temp / "replay" / "manifest.json", replay)
         temp.rename(out_dir)
@@ -316,8 +335,8 @@ def _proof_structure_errors(proof_dir: Path) -> List[Dict[str, str]]:
     for name, doc in (("proof", proof), ("replay", replay), ("checks", checks)):
         if doc.get("contract_id") != contract_id:
             errors.append({"reason": "contract_mismatch", "detail": name})
-    if proof.get("schema") != "ovo.proof/1" or replay.get("schema") != "ovo.replay-manifest/1" \
-            or checks.get("schema") != "ovo.proof-checks/1":
+    if proof.get("schema") != PROOF_SCHEMA or replay.get("schema") != REPLAY_SCHEMA \
+            or checks.get("schema") != CHECKS_SCHEMA:
         errors.append({"reason": "schema", "detail": "proof/replay/checks schema mismatch"})
     if contract != bundle.get("task_contract"):
         errors.append({"reason": "contract_projection", "detail": "contract.json differs from bundle"})

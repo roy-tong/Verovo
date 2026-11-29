@@ -1427,13 +1427,13 @@ def build_parser():
     sp = sub.add_parser("handoff", help="跨产品证据交接（只导入，不自动入账）")
     handoff_sub = sp.add_subparsers(dest="handoff_command", required=True)
     sp = handoff_sub.add_parser(
-        "import-growovo", help="校验 growovo.verovo-handoff/1 并落为未入账证据包")
+        "import-growovo", help="校验 ovo.verovo-handoff/1 并落为未入账证据包")
     sp.add_argument("source", help="Growovo 导出的交接 JSON")
     sp.add_argument("--out", required=True, help="空目录或新目录；拒绝覆盖已有证据")
     sp.set_defaults(func=cmd_handoff_import_growovo)
     sp = handoff_sub.add_parser(
         "normalize-growovo",
-        help="把已核验的 growovo.verovo-handoff/1 规范化为 Period Intake 可导入的 "
+        help="把已核验的 ovo.verovo-handoff/1 规范化为 Period Intake 可导入的 "
              "tasks/runs/outcomes（不派生成本、不自动入账）")
     sp.add_argument("source", help="Growovo 导出的交接 JSON（完整性校验后才会写）")
     sp.add_argument("--out", required=True, help="空目录或新目录；拒绝覆盖已有文件")
