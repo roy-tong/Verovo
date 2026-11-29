@@ -8,11 +8,22 @@
 - Verification: discovery inventory and per-runtime CLI analysis pass; no network, external write or cross-runtime total is claimed.
 
 ## Agent Native service frame (2026-11-26)
+## Task-centered measurement frame (2026-11-29)
 
-- **Agent Spend Healthcheck**: accessible agent logs and usage records become cost distribution, retries, anomalies and the tasks behind inefficient spend. Subscription usage is not automatically a marginal cash bill.
-- **Independent Bill Audit**: supplier bills and buyer-side records become recalculated charges, supported differences, unresolved amounts and dispute-ready evidence.
-- **Agent Economics Optimization**: real tasks, costs and acceptance results become tool/model comparisons, controlled experiments and independent quality/cost review. Potential and realized savings remain separate.
+- **Audit the Money**: supported charge recounts, independent buyer review, anomaly records, line-level spend actions, and budget/stop-receipt evidence answer whether money was correct, authorized and dispositioned.
+- **Measure the Behavior**: local runtime records become task/run linkage, decision and execution identities, attempt/operation counts, retry and outcome coverage, and cost per verified success. Subscription usage is not automatically a marginal cash bill.
+- **Attribute the Value**: comparable task costs and acceptance, controlled local experiments and independent quality review support the next tool/model/workflow choice. Incremental value requires a valid intervention; descriptive comparisons do not establish it.
 - Existing gateways and runtimes execute controls; Verovo checks their scope, readback and subsequent evidence. Financial correctness, control, delivery and economic value remain independent conclusions.
+
+## Decision measurement projections (working tree, 2026-11-29)
+
+- `verovo evidence-review --case CASE --json --markdown OUT` returns an evidence-tiered payable range, operation resolution, differences and evidence requests. Missing events widen the range; they do not establish an overcharge. GS-02 distinguishes 400 operations payable at USD 360 from 100 operations payable at USD 90.
+- `verovo review-queue --file REQUESTS --json` compares participation, final-round presence and call-count review priority. It preserves ties and reports necessarily changed, tie-dependent and unchanged queues with task-cluster bootstrap intervals.
+- `verovo control-coverage --case CASE --json` combines a control-path inventory and stop receipt. Controlled, uncontrolled, unknown, post-stop spend and actually avoided spend remain separate; known bypass or positive post-stop spend fails closed.
+- `verovo experiment-pairs --case CASE --json` reports exact McNemar, paired task bootstrap, cost/quality differences and proxy-versus-experiment decision disagreement. Fewer than 30 pairs, a zero-covering interval or a quality breach is inconclusive.
+- `verovo decision-utility --case CASE --json` compares held-out selection strategies on success, complete cost, rework, latency and budget overrun. It reports a Pareto frontier and decision change; it never routes production traffic.
+- The same projections are exposed through MCP action `verovo_economics_ops` as `evidence_review`, `review_queue`, `control_coverage`, `experiment_pairs` and `decision_utility`. They are local, read-only projections over supplied records; supplier data, production control and real buyer adoption remain unverified.
+- **Verification:** 71 root tests and 829 healthcheck tests pass, alongside selftest, metric registry (20 metrics), 21 synchronized vocabularies and all protocol vectors (22/22, 15/15, 23/23, 2/2). All fixtures are synthetic; no real period or production routing is claimed.
 
 ## Notification delivery and resource hygiene (working tree, 2026-11-26)
 

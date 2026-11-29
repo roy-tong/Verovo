@@ -1,22 +1,23 @@
 # Verovo
 
-> Independent economic intelligence for AI agents. Use Verovo when an agent or buyer needs to discover abnormal spend, independently audit supplier charges, or compare the real cost of accepted outcomes across tools, models and workflows.
+> Independent measurement and audit for the agent economy. Verovo starts from a buyer’s task and connects tool choices, attempts, operations, charges and accepted outcomes, so teams can audit the money, measure the behavior and decide which tool or workflow deserves the next comparable task.
 
-## Choose a service
+## Three measurement layers
 
-- **Agent Spend Healthcheck**: input accessible agent logs and usage records; deliver cost distribution, retries, anomalies and the tasks behind inefficient spend. Subscription usage is not automatically a marginal cash bill.
-- **Independent Bill Audit**: input a supplier bill and buyer-side records; deliver recalculated charges, supported differences, unresolved amounts and dispute-ready evidence.
-- **Agent Economics Optimization**: input real tasks, costs and acceptance results; deliver tool/model comparisons, controlled experiments and independent quality/cost review. Potential and realized savings remain separate.
+- **Audit the Money**: supported charge recounts, independent buyer review, anomaly records, line-level spend actions, and budget/stop-receipt evidence. Answer whether a charge should be paid, held or sent back for evidence.
+- **Measure the Behavior**: task/run linkage, decision and execution identities, attempt-versus-operation counts, retry and outcome coverage, and cost per verified success. Answer what work happened between the task and the charge.
+- **Attribute the Value**: comparable cost and acceptance analysis, controlled local experiments, interval statistics and quality review. Answer which option deserves the next comparable task. Incremental value requires a valid intervention; descriptive comparisons do not establish it.
 
 Verovo is buyer-first. Financial correctness, control, delivery and economic value are independent conclusions. Unknown cost, outcome and ROI stay unknown. Existing gateways and runtimes execute controls; Verovo checks their scope, readback and subsequent evidence rather than becoming another gateway.
 
 ## Start here
 
-- [README](README.md): service overview, first healthcheck and evidence. [中文](README.zh-CN.md)
-- [Product definition](docs/product-definition.md): buyer scope and independent conclusions.
+- [README](README.md): product narrative, three layers, offline sample and evidence. [中文](README.zh-CN.md)
+- [Product definition](docs/product-definition.md): task-centered scope and independent conclusions.
 - [Feature status](docs/feature-status.md): current local capability and live-provider validation gaps.
 - [Buyer review guide](docs/buyer-review.md): explicit criteria and local observations.
 - [Task economics](docs/task-economics.md): cost per verified success and open-evidence rules.
+- [R&D plan](docs/development-plan.md): contracts, modules, experiments, release gates and acceptance. [中文](docs/development-plan.zh-CN.md)
 - [Replayable period](https://roy-tong.github.io/Verovo/examples/replayable-period.html): synthetic proof chain.
 - [Claims and reproductions](https://roy-tong.github.io/Verovo/claims.html): dated public measurement evidence.
 
@@ -45,13 +46,20 @@ verovo budget verify --state STATE --decision DECISION --receipt RECEIPT
 # Controlled local comparison and optimization review
 verovo experiment run --contract CONTROLLED_TASK_RUN --out NEW_DIR
 verovo optimize-verify --baseline BASE --final FINAL --contract REVIEW_JSON
+
+# Evidence, review-priority, control and decision projections
+verovo evidence-review --case EVIDENCE_CASE --json
+verovo review-queue --file REQUESTS --json
+verovo control-coverage --case CONTROL_CASE --json
+verovo experiment-pairs --case PAIRED_EXPERIMENT --json
+verovo decision-utility --case DECISION_CASE --json
 ```
 
 Local samples are synthetic. Real production control needs an authorized external runtime and subsequent-spend reconciliation. A local experiment with no observed saving is a valid inconclusive or rollback result, not a failure to hide.
 
 ## Measurement references
 
-- [CORE](standard/CORE.md): task, operation, attempt, delegation and outcome grains.
+- [CORE](standard/CORE.md): task, decision opportunity, candidate set, presentation, selection, operation, attempt, delegation and outcome grains. Exposure is the research-facing name for Tool Presentation, not a parallel object.
 - [Metrics](standard/METRICS.md): metric contracts.
 - [Quality](standard/QUALITY.md): evidence and claim discipline.
 - [Provider contract](docs/provider-contract.md): local adapter admission and coverage.
@@ -63,4 +71,4 @@ Local samples are synthetic. Real production control needs an authorized externa
 
 Public measurement covers 110+ repositories, 65+ evidence-backed findings and 5 recurring accounting problem classes. This proves technical measurement, not customer savings or paid adoption. A separate USD 4.50 synthetic difference demonstrates pricing-rule correctness; it is not a customer loss or recovery.
 
-Next validation covers authorized production control, complete subsequent-spend reconciliation, one real supplier period, equal-or-better-quality optimization and repeated independent use by external reviewers.
+Next validation covers eligible, retrieved, presented, ordered and selected records in one real harness, evidence-tiered charge conclusions, metric-sensitivity review queues, blinded tool replacement, an authorized stop with subsequent-spend reconciliation, one real supplier period and a recorded buyer disposition. Calibrated incremental value and measurement-driven routing remain research directions. Longitudinal portfolio measurement covers repeat selection, replacement, task-category expansion and dependency concentration across periods; repeat selection does not establish loyalty and presentation does not establish model attention.

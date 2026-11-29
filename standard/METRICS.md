@@ -274,3 +274,32 @@ Capability Operation Reliability / Mean Attempts per Successful Operation）。
 - First-choice Rate、Substitution/Switch Rate、Dependency、Substitutability
 - Task Success Association（与 M5.1 的关联区分见 uplift-audit 提案）
 - Effect 类 Utility（世界状态改变验证，见 Core §2.7）
+
+## 9. Measurement Integrity Family（M7，research）
+
+> 这两个指标只用于口径与因果诊断，不进入工具采购排名。分母为零时必须写
+> `cannot_estimate`，不得写成 0%。
+
+### M7.1 — Decision Reversal Rate（research）
+
+- **Purpose**：同一批任务换一个排序口径，首位复核工具是否必然改变；衡量口径选择对复核顺序的影响
+- **Object**：Tool Review Decision；**Grain**：Task Queue（task × model）
+- **Numerator**：metric A 与 metric B 的首位工具集合完全不相交的 task queues
+- **Denominator**：两个口径下都至少有一个可排名工具的 task queues
+- **Eligibility**：Strict Qualified；同一任务、运行集合与工具候选范围；并列保留
+- **Unknown Handling**：并列导致的部分重合记为 `depends_on_tie`，单列；无工具时记 `unrankable`
+- **Aggregation**：任务聚类 bootstrap；不得按请求数重采样
+- **Counterexample**：用工具名字母序打破并列，会制造不存在的反转
+- **Boundary**：被反转的是「先复核谁」，不是采购或续费决定
+
+### M7.2 — Proxy-Experiment Decision Disagreement（research）
+
+- **Purpose**：观察性代理导出的工具决策与随机干预导出的决策是否不一致
+- **Object**：Paired Experiment；**Grain**：Task Cohort
+- **Numerator**：代理侧与实验侧都有方向且方向不同的 cohorts
+- **Denominator**：代理侧与实验侧都有方向的 cohorts
+- **Eligibility**：预注册任务集、同一分配单位、完整配对；实验侧有独立验收
+- **Unknown Handling**：任一侧无方向时该 cohort 不进入分母；分母为零输出 `cannot_estimate`
+- **Reporting**：同时报告分母、方向构成、效应量与区间；不得只报比率
+- **Counterexample**：单步任务中调用量、参与率和末轮出现数定义恒等，无法估计不一致率
+- **Boundary**：不一致率不等于因果效应本身，也不把观察性指标直接升级为价值结论

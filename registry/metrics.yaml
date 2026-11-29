@@ -225,3 +225,33 @@ metrics:
       context: production
       validity: normal
     dedup: delegation-unique
+
+  - id: M7.1
+    name: "Decision Reversal Rate"
+    family: outcome
+    grain: task-queue
+    object: tool-review-decision
+    status: research
+    numerator: "task queues whose top tool set under metric A is disjoint from the top set under metric B"
+    denominator: "rankable task queues with at least one observed tool under both metrics"
+    qualification:
+      context: production
+      validity: normal
+    dedup: task-queue-unique
+    unknown_handling: "tie-dependent and unrankable queues are reported separately; zero denominator returns cannot_estimate"
+    counterexample: "tool-name tie breaking would manufacture a reversal; participation and final-round presence answer different questions"
+
+  - id: M7.2
+    name: "Proxy-Experiment Decision Disagreement"
+    family: outcome
+    grain: task-cohort
+    object: paired-experiment
+    status: research
+    numerator: "cohorts where the proxy-derived decision and the experimental decision are both directional and differ"
+    denominator: "cohorts with a directional decision on both sides"
+    qualification:
+      context: production
+      validity: normal
+    dedup: cohort-unique
+    unknown_handling: "zero denominator returns cannot_estimate, never 0%; intervals are reported separately"
+    counterexample: "a single-step task makes call count, participation and final-round presence identical; disagreement cannot be estimated"

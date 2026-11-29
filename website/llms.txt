@@ -1,14 +1,16 @@
 # Verovo website entry
 
-Verovo is now presented inside the unified OVO website, not as a separately styled homepage.
+Verovo is presented inside the unified OVO website as independent measurement and audit for the agent economy: Audit the Money, Measure the Behavior and Attribute the Value, starting from one buyer task.
 
-- Unified product home: https://roy-tong.github.io/ovo/en.html
-- Real cases: https://roy-tong.github.io/ovo/cases.html
-- Engineering journal: https://roy-tong.github.io/ovo/journal.html
-- Get started: https://roy-tong.github.io/ovo/start.html
+- Chinese product home: https://roy-tong.github.io/ovo/verovo/
+- English product home: https://roy-tong.github.io/ovo/verovo/en.html
+- Real cases: https://roy-tong.github.io/ovo/en-cases.html
+- Engineering journal: https://roy-tong.github.io/ovo/en-journal.html
+- Get started: https://roy-tong.github.io/ovo/en-start.html
 - Verovo repository and full agent entry: https://github.com/roy-tong/Verovo (repo-root llms.txt)
 - Current capabilities: https://github.com/roy-tong/Verovo/blob/main/docs/feature-status.md
 - Task economics: https://github.com/roy-tong/Verovo/blob/main/docs/task-economics.md
+- R&D plan: https://github.com/roy-tong/Verovo/blob/main/docs/development-plan.md
 - Conformance: https://github.com/roy-tong/Verovo/tree/main/conformance
 
 Deep product guides and examples remain at their existing Verovo URLs, including /examples/buyer-review.html, /examples/replayable-period.html, /tools.html, /claims.html, /services.html, /faq.html, /releases.html and /blog/.
