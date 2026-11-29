@@ -1,9 +1,9 @@
 # Verovo website
 
 Live: https://roy-tong.github.io/Verovo/
-Current public release: v0.20.0.
+Current public release: v1.0.0.
 
-Static HTML, CSS and JavaScript. Verovo is presented inside the unified OVO website as independent economic intelligence for AI agents: Agent Spend Healthcheck, Independent Bill Audit and Agent Economics Optimization. This directory retains buyer guides, examples, services, claims and the Verovo engineering blog; the independent visual homepage has been replaced by a redirect to `https://roy-tong.github.io/ovo/en.html`. Buyer services and fee mechanisms are under validation. Local developer tools and the existing free measurement runs retain their separate scope. Standards, SDK, claims and research remain supporting resources.
+Static HTML, CSS and JavaScript. Verovo is presented inside the unified OVO website as independent measurement and audit for the agent economy: Audit the Money, Measure the Behavior and Attribute the Value, all starting from one buyer task. This directory retains buyer guides, examples, services, claims and the Verovo engineering blog; the independent visual homepage redirects to `https://roy-tong.github.io/ovo/verovo/`. Verovo currently follows an open-source validation route: repeated independent use, one complete real-task case and a second task or third-party contribution. Local developer tools and the existing free measurement runs retain their separate scope. Standards, SDK, claims and research remain supporting resources.
 
 ## Pages
 
