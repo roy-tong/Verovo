@@ -80,10 +80,10 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 
 ```bash
 # Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.0.0
+<!--OVO:verovo-stable-->pipx install verovo==1.1.1
 verovo review --sample<!--/OVO:verovo-stable-->
 # Preview
-<!--OVO:verovo-preview-->pipx install verovo==1.0.0
+<!--OVO:verovo-preview-->pipx install verovo==1.1.1
 verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 ```

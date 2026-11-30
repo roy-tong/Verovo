@@ -1,3 +1,13 @@
+## Unreleased
+
+### Changed
+
+- Install pins follow the release: README, README.zh-CN and `llms.txt` now pin `verovo==1.1.1`. They had been left at 1.0.0 after the 1.1.1 release, so a reader following the README installed a version three releases behind the one the notes describe.
+
+### Verification
+
+- Family-level `ovo-acceptance/tests/test_release_version_consistency.py` compares every install pin, `<!--OVO:…-->`/`<!--VERSION:…-->` block, copy-button payload and `website/versions.json` entry against the shipped version, so the next release cannot leave a surface behind.
+
 ## 1.1.1 — 2026-11-29
 
 ### Fixed
