@@ -8,9 +8,9 @@
 
 Verovo 是面向 AI Agent 的独立经济度量服务，帮助开发者、AI 团队、财务和采购发现异常支出、核验供应商账单，并比较不同工具、模型和工作流在合格结果上的真实成本。
 
-[OVO 统一官网](https://roy-tong.github.io/ovo/) · [English](README.md) · [买方指南](docs/buyer-review.md) · [重放示例](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
+[OVO Lab 统一官网](https://roy-tong.github.io/ovo/) · [English](README.md) · [买方指南](docs/buyer-review.md) · [重放示例](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
 
-**关注研发进展：**[X @elliwoodtong](https://x.com/elliwoodtong) · [加入 OVO Discord](https://discord.gg/UqrM8MCXb)
+**关注研发进展：**[X @elliwoodtong](https://x.com/elliwoodtong) · [加入 OVO Lab Discord](https://discord.gg/UqrM8MCXb)
 
 [![CI](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml/badge.svg)](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml)
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
