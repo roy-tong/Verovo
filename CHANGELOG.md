@@ -1,4 +1,12 @@
-## Unreleased
+## 1.2.0 — 2026-12-01
+
+### Added
+
+- **Telemetry adapter.** `telemetry_adapter.py` normalizes OTel GenAI spans, LiteLLM usage rows and ccusage rows into `verovo.telemetry-observation/1` candidates; missing cost or currency stays unknown and no observation is a verified supplier bill.
+- **Release group statistics.** `benchmark/verovobench_r/release_group_statistics.py` recomputes the v1.2 release statistics from unpacked evidence using only the standard library.
+
+### Changed
+
 
 ### Changed
 

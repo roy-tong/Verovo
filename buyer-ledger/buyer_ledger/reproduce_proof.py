@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +24,60 @@ from . import reproduce
 PROOF_SCHEMA = "ovo.proof/1"
 CHECKS_SCHEMA = "ovo.proof-checks/1"
 REPLAY_SCHEMA = "ovo.replay-manifest/1"
+
+#: 共享验证器只做结构校验；它不是业务结果，也不是「这份 proof 有效」的背书。
+SHARED_VALIDATOR_BOUNDARY = "共享验证器只校验结构与投影一致，不验收业务结果"
+
+
+def _shared_validator():
+    """找到 ``ovo_acceptance.model``；找不到返回 None（导出不能因此失败）。"""
+    try:
+        from ovo_acceptance import model as shared_model  # type: ignore
+        return shared_model
+    except ImportError:
+        pass
+    roots = []
+    env = os.environ.get("OVO_LAB_HOME") or os.environ.get("OVO_ACCEPTANCE_HOME")
+    if env:
+        roots.append(Path(env).expanduser())
+    for parent in Path(__file__).resolve().parents:
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidate = parent / name
+            if (candidate / "ovo_acceptance" / "model.py").is_file():
+                roots.append(candidate)
+    for root in roots:
+        text = str(root)
+        added = text not in sys.path
+        if added:
+            sys.path.insert(0, text)
+        try:
+            from ovo_acceptance import model as shared_model  # type: ignore
+            return shared_model
+        except ImportError:
+            if added and text in sys.path:
+                sys.path.remove(text)
+    return None
+
+
+def _shared_validation(bundle: Dict[str, Any]) -> Dict[str, Any]:
+    """Hand the exported bundle to ``ovo_acceptance``; absence is reported, not faked."""
+    shared_model = _shared_validator()
+    if shared_model is None:
+        return {"checked": False,
+                "reason": "ovo_acceptance not importable; bundle was not checked by the shared validator",
+                "boundary": SHARED_VALIDATOR_BOUNDARY}
+    try:
+        result = shared_model.validate_bundle(bundle)
+    except Exception as exc:  # noqa: BLE001 the validator must not break the export
+        return {"checked": False, "reason": "shared validator failed: %s" % exc,
+                "boundary": SHARED_VALIDATOR_BOUNDARY}
+    return {"checked": True, "ok": bool(result.get("ok")),
+            "verdict": result.get("verdict"),
+            "contract_id": result.get("contract_id"),
+            "errors": len(result.get("errors") or []),
+            "validator": "ovo_acceptance.model.validate_bundle",
+            "boundary": SHARED_VALIDATOR_BOUNDARY}
+
 
 
 class ProofExportError(ValueError):
@@ -192,6 +248,10 @@ def export_proof(source_dir: str | Path, out_dir: str | Path, *, by: str) -> Dic
                             "No causal or commercial claim is made"],
         }
         _write(temp / "bundle.json", bundle)
+        # Export hands the bundle to the shared validator once; absence is reported, not faked.
+        shared = _shared_validation(bundle)
+        if shared.get("checked"):
+            proof["shared_validation"] = shared
         _write(temp / "contract.json", contract)
         _write(temp / "checks.json", {"schema": CHECKS_SCHEMA,
                                       "contract_id": contract_id, "checks": checks})
