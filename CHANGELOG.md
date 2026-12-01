@@ -7,10 +7,7 @@
 
 ### Changed
 
-
-### Changed
-
-- Install pins follow the release: README, README.zh-CN and `llms.txt` now pin `verovo==1.1.1`. They had been left at 1.0.0 after the 1.1.1 release, so a reader following the README installed a version three releases behind the one the notes describe.
+- Install pins follow the release: README, README.zh-CN and `llms.txt` are synchronized to the shipped version. They had been left at 1.0.0 after the 1.1.1 release, so a reader following the README installed a version three releases behind the one the notes describe.
 
 ### Verification
 
