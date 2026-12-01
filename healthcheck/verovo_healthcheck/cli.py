@@ -88,6 +88,7 @@ from . import human_baseline as human_baseline_mod
 from . import proof_export as proof_mod
 from . import spend_action as spend_action_mod
 from . import provider_contract as provider_contract_mod
+from . import telemetry_adapter as telemetry_adapter_mod
 # Conformance pack loaded lazily in cmd_conformance
 
 DEFAULT_DAYS = 7
@@ -1512,6 +1513,22 @@ def cmd_incrementality(args) -> int:
     return 0
 
 
+def cmd_telemetry_import(args) -> int:
+    try:
+        payload = telemetry_adapter_mod.load(Path(args.file), args.source)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print("遥测候选：%d 条｜来源：%s｜粒度：%s" % (
+            payload["count"], payload["source_version"],
+            ", ".join(payload.get("grains") or [])))
+        print("这些记录尚未进入经济账本；成本归属、去重资格与对账仍需后续核验。")
+    return 0
+
+
 def cmd_monitor(args) -> int:
     """Continuous spend observation: local baseline and anomalies, never a block."""
     try:
@@ -2781,6 +2798,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_inc.add_argument("--outcome-col", default="converted", dest="outcome_col")
     p_inc.add_argument("--json", dest="json_out", metavar="PATH", default=None)
     p_inc.set_defaults(func=cmd_incrementality)
+
+    p_telemetry = sub.add_parser(
+        "telemetry-import",
+        help="read real OTel, LiteLLM or ccusage exports as candidate observations; no ledger promotion")
+    p_telemetry.add_argument("--file", required=True, help="OTel JSON, LiteLLM/ccusage JSON, JSONL or CSV")
+    p_telemetry.add_argument("--source", required=True, choices=("otel", "litellm", "ccusage"))
+    p_telemetry.add_argument("--json", action="store_true")
+    p_telemetry.set_defaults(func=cmd_telemetry_import)
 
     p_mon = sub.add_parser(
         "monitor",

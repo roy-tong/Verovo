@@ -1,4 +1,17 @@
-## 1.2.0 — 2026-12-01
+## 1.3.0 — 2026-12-01
+
+### Added
+
+- **Real telemetry file entry.** `verovo telemetry-import` reads OTel ResourceSpans, LiteLLM JSONL and ccusage daily/session exports, with source version, grain, source hash and external identities preserved. Records remain candidate observations, not promoted ledger entries or verified bills.
+
+### Fixed
+
+- Zero cost is no longer confused with unknown cost. Amounts use finite non-negative Decimal parsing; tokens must be non-negative integers. Observation and ingestion times stay separate, and a trace ID never substitutes for a missing span ID. Mixed grains and duplicate identities fail closed.
+
+### Verification
+
+- 856 healthcheck tests, selftest and metric validation pass. Real local sources remain separately qualified; no supplier charge or business outcome is inferred.
+
 
 ### Added
 
