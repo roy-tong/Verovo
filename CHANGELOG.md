@@ -1,3 +1,9 @@
+## 1.3.1 — 2026-12-01
+
+### Fixed
+
+- Add the required versioned release-notes file before tagging. The v1.3.0 tag remains immutable; its failed GitHub Release workflow is retained as an incident, and this patch is the published replacement. Telemetry behavior is unchanged from 1.3.0.
+
 ## 1.3.0 — 2026-12-01
 
 ### Added
