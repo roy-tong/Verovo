@@ -1,6 +1,6 @@
 # Verovo
 
-> Independent measurement and audit for the agent economy. Verovo starts from a buyer’s task and connects tool choices, attempts, operations, charges and accepted outcomes, so teams can audit the money, measure the behavior and decide which tool or workflow deserves the next comparable task.
+> Independent AI economics and financial verification for the agent economy. Verovo starts from a buyer’s task and connects supplier charges, usage records, attempts, operations and accepted outcomes, so teams can audit the money, measure the behavior and decide which tool or workflow deserves the next comparable task. The first engagement covers one supplier and one billing period.
 
 ## Three measurement layers
 
@@ -25,10 +25,10 @@ Verovo is buyer-first. Financial correctness, control, delivery and economic val
 
 ```bash
 # Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.3.1
+<!--OVO:verovo-stable-->pipx install verovo==1.4.0
 verovo review --sample<!--/OVO:verovo-stable-->
 # Preview
-<!--OVO:verovo-preview-->pipx install verovo==1.3.1
+<!--OVO:verovo-preview-->pipx install verovo==1.4.0
 verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 

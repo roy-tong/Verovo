@@ -6,6 +6,8 @@ and computation are allowed, plus explicitly named local state/output files:
   verovo_economics_ops  monitor local usage state, return advisory budget
                          signals, review observed optimization changes, or
                          export a shared tool-value experiment contract
+  verovo_telemetry_import reconcile telemetry and optionally project explicit
+                         identity mappings into partitioned task economics
   verovo_review          run a buyer review from a task file (or the synthetic
                          sample); returns lanes, per-criterion verdicts,
                          conclusion levels (rule consistency / evidence
@@ -52,6 +54,8 @@ from . import evidence_review
 from . import control_coverage
 from . import experiment_pairs
 from . import decision_utility
+from . import telemetry_adapter
+from . import telemetry_identity
 from . import vendors as vendors_mod
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -82,6 +86,23 @@ TOOLS = [
                 "bundle": {"type": "string", "description": "local directory with manifest.json"},
             },
             "required": ["bundle"],
+        },
+    },
+    {
+        "name": "verovo_telemetry_import",
+        "description": "Read OTel, LiteLLM or ccusage telemetry with complete row reconciliation. "
+                       "Optional explicit identity mappings produce provenance-bearing Request/Span/"
+                       "Attempt/Operation/Task edges and task/grain/currency economics partitions; "
+                       "unresolved, ambiguous and unknown records stay open. Never a verified bill.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "file": {"type": "string", "description": "local telemetry JSON, JSONL or CSV path"},
+                "source": {"type": "string", "enum": ["otel", "litellm", "ccusage"]},
+                "mappings": {"type": ["string", "object"],
+                             "description": "explicit identity mapping object or local JSON path"},
+            },
+            "required": ["file", "source"],
         },
     },
     {
@@ -371,6 +392,20 @@ def call_tool(name, args):
         if not args.get("bundle"):
             return _err("provide a bundle directory with manifest.json")
         return _text(period_intake.intake(args["bundle"]))
+    if name == "verovo_telemetry_import":
+        if not args.get("file") or not args.get("source"):
+            return _err("provide file and source")
+        batch = telemetry_adapter.load(Path(args["file"]), args["source"], strict=False)
+        mappings = args.get("mappings")
+        if isinstance(mappings, str) and mappings.strip():
+            mappings = json.loads(Path(mappings).read_text(encoding="utf-8"))
+        if mappings is None:
+            return _text(batch)
+        if not isinstance(mappings, dict):
+            return _err("mappings must be an object or local JSON path")
+        result = telemetry_identity.associate(batch, mappings)
+        result["batch"] = batch
+        return _text(result)
     if name == "verovo_optimize":
         if not args.get("case"):
             return _err("provide a case JSON path")

@@ -89,6 +89,7 @@ from . import proof_export as proof_mod
 from . import spend_action as spend_action_mod
 from . import provider_contract as provider_contract_mod
 from . import telemetry_adapter as telemetry_adapter_mod
+from . import telemetry_identity as telemetry_identity_mod
 # Conformance pack loaded lazily in cmd_conformance
 
 DEFAULT_DAYS = 7
@@ -1515,7 +1516,12 @@ def cmd_incrementality(args) -> int:
 
 def cmd_telemetry_import(args) -> int:
     try:
-        payload = telemetry_adapter_mod.load(Path(args.file), args.source)
+        batch = telemetry_adapter_mod.load(Path(args.file), args.source, strict=False)
+        payload = batch
+        if args.mappings:
+            mappings = json.loads(Path(args.mappings).read_text(encoding="utf-8"))
+            payload = telemetry_identity_mod.associate(batch, mappings)
+            payload["batch"] = batch
     except (ValueError, OSError, json.JSONDecodeError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
@@ -1523,8 +1529,14 @@ def cmd_telemetry_import(args) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print("遥测候选：%d 条｜来源：%s｜粒度：%s" % (
-            payload["count"], payload["source_version"],
-            ", ".join(payload.get("grains") or [])))
+            batch["count"], batch["source_version"],
+            ", ".join(batch.get("grains") or [])))
+        print("原始记录：%d｜重复：%d｜无效：%d｜不支持：%d" % (
+            batch["raw"], batch["duplicates"], batch["invalid"], batch["unsupported"]))
+        if args.mappings:
+            print("身份关联：%s｜经济分区：%d｜未决项：%d" % (
+                json.dumps(payload["counts"], sort_keys=True),
+                len(payload["economics"]), len(payload["open_items"])))
         print("这些记录尚未进入经济账本；成本归属、去重资格与对账仍需后续核验。")
     return 0
 
@@ -2804,6 +2816,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="read real OTel, LiteLLM or ccusage exports as candidate observations; no ledger promotion")
     p_telemetry.add_argument("--file", required=True, help="OTel JSON, LiteLLM/ccusage JSON, JSONL or CSV")
     p_telemetry.add_argument("--source", required=True, choices=("otel", "litellm", "ccusage"))
+    p_telemetry.add_argument("--mappings", help="explicit Request/Span/Attempt/Operation/Task mapping JSON")
     p_telemetry.add_argument("--json", action="store_true")
     p_telemetry.set_defaults(func=cmd_telemetry_import)
 
