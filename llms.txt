@@ -1,6 +1,6 @@
 # Verovo website entry
 
-Verovo is presented inside the unified OVO website as independent measurement and audit for the agent economy: Audit the Money, Measure the Behavior and Attribute the Value, starting from one buyer task.
+Verovo is OVO Lab’s AI economics and financial verification direction, presented inside the unified OVO website. It audits AI spend back to actual tasks, measures task economics and attributes value, starting with one supplier and one billing period.
 
 - Chinese product home: https://roy-tong.github.io/ovo/verovo/
 - English product home: https://roy-tong.github.io/ovo/verovo/en.html
