@@ -4,9 +4,11 @@
 
 **Know what your agents cost. Know what they deliver.**
 
-Open-source agent economic measurement. Audit AI spending, measure task economics, and evaluate agent and tool value.
+Open-source AI economics and financial verification. Audit AI spend back to actual tasks, measure task economics, and evaluate agent and tool value.
 
-Verovo is independent economic intelligence for AI agents. It helps developers, AI teams, finance and procurement discover abnormal spend, audit supplier charges and compare the real cost of accepted outcomes across tools, models and workflows.
+*Scope: AI spend verification and task economics, not a model leaderboard or a generic observability dashboard.*
+
+Verovo is independent economic intelligence for AI agents. It helps developers, AI teams, finance and procurement discover abnormal spend, audit supplier charges and compare the real cost of accepted outcomes across tools, models and workflows. The first engagement covers one supplier and one billing period.
 
 [OVO Lab unified website](https://roy-tong.github.io/ovo/en.html) · [中文](README.zh-CN.md) · [Buyer guide](docs/buyer-review.md) · [Replay example](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
 
@@ -80,10 +82,10 @@ Run the offline sample first:
 
 ```bash
 # Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.3.1
+<!--OVO:verovo-stable-->pipx install verovo==1.4.0
 verovo review --sample<!--/OVO:verovo-stable-->
 # Preview
-<!--OVO:verovo-preview-->pipx install verovo==1.3.1
+<!--OVO:verovo-preview-->pipx install verovo==1.4.0
 verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 ```
@@ -173,11 +175,12 @@ See [feature status](docs/feature-status.md), the [R&D plan](docs/development-pl
 
 ## OVO ecosystem
 
-OVO is AI-native professional services for the three problems that surround building a product:
+OVO Lab is AI-native professional services. We choose work that benefits from stronger models and general agents, yet still needs professional assets, operations and accountability.
 
-- **Askovo** — research and validation: decide what is worth building.
-- **Growovo** — go-to-market and growth: help the product find real users.
-- **Verovo** — economic measurement: know what the work cost and what it was worth.
+- **Verovo** — AI economics and financial verification: audit AI spend back to actual tasks.
+- **Growovo** — revenue growth and sales development: deliver qualified opportunities, not send volume.
+- **Askovo** — empirical research and demand validation: validate product decisions with primary evidence.
+- **Folovo** — professional information and content operations (early preview): turn sustained information advantage into content.
 
 ## Continue
 

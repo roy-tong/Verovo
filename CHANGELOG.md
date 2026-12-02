@@ -1,3 +1,20 @@
+## 1.4.0 — 2026-12-03
+
+### Added
+
+- **Complete telemetry reconciliation.** OTel, LiteLLM and ccusage imports now return accepted candidates plus located duplicate, invalid and unsupported records; `raw = accepted + duplicates + invalid + unsupported` holds for every batch. NSString/byte API callers keep strict fail-fast behavior while CLI/MCP expose the complete reconciliation.
+- **Explicit identity projection.** Request, span, attempt, operation and task associations carry source-scoped identities and provenance; unresolved and ambiguous edges remain separate and never enter economics.
+- **Partitioned task-cost projection.** Costs are grouped by task, telemetry grain and currency and passed through the existing canonical `task_economics` evaluator. Cross-source charge IDs require an explicit canonical mapping; ambiguous or unknown charges never become precise zero cost.
+
+### Changed
+
+- OVO positioning and README language separate AI spend verification from generic observability dashboards. The first engagement remains one supplier and one billing period.
+
+### Verification
+
+- 883 healthcheck tests, 446 buyer-ledger tests, selftest, metric registry, conformance vectors, CLI/MCP parity, `twine check` and installed-wheel checks pass.
+- Imported telemetry remains candidate observation, not a verified supplier bill. Real supplier periods, payment outcomes and realized savings remain separate evidence.
+
 ## 1.3.1 — 2026-12-01
 
 ### Fixed

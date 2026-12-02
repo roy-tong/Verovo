@@ -4,9 +4,11 @@
 
 **知道 Agent 花了多少，也知道它们交付了什么。**
 
-开源 Agent 消费核验与经济价值度量基础设施。核验 AI 支出，度量任务经济性，评价 Agent 与工具的实际价值。
+开源 AI 经济核验与财务运营服务。把 AI 支出核到实际任务，度量任务经济性，评价 Agent 与工具的实际价值。
 
-Verovo 是面向 AI Agent 的独立经济度量服务，帮助开发者、AI 团队、财务和采购发现异常支出、核验供应商账单，并比较不同工具、模型和工作流在合格结果上的真实成本。
+*边界：AI 支出核验与任务经济性，不是模型排行榜或通用可观测性看板。*
+
+Verovo 是面向 AI Agent 的独立经济度量服务，帮助开发者、AI 团队、财务和采购发现异常支出、核验供应商账单，并比较不同工具、模型和工作流在合格结果上的真实成本。第一项委托只做一个供应商、一个账期。
 
 [OVO Lab 统一官网](https://roy-tong.github.io/ovo/) · [English](README.md) · [买方指南](docs/buyer-review.md) · [重放示例](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
 
@@ -80,10 +82,10 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 
 ```bash
 # Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.3.1
+<!--OVO:verovo-stable-->pipx install verovo==1.4.0
 verovo review --sample<!--/OVO:verovo-stable-->
 # Preview
-<!--OVO:verovo-preview-->pipx install verovo==1.3.1
+<!--OVO:verovo-preview-->pipx install verovo==1.4.0
 verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 ```
@@ -173,11 +175,12 @@ Verovo 位于两套成熟学科的交汇处：财务审计与商业价值度量�
 
 ## OVO 产品生态
 
-OVO 是围绕产品建设的 AI 原生专业服务，分别解决三个问题：
+OVO Lab 是 AI 原生专业服务。我们选择能够充分利用模型能力、但仍需要专业资产、经营状态和履约责任的工作。
 
-- **Askovo** — 研究与验证：判断什么值得做。
-- **Growovo** — 市场进入与增长：让产品找到真实用户。
-- **Verovo** — 经济度量：知道工作花了多少钱、值不值。
+- **Verovo** — AI 经济核验与财务运营：把 AI 支出核到实际任务。
+- **Growovo** — 收入增长与销售开发：交付合格商机，不是发送量。
+- **Askovo** — 实证研究与需求验证：用一手证据验证产品决定。
+- **Folovo** — 专业信息与内容运营（early preview）：把持续信息优势变成专业内容。
 
 ## 继续了解
 
