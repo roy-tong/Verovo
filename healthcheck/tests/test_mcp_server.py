@@ -19,9 +19,9 @@ class McpServerTests(unittest.TestCase):
         init = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
         self.assertEqual("verovo-mcp", init["result"]["serverInfo"]["name"])
         tools = mcp.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-        self.assertEqual(["verovo_invoice_intake", "verovo_period_intake", "verovo_optimize",
-                          "verovo_economics_ops", "verovo_review", "verovo_review_template",
-                          "verovo_recount"],
+        self.assertEqual(["verovo_invoice_intake", "verovo_period_intake", "verovo_telemetry_import",
+                          "verovo_optimize", "verovo_economics_ops", "verovo_review",
+                          "verovo_review_template", "verovo_recount"],
                          [t["name"] for t in tools["result"]["tools"]])
 
     def test_review_sample_returns_lanes_levels_and_boundary(self):
@@ -65,6 +65,46 @@ class McpServerTests(unittest.TestCase):
         response = mcp.handle({"jsonrpc": "2.0", "id": 12, "method": "tools/call",
                                "params": {"name": "verovo_invoice_intake", "arguments": {}}})
         self.assertTrue(response["result"]["isError"])
+
+    def test_telemetry_import_shares_reconciliation_and_identity_projection(self):
+        import tempfile
+        from pathlib import Path
+        mappings = {
+            "requests": [{"id": "request-1", "source": "litellm", "request_id": "r1",
+                          "attempt_id": "a1"}],
+            "attempts": [{"attempt_id": "a1", "operation_id": "op1"}],
+            "operations": [{"operation_id": "op1", "task_id": "task-1"}],
+            "tasks": [{"task_id": "task-1"}],
+            "period": {"start": "2026-12-01", "end": "2026-12-02"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rows.jsonl"
+            path.write_text('{"request_id":"r1","response_cost":1,"currency":"USD"}\n'
+                            '"not-an-object"\n', encoding="utf-8")
+            payload = call("verovo_telemetry_import", {
+                "file": str(path), "source": "litellm", "mappings": mappings})
+        self.assertEqual(2, payload["batch"]["raw"])
+        self.assertEqual(1, payload["batch"]["accepted"])
+        self.assertEqual(1, payload["batch"]["unsupported"])
+        self.assertEqual(2, payload["batch"]["rejects"][0]["location"]["line"])
+        self.assertEqual("associated", payload["associations"][0]["status"])
+        self.assertEqual("1.00", payload["economics"][0]["result"]["totals"]["fully_loaded_cost"])
+
+    def test_scalar_otel_attributes_are_a_controlled_mcp_batch_error(self):
+        import tempfile
+        from pathlib import Path
+        document = {"resourceSpans": [{"scopeSpans": [{"spans": [{
+            "spanId": "span-1", "attributes": 1,
+        }]}]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "otel.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            response = mcp.handle({"jsonrpc": "2.0", "id": 13, "method": "tools/call",
+                                   "params": {"name": "verovo_telemetry_import",
+                                              "arguments": {"file": str(path), "source": "otel"}}})
+        self.assertTrue(response["result"].get("isError"))
+        self.assertIn("attributes", response["result"]["content"][0]["text"])
+        self.assertNotIn("Traceback", response["result"]["content"][0]["text"])
 
     def test_unknown_tool_is_a_tool_error_not_a_crash(self):
         response = mcp.handle({"jsonrpc": "2.0", "id": 4, "method": "tools/call",

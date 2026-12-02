@@ -17,6 +17,10 @@ BOUNDARY = ("遥测数据是候选观察，不是已核验账单；缺失成本/
             "不跨币种求和，也不替代买方审计")
 
 
+class TelemetryBatchError(ValueError):
+    """An unreadable source container that invalidates the whole batch."""
+
+
 def _text(value: Any) -> str:
     if value is None:
         return ""
@@ -71,6 +75,7 @@ def _row(source: str, *, operation_id: Any = "", model: Any = "",
          currency: Any = "", observed_at: Any = "", provenance=None,
          grain: str = "event", external_ids=None) -> Dict[str, Any]:
     amount = _cost(cost)
+    identifiers = external_ids or {}
     return {
         "schema": SCHEMA, "source": source,
         "operation_id": _text(operation_id), "model": _text(model),
@@ -78,7 +83,8 @@ def _row(source: str, *, operation_id: Any = "", model: Any = "",
         "cost": amount, "currency": _text(currency).upper(),
         "unknown_cost": amount is None,
         "observed_at": _text(observed_at), "ingested_at": _now(),
-        "grain": str(grain), "external_ids": external_ids or {},
+        "grain": str(grain), "external_ids": identifiers,
+        "charge_id": _text(identifiers.get("charge_id")),
         "identity_status": "identified" if _text(operation_id) else "missing",
         "provenance": provenance or {}, "boundary": BOUNDARY,
     }
@@ -97,6 +103,8 @@ def _otel_attributes(span: Dict[str, Any]) -> Dict[str, Any]:
     raw = span.get("attributes")
     if isinstance(raw, dict):
         return raw
+    if raw is not None and not isinstance(raw, list):
+        raise TelemetryBatchError("OTel attributes must be an array or object")
     result = {}
     for item in raw or []:
         if isinstance(item, dict) and _text(item.get("key")):
@@ -128,7 +136,10 @@ def from_otel_span(span: Dict[str, Any]) -> Dict[str, Any]:
         observed_at=_nano_time(span.get("startTimeUnixNano")) if span.get("startTimeUnixNano") else
         _first(span, "start_time", "timestamp", "startTime"),
         provenance={"source": "otel-genai", "attributes": sorted(attrs)[:20]},
-        grain="span", external_ids={"span_id": _text(span_id), "trace_id": _text(trace_id)},
+        grain="span", external_ids={
+            "span_id": _text(span_id), "trace_id": _text(trace_id),
+            "charge_id": _text(_first(attrs, "verovo.charge_id", "charge_id")),
+        },
     )
 
 
@@ -145,7 +156,7 @@ def from_litellm(row: Dict[str, Any]) -> Dict[str, Any]:
         currency=_first(row, "currency"),
         observed_at=_first(row, "startTime", "start_time", "timestamp"),
         provenance={"source": "litellm-usage"}, grain="request",
-        external_ids={"request_id": _text(request_id)},
+        external_ids={"request_id": _text(request_id), "charge_id": _text(row.get("charge_id"))},
     )
 
 
@@ -164,35 +175,122 @@ def from_ccusage(row: Dict[str, Any]) -> Dict[str, Any]:
         currency=_first(row, "currency") or ("USD" if has_usd else ""),
         observed_at=_first(row, "date", "timestamp"),
         provenance={"source": "ccusage"}, grain=grain,
-        external_ids={"session_id": _text(session), "message_id": _text(external_id)},
+        external_ids={"session_id": _text(session), "message_id": _text(external_id),
+                      "charge_id": _text(row.get("charge_id"))},
     )
 
 
 PARSERS = {"otel": from_otel_span, "litellm": from_litellm, "ccusage": from_ccusage}
 
 
-def normalize(rows: List[Dict[str, Any]], source: str) -> Dict[str, Any]:
+def _fingerprint(row: Dict[str, Any]) -> str:
+    content = dict(row)
+    content.pop("ingested_at", None)
+    provenance = dict(content.get("provenance") or {})
+    provenance.pop("location", None)
+    content["provenance"] = provenance
+    return json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _reject(rejects: List[Dict[str, Any]], category: str, code: str,
+            location: Any, raw: Any, message: str, order: int) -> Dict[str, Any]:
+    reject = {
+        "category": category, "code": code, "location": location,
+        "raw": raw, "message": message, "_order": order,
+    }
+    rejects.append(reject)
+    return reject
+
+
+def normalize(rows: List[Dict[str, Any]], source: str, *, locations=None,
+              strict: bool = True) -> Dict[str, Any]:
     parser = PARSERS.get(str(source))
     if parser is None:
         raise ValueError("unknown telemetry source: %s" % source)
-    observations = [parser(row) for row in rows or [] if isinstance(row, dict)]
-    grains = {row["grain"] for row in observations}
-    if len(grains) > 1:
-        raise ValueError("mixed telemetry grain in one batch: %s" % ", ".join(sorted(grains)))
-    identities = set()
-    for row in observations:
-        if not row["operation_id"]:
+    rows = list(rows or [])
+    if locations is not None and len(locations) != len(rows):
+        raise ValueError("telemetry locations must align with raw rows")
+
+    envelopes = []
+    rejects: List[Dict[str, Any]] = []
+    for index, raw in enumerate(rows):
+        location = locations[index] if locations is not None else {"index": index}
+        if not isinstance(raw, dict):
+            message = "unsupported telemetry record: expected an object"
+            if strict:
+                raise ValueError(message)
+            _reject(rejects, "unsupported", "unsupported_record", location, raw, message, index)
             continue
-        identity = (row["grain"], row["operation_id"], row["model"])
+        try:
+            parsed = parser(raw)
+        except TelemetryBatchError:
+            raise
+        except ValueError as exc:
+            if strict:
+                raise
+            code = ("invalid_numeric" if any(token in str(exc) for token in
+                    ("cost", "token count", "startTimeUnixNano")) else "invalid_record")
+            _reject(rejects, "invalid", code, location, raw, str(exc), index)
+            continue
+        parsed["provenance"] = dict(parsed.get("provenance") or {})
+        parsed["provenance"]["location"] = location
+        envelopes.append((index, raw, location, parsed))
+
+    all_grains = {row["grain"] for _, _, _, row in envelopes}
+    if len(all_grains) > 1:
+        raise ValueError("mixed telemetry grain in one batch: %s" % ", ".join(sorted(all_grains)))
+
+    observations = []
+    identities = {}
+    anonymous_fingerprints = set()
+    for index, raw, location, parsed in envelopes:
+        identity = ((parsed["grain"], parsed["operation_id"])
+                    if parsed["operation_id"] else None)
+        if identity is None:
+            fingerprint = _fingerprint(parsed)
+            if fingerprint in anonymous_fingerprints:
+                message = "duplicate anonymous telemetry content"
+                if strict:
+                    raise ValueError(message)
+                _reject(rejects, "duplicate", "exact_duplicate", location, raw, message, index)
+                continue
+            anonymous_fingerprints.add(fingerprint)
+            observations.append(parsed)
+            continue
         if identity in identities:
-            raise ValueError("duplicate telemetry identity: %s" % (identity,))
-        identities.add(identity)
+            first = identities[identity]
+            if _fingerprint(first) == _fingerprint(parsed):
+                message = "duplicate telemetry identity: %s" % (identity,)
+                if strict:
+                    raise ValueError(message)
+                _reject(rejects, "duplicate", "exact_duplicate", location, raw, message, index)
+                continue
+            message = "telemetry identity conflict: %s has changed content" % (identity,)
+            if strict:
+                raise ValueError(message)
+            _reject(rejects, "invalid", "identity_conflict", location, raw, message, index)
+            continue
+        if identity is not None:
+            identities[identity] = parsed
+        observations.append(parsed)
+
+    rejects.sort(key=lambda row: row["_order"])
+    for reject in rejects:
+        reject.pop("_order", None)
+
+    grains = {row["grain"] for row in observations}
+    counts = {
+        "raw": len(rows), "accepted": len(observations),
+        "duplicates": sum(row["category"] == "duplicate" for row in rejects),
+        "invalid": sum(row["category"] == "invalid" for row in rejects),
+        "unsupported": sum(row["category"] == "unsupported" for row in rejects),
+    }
     return {
         "schema": BATCH_SCHEMA, "source": source, "observations": observations,
-        "count": len(observations), "grains": sorted(grains),
+        "count": len(observations), "grains": sorted(grains), "rejects": rejects,
         "source_version": {"otel": "otel-span", "litellm": "litellm-request",
                            "ccusage": "ccusage-row"}[source],
-        "boundary": BOUNDARY,
+        "boundary": BOUNDARY, **counts,
     }
 
 
@@ -224,58 +322,90 @@ def _read_file(path: Path, source: str):
             tables = document.get("tables") or []
             rows = tables[0] if tables else []
             if not rows:
-                return [], "csv"
-            return [dict(zip(rows[0], row)) for row in rows[1:]], "csv"
+                return [], "csv", []
+            rows = [dict(zip(rows[0], row)) for row in rows[1:]]
+            return rows, "csv", [{"row": index + 2} for index in range(len(rows))]
         raw = document.get("text") or ""
     else:
         raw = path.read_text(encoding="utf-8-sig")
         if path.suffix.lower() == ".csv":
-            return list(csv.DictReader(raw.splitlines())), "csv"
+            rows = list(csv.DictReader(raw.splitlines()))
+            return rows, "csv", [{"row": index + 2} for index in range(len(rows))]
     if path.suffix.lower() == ".jsonl":
-        if document is not None:
-            return json.loads(raw), "jsonl"
-        return [json.loads(line) for line in raw.splitlines() if line.strip()], "jsonl"
+        jsonl = path.read_text(encoding="utf-8-sig")
+        lines = [(index, line) for index, line in enumerate(jsonl.splitlines(), 1) if line.strip()]
+        value = [json.loads(line) for _, line in lines]
+        locations = [{"line": index} for index, _ in lines]
+        return value, "jsonl", locations
     value = json.loads(raw)
-    return value, "json"
+    return value, "json", None
 
 
-def _source_rows(value: Any, source: str):
-    if source == "otel" and isinstance(value, dict) and value.get("resourceSpans"):
+def _array_locations(rows, locations, prefix=""):
+    if locations is not None:
+        return locations
+    return [{"pointer": "%s/%d" % (prefix, index)} for index in range(len(rows))]
+
+
+def _source_rows(value: Any, source: str, locations=None):
+    if source == "otel" and isinstance(value, dict) and "resourceSpans" in value:
+        resources = value["resourceSpans"]
+        if not isinstance(resources, list):
+            raise ValueError("unrecognized otel telemetry export shape: resourceSpans must be an array")
         rows = []
-        for resource in value["resourceSpans"]:
-            for scope in resource.get("scopeSpans") or []:
-                rows.extend(scope.get("spans") or [])
-        return rows, "otel-resource-spans"
+        row_locations = []
+        for resource_index, resource in enumerate(resources):
+            resource_pointer = "/resourceSpans/%d" % resource_index
+            if not isinstance(resource, dict) or not isinstance(resource.get("scopeSpans", []), list):
+                raise ValueError("unrecognized otel telemetry export shape at %s" % resource_pointer)
+            for scope_index, scope in enumerate(resource.get("scopeSpans") or []):
+                scope_pointer = "%s/scopeSpans/%d" % (resource_pointer, scope_index)
+                if not isinstance(scope, dict) or not isinstance(scope.get("spans", []), list):
+                    raise ValueError("unrecognized otel telemetry export shape at %s" % scope_pointer)
+                for span_index, span in enumerate(scope.get("spans") or []):
+                    rows.append(span)
+                    row_locations.append({"pointer": "%s/spans/%d" % (scope_pointer, span_index)})
+        return rows, "otel-resource-spans", row_locations
     if source == "ccusage" and isinstance(value, dict):
         for key in ("daily", "sessions", "blocks"):
             if isinstance(value.get(key), list):
-                return value[key], "ccusage-" + key
+                return (value[key], "ccusage-" + key,
+                        _array_locations(value[key], None, "/" + key))
     if isinstance(value, list):
-        return value, source + "-array"
+        return value, source + "-array", _array_locations(value, locations)
     if isinstance(value, dict):
         if source == "litellm" and _first(value, "request_id", "requestId", "id") is not None:
-            return [value], "litellm-row"
+            return [value], "litellm-row", [{"pointer": ""}]
         if source == "ccusage" and _first(value, "session", "sessionId", "id", "date") is not None:
-            return [value], "ccusage-row"
+            return [value], "ccusage-row", [{"pointer": ""}]
         for key in ("rows", "logs", "data", "spans"):
             if isinstance(value.get(key), list):
-                return value[key], source + "-" + key
+                return (value[key], source + "-" + key,
+                        _array_locations(value[key], None, "/" + key))
         if source == "otel" and (value.get("spanId") or value.get("span_id")):
-            return [value], "otel-span"
+            return [value], "otel-span", [{"pointer": ""}]
     raise ValueError("unrecognized %s telemetry export shape" % source)
 
 
-def load(path: Path, source: str) -> Dict[str, Any]:
+def load(path: Path, source: str, *, strict: bool = True) -> Dict[str, Any]:
     """Read a real OTel/LiteLLM/ccusage JSON, JSONL or CSV export."""
     path = Path(path).expanduser()
     if not path.is_file():
         raise ValueError("telemetry file not found: %s" % path)
-    value, file_format = _read_file(path, source)
-    rows, version = _source_rows(value, source)
-    batch = normalize(rows, source)
+    value, file_format, locations = _read_file(path, source)
+    rows, version, locations = _source_rows(value, source, locations)
+    batch = normalize(rows, source, locations=locations, strict=strict)
+    resolved = str(path.resolve())
     batch.update({
-        "source_version": version, "source_file": str(path.resolve()),
+        "source_version": version, "source_file": resolved,
         "source_format": file_format,
         "source_sha256": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(),
     })
+    for observation in batch["observations"]:
+        location = observation["provenance"].get("location") or {}
+        suffix = location.get("pointer") if isinstance(location, dict) else None
+        if suffix is None:
+            suffix = json.dumps(location, ensure_ascii=False, sort_keys=True)
+        observation["source_ref"] = resolved + "#" + suffix
+        observation["source_sha256"] = batch["source_sha256"]
     return batch

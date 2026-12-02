@@ -163,6 +163,152 @@ class TelemetryAdapterTest(unittest.TestCase):
             [{"request_id": "r1", "model": "m", "response_cost": 1}], "litellm")
         self.assertEqual("verovo.telemetry-batch/1", batch["schema"])
         self.assertEqual(1, batch["count"])
+        self.assertEqual(1, batch["raw"])
+        self.assertEqual(1, batch["accepted"])
+        self.assertEqual(0, batch["duplicates"])
+        self.assertEqual(0, batch["invalid"])
+        self.assertEqual(0, batch["unsupported"])
+
+    def test_reconciliation_accounts_for_every_mixed_row_with_locations(self):
+        rows = [
+            {"request_id": "r1", "model": "m", "response_cost": "1.00"},
+            {"request_id": "r1", "model": "m", "response_cost": "1.00"},
+            {"request_id": "r1", "model": "m", "response_cost": "2.00"},
+            {"request_id": "bad-number", "response_cost": "NaN"},
+            "not-an-object",
+        ]
+        locations = [{"line": index + 1} for index in range(len(rows))]
+        batch = telemetry_adapter.normalize(
+            rows, "litellm", locations=locations, strict=False)
+        self.assertEqual(5, batch["raw"])
+        self.assertEqual(1, batch["accepted"])
+        self.assertEqual(1, batch["count"])
+        self.assertEqual(1, len(batch["observations"]))
+        self.assertEqual(1, batch["duplicates"])
+        self.assertEqual(2, batch["invalid"])
+        self.assertEqual(1, batch["unsupported"])
+        self.assertEqual(batch["raw"], batch["accepted"] + batch["duplicates"]
+                         + batch["invalid"] + batch["unsupported"])
+        self.assertEqual(4, len(batch["rejects"]))
+        by_code = {row["code"]: row for row in batch["rejects"]}
+        self.assertEqual({"line": 2}, by_code["exact_duplicate"]["location"])
+        self.assertEqual({"line": 3}, by_code["identity_conflict"]["location"])
+        self.assertEqual({"line": 4}, by_code["invalid_numeric"]["location"])
+        self.assertEqual({"line": 5}, by_code["unsupported_record"]["location"])
+        self.assertEqual("duplicate", by_code["exact_duplicate"]["category"])
+        self.assertEqual("invalid", by_code["identity_conflict"]["category"])
+        self.assertEqual("unsupported", by_code["unsupported_record"]["category"])
+
+    def test_strict_library_still_rejects_duplicates_conflicts_and_non_objects(self):
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            telemetry_adapter.normalize([
+                {"request_id": "r1", "response_cost": 1},
+                {"request_id": "r1", "response_cost": 1},
+            ], "litellm")
+        with self.assertRaisesRegex(ValueError, "identity conflict"):
+            telemetry_adapter.normalize([
+                {"request_id": "r1", "response_cost": 1},
+                {"request_id": "r1", "response_cost": 2},
+            ], "litellm")
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            telemetry_adapter.normalize(["not-an-object"], "litellm")
+
+    def test_cli_returns_partial_acceptance_and_complete_jsonl_reconciliation(self):
+        rows = [
+            {"request_id": "r1", "response_cost": 0},
+            {"request_id": "r1", "response_cost": 0},
+            {"request_id": "r1", "response_cost": 3},
+            {"request_id": "bad", "prompt_tokens": 1.5},
+            ["not", "an", "object"],
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "mixed.jsonl"
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = cli.main(["telemetry-import", "--file", str(path),
+                                 "--source", "litellm", "--json"])
+        self.assertEqual(0, code)
+        payload = json.loads(output.getvalue())
+        self.assertEqual((5, 1, 1, 2, 1), tuple(payload[key] for key in (
+            "raw", "accepted", "duplicates", "invalid", "unsupported")))
+        self.assertEqual([2, 3, 4, 5], [row["location"]["line"] for row in payload["rejects"]])
+
+    def test_csv_and_nested_otel_rejects_have_source_locations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            csv_path = root / "rows.csv"
+            csv_path.write_text("request_id,response_cost\nok,1\nbad,NaN\n", encoding="utf-8")
+            csv_batch = telemetry_adapter.load(csv_path, "litellm", strict=False)
+            otel_path = root / "otel.json"
+            otel_path.write_text(json.dumps({"resourceSpans": [{"scopeSpans": [{"spans": [{
+                "spanId": "span-bad",
+                "attributes": [{"key": "verovo.cost", "value": {"stringValue": "NaN"}}],
+            }]}]}]}), encoding="utf-8")
+            otel_batch = telemetry_adapter.load(otel_path, "otel", strict=False)
+        self.assertEqual({"row": 3}, csv_batch["rejects"][0]["location"])
+        self.assertEqual("/resourceSpans/0/scopeSpans/0/spans/0",
+                         otel_batch["rejects"][0]["location"]["pointer"])
+        self.assertEqual(1, otel_batch["invalid"])
+
+    def test_cli_can_project_explicit_identity_mappings(self):
+        mappings = {
+            "requests": [{"id": "request-1", "source": "litellm", "request_id": "r1",
+                          "attempt_id": "a1"}],
+            "attempts": [{"attempt_id": "a1", "operation_id": "op1"}],
+            "operations": [{"operation_id": "op1", "task_id": "task-1"}],
+            "tasks": [{"task_id": "task-1"}],
+            "period": {"start": "2026-12-01", "end": "2026-12-02"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "rows.jsonl"
+            path.write_text('{"request_id":"r1","response_cost":1,"currency":"USD"}\n',
+                            encoding="utf-8")
+            mapping_path = root / "mappings.json"
+            mapping_path.write_text(json.dumps(mappings), encoding="utf-8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = cli.main(["telemetry-import", "--file", str(path), "--source", "litellm",
+                                 "--mappings", str(mapping_path), "--json"])
+        self.assertEqual(0, code)
+        payload = json.loads(output.getvalue())
+        self.assertEqual(1, payload["batch"]["accepted"])
+        self.assertEqual("associated", payload["associations"][0]["status"])
+        self.assertEqual("1.00", payload["economics"][0]["result"]["totals"]["fully_loaded_cost"])
+
+    def test_reconciliation_still_fails_closed_for_mixed_grain_and_unreadable_files(self):
+        with self.assertRaisesRegex(ValueError, "grain"):
+            telemetry_adapter.normalize([
+                {"session": "s1", "date": "2026-12-01"},
+                {"id": "event-1", "timestamp": "2026-12-01T00:00:00Z"},
+            ], "ccusage", strict=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "broken.jsonl"
+            path.write_text('{"request_id":"ok"}\nnot-json\n', encoding="utf-8")
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors):
+                code = cli.main(["telemetry-import", "--file", str(path),
+                                 "--source", "litellm", "--json"])
+        self.assertEqual(2, code)
+        self.assertIn("error:", errors.getvalue())
+
+    def test_truthy_scalar_otel_attributes_are_controlled_batch_errors(self):
+        document = {"resourceSpans": [{"scopeSpans": [{"spans": [{
+            "spanId": "span-1", "attributes": 1,
+        }]}]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "otel.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "attributes"):
+                telemetry_adapter.load(path, "otel", strict=False)
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors):
+                code = cli.main(["telemetry-import", "--file", str(path),
+                                 "--source", "otel", "--json"])
+        self.assertEqual(2, code)
+        self.assertIn("attributes", errors.getvalue())
+        self.assertNotIn("Traceback", errors.getvalue())
 
 
 if __name__ == "__main__":
