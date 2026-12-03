@@ -1,3 +1,16 @@
+## 1.4.1 — 2026-12-03
+
+### Fixed
+
+- A canonical charge shared by more than one task or telemetry grain is no longer assigned by input order. Without an explicit `charge_attributions` entry it stays in `unallocated_charges`; reversing the input produces the same task costs and the same unallocated pool.
+- Explicit charge attribution accepts a canonical charge or `source + charge_id`, with an optional grain, and assigns only when it matches exactly one partition.
+- Vendor billing rules now have a conflict test: duplicate column aliases, undeclared required columns, inconsistent unit price/currency and duplicate vendor names fail.
+
+### Verification
+
+- 890 healthcheck tests and 446 buyer-ledger tests pass; charge-attribution permutation and idempotency regressions are included.
+- No supplier bill, payment or realized saving is claimed by this release.
+
 ## 1.4.0 — 2026-12-03
 
 ### Added

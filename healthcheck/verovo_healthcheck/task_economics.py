@@ -514,7 +514,7 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
         if not str(item.get("currency") or "").strip():
             record_unallocated("usage", usage_id, "financialized usage currency is unknown")
             continue
-        if item.get("financial_status") in ("unknown", "unpriced", "difference"):
+        if item.get("financial_status") in ("unknown", "unpriced", "difference", "unallocated"):
             record_unallocated("usage", usage_id, "usage cost is open pending reconciliation",
                                amount, non_allocatable=True)
             continue

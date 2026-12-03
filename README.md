@@ -82,10 +82,10 @@ Run the offline sample first:
 
 ```bash
 # Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.4.0
+<!--OVO:verovo-stable-->pipx install verovo==1.4.1
 verovo review --sample<!--/OVO:verovo-stable-->
 # Preview
-<!--OVO:verovo-preview-->pipx install verovo==1.4.0
+<!--OVO:verovo-preview-->pipx install verovo==1.4.1
 verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 ```
