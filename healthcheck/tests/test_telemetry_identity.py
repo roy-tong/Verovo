@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V-02: explicit identity edges feed partitioned canonical task economics."""
 import unittest
+from decimal import Decimal
 from unittest.mock import patch
 
 import _support  # noqa: F401
@@ -54,6 +55,45 @@ def chain_mappings():
         "tasks": [{"task_id": "task-1", "type": "support"}],
         "period": {"start": "2026-12-01", "end": "2026-12-02"},
     }
+
+
+def shared_charge_documents():
+    return [observation("source-a", {"request_id": "request-a"}, charge_id="charge-a"),
+            observation("source-b", {"request_id": "request-b"}, charge_id="charge-b")]
+
+
+def shared_charge_mappings():
+    mappings = chain_mappings()
+    mappings["requests"] = [
+        {"id": "request-a", "source": "source-a", "request_id": "request-a", "attempt_id": "attempt-1"},
+        {"id": "request-b", "source": "source-b", "request_id": "request-b", "attempt_id": "attempt-2"},
+    ]
+    mappings["attempts"] = [
+        {"attempt_id": "attempt-1", "operation_id": "operation-1"},
+        {"attempt_id": "attempt-2", "operation_id": "operation-2"},
+    ]
+    mappings["operations"] = [
+        {"operation_id": "operation-1", "task_id": "task-1"},
+        {"operation_id": "operation-2", "task_id": "task-2"},
+    ]
+    mappings["tasks"] = [{"task_id": "task-1"}, {"task_id": "task-2"}]
+    mappings["charge_mappings"] = [
+        {"source": "source-a", "charge_id": "charge-a", "canonical_charge_id": "bill-shared"},
+        {"source": "source-b", "charge_id": "charge-b", "canonical_charge_id": "bill-shared"},
+    ]
+    return mappings
+
+
+def economics_signature(result):
+    rows = {}
+    for row in result["economics"]:
+        rows[(row["task_id"], row["grain"], row["currency"])] = (
+            row["result"]["totals"]["attributed_cost_subtotal"],
+            row["result"]["totals"]["fully_loaded_cost"],
+        )
+    pool = sorted((row["charge_id"], str(row["amount"]), str(row["currency"]))
+                  for row in result["unallocated_charges"])
+    return rows, pool
 
 
 class TelemetryIdentityTest(unittest.TestCase):
@@ -216,11 +256,16 @@ class TelemetryIdentityTest(unittest.TestCase):
         result = telemetry_identity.associate(documents, mappings)
 
         partitions = {row["task_id"]: row for row in result["economics"]}
-        self.assertEqual("1.00", partitions["task-1"]["result"]["totals"]["attributed_cost_subtotal"])
-        self.assertEqual("0.00", partitions["task-2"]["result"]["totals"]["attributed_cost_subtotal"])
+        for partition in partitions.values():
+            self.assertEqual("0.00", partition["result"]["totals"]["attributed_cost_subtotal"])
+            self.assertIsNone(partition["result"]["totals"]["fully_loaded_cost"])
+        self.assertEqual(1, len(result["unallocated_charges"]))
+        self.assertEqual(Decimal("1"), Decimal(result["unallocated_charges"][0]["amount"]))
         self.assertEqual({"canonical:bill-1"},
                          {row["charge_id"] for partition in partitions.values()
                           for row in partition["case"]["usage"]})
+        self.assertIn("charge_attribution_unknown",
+                      {row["code"] for row in result["open_items"]})
 
     def test_cost_partitions_reuse_canonical_economics_and_keep_unknowns_open(self):
         batch = telemetry_adapter.normalize([
@@ -282,7 +327,7 @@ class TelemetryIdentityTest(unittest.TestCase):
                          {(row["task_id"], row["grain"], row["currency"])
                           for row in result["economics"]})
 
-    def test_charge_exact_repeat_is_counted_once_across_tasks(self):
+    def test_shared_charge_across_tasks_is_unallocated_not_first_come(self):
         batch = telemetry_adapter.normalize([
             {"request_id": "r1", "response_cost": 1, "currency": "USD", "charge_id": "shared-charge"},
             {"request_id": "r2", "response_cost": 1, "currency": "USD", "charge_id": "shared-charge"},
@@ -299,14 +344,17 @@ class TelemetryIdentityTest(unittest.TestCase):
         mappings["tasks"] = [{"task_id": "task-1"}, {"task_id": "task-2"}]
         result = telemetry_identity.associate(batch, mappings)
         partitions = {row["task_id"]: row for row in result["economics"]}
-        self.assertEqual("1.00", partitions["task-1"]["result"]["totals"]["attributed_cost_subtotal"])
+        self.assertEqual("0.00", partitions["task-1"]["result"]["totals"]["attributed_cost_subtotal"])
         self.assertEqual("0.00", partitions["task-2"]["result"]["totals"]["attributed_cost_subtotal"])
         for partition in partitions.values():
-            self.assertTrue(any(row["code"] == "duplicate_charge"
+            self.assertIsNone(partition["result"]["totals"]["fully_loaded_cost"])
+            self.assertTrue(any(row["code"] == "charge_attribution_unknown"
                                 for row in partition["result"]["findings"]))
+        self.assertEqual(1, len(result["unallocated_charges"]))
+        self.assertEqual(Decimal("1"), Decimal(result["unallocated_charges"][0]["amount"]))
         self.assertNotIn("totals", result)
 
-    def test_charge_exact_repeat_is_counted_once_across_request_and_session_grains(self):
+    def test_charge_exact_repeat_across_request_and_session_grains_is_unallocated(self):
         request_batch = telemetry_adapter.normalize([
             {"request_id": "r1", "response_cost": 1, "currency": "USD", "charge_id": "shared-charge"},
         ], "litellm")
@@ -323,11 +371,11 @@ class TelemetryIdentityTest(unittest.TestCase):
         ]
         result = telemetry_identity.associate([request_batch, session_batch], mappings)
         partitions = {row["grain"]: row for row in result["economics"]}
-        self.assertEqual("1.00", partitions["request"]["result"]["totals"]["attributed_cost_subtotal"])
-        self.assertEqual("0.00", partitions["session"]["result"]["totals"]["attributed_cost_subtotal"])
         for partition in partitions.values():
-            self.assertTrue(any(row["code"] == "duplicate_charge"
-                                for row in partition["result"]["findings"]))
+            self.assertEqual("0.00", partition["result"]["totals"]["attributed_cost_subtotal"])
+            self.assertIsNone(partition["result"]["totals"]["fully_loaded_cost"])
+        self.assertEqual(1, len(result["unallocated_charges"]))
+        self.assertEqual(Decimal("1"), Decimal(result["unallocated_charges"][0]["amount"]))
 
     def test_charge_cross_currency_conflict_is_open_in_every_affected_partition(self):
         batch = telemetry_adapter.normalize([
@@ -415,6 +463,36 @@ class TelemetryIdentityTest(unittest.TestCase):
         self.assertEqual({"source-a", "source-b"}, {row["source"] for row in requests})
         request_edges = [row for row in result["edges"] if row["from_type"] == "Request"]
         self.assertEqual({"source-a", "source-b"}, {row["from_source"] for row in request_edges})
+
+    def test_charge_attribution_is_permutation_invariant(self):
+        forwards = telemetry_identity.associate(shared_charge_documents(), shared_charge_mappings())
+        backwards = telemetry_identity.associate(list(reversed(shared_charge_documents())),
+                                                 shared_charge_mappings())
+        self.assertEqual(economics_signature(forwards), economics_signature(backwards))
+        self.assertEqual(1, len(forwards["unallocated_charges"]))
+        self.assertEqual(Decimal("1"), Decimal(forwards["unallocated_charges"][0]["amount"]))
+
+    def test_association_is_idempotent_for_the_same_documents(self):
+        first = telemetry_identity.associate(shared_charge_documents(), shared_charge_mappings())
+        second = telemetry_identity.associate(shared_charge_documents(), shared_charge_mappings())
+        self.assertEqual(economics_signature(first), economics_signature(second))
+        self.assertEqual(1, len(first["unallocated_charges"]))
+        self.assertEqual(first["open_items"], second["open_items"])
+
+    def test_explicit_charge_attribution_assigns_one_task_in_any_order(self):
+        mappings = shared_charge_mappings()
+        mappings["charge_attributions"] = [
+            {"canonical_charge_id": "bill-shared", "task_id": "task-1"}]
+        forwards = telemetry_identity.associate(shared_charge_documents(), mappings)
+        backwards = telemetry_identity.associate(list(reversed(shared_charge_documents())), mappings)
+        for result in (forwards, backwards):
+            partitions = {row["task_id"]: row for row in result["economics"]}
+            self.assertEqual("1.00",
+                             partitions["task-1"]["result"]["totals"]["attributed_cost_subtotal"])
+            self.assertEqual("0.00",
+                             partitions["task-2"]["result"]["totals"]["attributed_cost_subtotal"])
+            self.assertEqual([], result["unallocated_charges"])
+        self.assertEqual(economics_signature(forwards), economics_signature(backwards))
 
     def assert_unknown_charge_partitions_open(self, result):
         self.assertEqual(2, len(result["economics"]))

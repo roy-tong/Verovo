@@ -140,6 +140,23 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
         if key in canonical_charges and canonical_charges[key] != canonical:
             raise ValueError("conflicting canonical charge mapping for %s:%s" % key)
         canonical_charges[key] = canonical
+    charge_attributions: Dict[Tuple[str, ...], Dict[str, Any]] = {}
+    for row in _rows(mappings, "charge_attributions"):
+        source = _text(row.get("source"))
+        charge_id = _text(row.get("charge_id"))
+        canonical = _text(row.get("canonical_charge_id"))
+        task_id = _text(row.get("task_id"))
+        grain = _text(row.get("grain")) or None
+        if not task_id or (not canonical and (not source or not charge_id)):
+            raise ValueError("charge attributions require task_id and either canonical_charge_id "
+                             "or source + charge_id")
+        if canonical and charge_id:
+            raise ValueError("charge attribution must use either canonical_charge_id or source + charge_id")
+        key = ("canonical", canonical) if canonical else ("source", source, charge_id)
+        value = {"task_id": task_id, "grain": grain, "source_ref": _text(row.get("source_ref"))}
+        if key in charge_attributions and charge_attributions[key] != value:
+            raise ValueError("conflicting charge attribution for %s" % (key,))
+        charge_attributions[key] = value
     objects: Dict[str, List[Dict[str, Any]]] = {kind: [] for kind in OBJECT_TYPES}
     object_keys = {}
     edges: List[Dict[str, Any]] = []
@@ -373,6 +390,7 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
         if cost_row["charge_key"]:
             charge_groups.setdefault(cost_row["charge_key"], []).append(cost_row)
     charge_findings: Dict[Tuple[str, str, Optional[str]], List[Dict[str, Any]]] = {}
+    unallocated_charges: List[Dict[str, Any]] = []
     for charge_key, rows in charge_groups.items():
         if len(rows) < 2:
             continue
@@ -419,16 +437,60 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
             })
             continue
         if len(partition_keys) > 1:
-            first_partition = rows[0]["partition"]
-            finding = {
-                "code": "duplicate_charge", "severity": "review", "id": charge_id,
-                "charge_id": charge_id, "association_ids": association_ids,
-                "message": "exact charge representation is counted once in the global identity registry",
-            }
-            for row in rows:
-                if row["partition"] != first_partition:
-                    row["financial_status"] = "represented_by_bill"
-                charge_findings.setdefault(row["partition"], []).append(dict(finding))
+            attribution = charge_attributions.get(charge_key) or {}
+            target = None
+            if attribution:
+                candidates = [key for key in partition_keys
+                              if key[0] == attribution["task_id"]
+                              and (not attribution["grain"] or key[1] == attribution["grain"])]
+                if len(candidates) == 1:
+                    target = candidates[0]
+            if target is not None:
+                finding = {
+                    "code": "charge_attributed", "severity": "review", "id": charge_id,
+                    "charge_id": charge_id, "association_ids": association_ids,
+                    "message": "explicit attribution assigns this shared charge to one partition",
+                }
+                for row in rows:
+                    if row["partition"] != target:
+                        row["financial_status"] = "represented_by_bill"
+                    charge_findings.setdefault(row["partition"], []).append(dict(finding))
+            else:
+                amount, currency = next(iter(signatures))
+                finding = {
+                    "code": "charge_attribution_unknown", "severity": "review", "id": charge_id,
+                    "charge_id": charge_id, "association_ids": association_ids,
+                    "message": ("shared charge has no explicit task attribution; "
+                                "no partition may claim it by input order"),
+                }
+                for row in rows:
+                    row["financial_status"] = "unallocated"
+                    charge_findings.setdefault(row["partition"], []).append(dict(finding))
+                unallocated_charges.append({
+                    "charge_id": charge_id, "amount": amount, "currency": currency,
+                    "association_ids": association_ids,
+                    "partitions": [_partition_ref(key) for key in partition_keys],
+                    "attribution": attribution or None,
+                    "reason": ("attribution does not match exactly one partition" if attribution
+                               else "shared charge has no explicit task attribution"),
+                    "status": "open",
+                })
+                open_items.append({
+                    "code": "charge_attribution_unknown", "charge_id": charge_id,
+                    "association_ids": association_ids,
+                    "partitions": [_partition_ref(key) for key in partition_keys],
+                    "status": "open",
+                })
+        elif charge_attributions.get(charge_key):
+            attribution = charge_attributions[charge_key]
+            if attribution["task_id"] not in {key[0] for key in partition_keys}:
+                open_items.append({
+                    "code": "charge_attribution_unmatched", "charge_id": charge_id,
+                    "association_ids": association_ids,
+                    "partitions": [_partition_ref(key) for key in partition_keys],
+                    "attribution": attribution,
+                    "status": "open",
+                })
 
     raw_charge_groups: Dict[str, List[Dict[str, Any]]] = {}
     for cost_row in cost_rows:
@@ -511,6 +573,7 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
         "kind": "verovo.telemetry-identity-projection",
         "objects": objects, "edges": edges, "associations": associations,
         "economics": economics, "open_items": open_items,
+        "unallocated_charges": unallocated_charges,
         "counts": {
             "observations": len(documents),
             "associated": sum(row["status"] == "associated" for row in associations),
