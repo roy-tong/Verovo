@@ -47,13 +47,17 @@ Verovo 把 Agent 日志、供应商记录和独立验收的业务结果关联起
 
 有用的首个结果很直接：**“我发现了一个之前看不见的经济问题。”** 没有异常时，一次可靠的、有边界的核验同样是有效交付。
 
-## 真实案例：度量发现了仪表盘看不见的问题
+## 公开源码审计实绩：110+ 个 AI 计费工具核查，14+ 个上游 PR 已合并
 
-Verovo 源于覆盖 **110+ 个仓库**的公开测量工作，产出 **65+ 项有证据支撑的发现，覆盖 5 类反复出现的计量问题**。这些复现证明的是技术测量能力，不是客户节省或付费采用。
+常见 AI 计费与用量统计误差藏在最基础的数据口径里：Claude 多内容块 JSONL 重复计费 3×、Codex 压缩后重发事件重复累加、1 小时缓存写入按 1.25× 而非 2× 错算、内置价表偏离官方价 1.2×–5×。
 
-另有一个 **4.50 美元的合成账单差额**，用来说明历史计价规则为什么必须进入计算。它是测试夹具，不是客户损失，也不是已挽回金额。
+我们公开审计了 **110+ 个开源仓库**，提交 **65+ 项有代码证据的缺陷报告（覆盖 5 类系统性计费问题）**，已有 **14+ 个上游修复被合并**，包括 [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117)（34k★）、[`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758)（27.9k★）、[`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360)、[`openlit #1543`](https://github.com/openlit/openlit/pull/1543)、[`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264) 与 [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37)。
 
-[阅读 Token 计量缺陷报告](campaigns/audit-report-2026-09.md) · [查看主张与复现](https://roy-tong.github.io/Verovo/claims.html)
+<p align="center">
+  <img src="assets/launch/hero.png" alt="Verovo 买方账单核验报告截图" width="760">
+</p>
+
+[阅读 Token 计量缺陷报告](campaigns/audit-report-2026-09.md) · [查看主张与复现](https://roy-tong.github.io/Verovo/claims.html) · [浏览器零上传校验 Proof Bundle（WASM）](https://roy-tong.github.io/ovo/verify/)
 
 ## 如何工作
 
@@ -78,19 +82,24 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 
 ### 面向开发者
 
-先跑离线样例：
+30 秒安装并运行本地零上传离线样例：
+
+<!--OVO:verovo-stable-->
+```bash
+pipx install verovo==1.4.1
+verovo review --sample
+```
+<!--/OVO:verovo-stable-->
+
+生成 HTML + JSON 核验报告，或直接扫描你本机的 Claude Code / Codex 运行时日志：
 
 ```bash
-# Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.4.1
-verovo review --sample<!--/OVO:verovo-stable-->
-# Preview
-<!--OVO:verovo-preview-->pipx install verovo==1.4.1
-verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
+verovo sources
+verovo sources --check --out-prefix /tmp/verovo-source
 ```
 
-离线合成复核把明确的收费与交付标准同本地观察进行比较。任务经济性：
+从源码运行任务经济性示例：
 
 ```bash
 git clone https://github.com/roy-tong/Verovo.git && cd Verovo
@@ -99,14 +108,7 @@ python3 healthcheck/verovo economics \
   --json economics.json --markdown economics.md
 ```
 
-终端报告优先展示已确认经济性、未决业务事项和下一步；加 `--details` 查看计算行与审计明细。完整经济性不完整时仍保留已归集小计。未知成本、结果和 ROI 保持未知，而不是变成零。
-
-自动发现所有受支持的本地 Agent 运行时并分别分析，无需手动寻找日志：
-
-```bash
-python3 healthcheck/verovo sources
-python3 healthcheck/verovo sources --check --out-prefix /tmp/verovo-source
-```
+终端报告优先展示已确认经济性、未决业务事项和下一步；加 `--details` 查看计算行与审计明细。未知成本、结果和 ROI 保持未知，而不是变成零。
 
 ## 新增经济工作流
 

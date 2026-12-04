@@ -47,13 +47,17 @@ Verovo connects agent logs, supplier records and independently accepted business
 
 A useful first result is direct: **“I found an economic problem I could not see before.”** When no anomaly exists, a reliable bounded review is also a valid delivery.
 
-## Real example: measurement found what a dashboard could not
+## Proof from public audits: 110+ AI cost tools checked, 14+ upstream PRs merged
 
-Verovo grew out of public measurement work across **110+ repositories**, producing **65+ evidence-backed findings across 5 recurring accounting problem classes**. Those reproductions demonstrate technical measurement, not customer savings or paid adoption.
+Most AI billing bugs hide in plain sight: multi-block Claude JSONL rows counted 3x, Codex token counters double-counted after compaction, 1-hour cache writes priced at 1.25x instead of 2x, and vendored price tables drifting 1.2x–5x from published rates.
 
-A separate **USD 4.50 synthetic billing difference** shows why historical pricing rules must enter the calculation. It is a fixture, not a customer loss or a recovered amount.
+Our public audit of **110+ repositories** produced **65+ evidence-backed findings across 5 recurring accounting bug classes** and **14+ merged upstream fixes**, including [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117) (34k★), [`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758) (27.9k★), [`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360), [`openlit #1543`](https://github.com/openlit/openlit/pull/1543), [`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264), and [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37).
 
-[Read the Token-Accounting Bug Report](campaigns/audit-report-2026-09.md) · [Inspect claims and reproductions](https://roy-tong.github.io/Verovo/claims.html)
+<p align="center">
+  <img src="assets/launch/hero.png" alt="Verovo buyer review output separating confirmed charges, differences, and unprovable items" width="760">
+</p>
+
+[Read the Token-Accounting Bug Report](campaigns/audit-report-2026-09.md) · [Inspect claims and reproductions](https://roy-tong.github.io/Verovo/claims.html) · [Verify a Proof Bundle in your browser (WASM)](https://roy-tong.github.io/ovo/verify/en.html)
 
 ## How it works
 
@@ -78,19 +82,24 @@ The host agent discovers the runtime records, restates scope and authorization, 
 
 ### For developers
 
-Run the offline sample first:
+Install and run the zero-upload offline sample in 30 seconds:
+
+<!--OVO:verovo-stable-->
+```bash
+pipx install verovo==1.4.1
+verovo review --sample
+```
+<!--/OVO:verovo-stable-->
+
+Generate the HTML + JSON audit report, or inspect your own local Claude Code / Codex runtime logs immediately:
 
 ```bash
-# Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.4.1
-verovo review --sample<!--/OVO:verovo-stable-->
-# Preview
-<!--OVO:verovo-preview-->pipx install verovo==1.4.1
-verovo review --sample<!--/OVO:verovo-preview-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
+verovo sources
+verovo sources --check --out-prefix /tmp/verovo-source
 ```
 
-The offline synthetic review compares explicit charge and delivery criteria with local observations. For task economics:
+For task-level economics from source:
 
 ```bash
 git clone https://github.com/roy-tong/Verovo.git && cd Verovo
@@ -99,14 +108,7 @@ python3 healthcheck/verovo economics \
   --json economics.json --markdown economics.md
 ```
 
-The terminal report leads with confirmed economics, open business items and the next step; add `--details` for calculation rows and audit detail. The result keeps attributed subtotals when full economics are incomplete. Unknown costs, outcomes and ROI remain unknown instead of becoming zero.
-
-To discover every supported local agent runtime and analyze each without manual log hunting:
-
-```bash
-python3 healthcheck/verovo sources
-python3 healthcheck/verovo sources --check --out-prefix /tmp/verovo-source
-```
+The terminal report leads with confirmed economics, open business items and the next step; add `--details` for calculation rows and audit detail. Unknown costs, outcomes and ROI stay unknown instead of becoming zero.
 
 ## New economic workflows
 
