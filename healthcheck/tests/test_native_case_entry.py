@@ -11,9 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "verovo"
 
-# `ovo-acceptance` 是族级共享运行时，在 `代码仓库/` 上面两层。Verovo 的
+# `ovo-lab` 是族级共享运行时，在 `代码仓库/` 上面两层。Verovo 的
 # healthcheck 可单独安装，所以它不在时整个文件不该失败；在的时候必须真跑一遍。
-FAMILY_ACCEPTANCE = ROOT.parents[2] / "ovo-acceptance"
+FAMILY_ACCEPTANCE = ROOT.parents[2] / "ovo-lab"
 
 
 class NativeCaseEntryTests(unittest.TestCase):
@@ -38,7 +38,7 @@ class NativeCaseEntryTests(unittest.TestCase):
             self.assertIn("DEMO-CASE", result.stdout)
 
     @unittest.skipUnless((FAMILY_ACCEPTANCE / "ovo_acceptance" / "casebook.py").is_file(),
-                         "ovo-acceptance 不在，Verovo healthcheck 单独安装中")
+                         "ovo-lab 不在，Verovo healthcheck 单独安装中")
     def test_case_list_runs_against_the_real_family_runtime(self) -> None:
         """上一条用的是桩：桩只能证明"把 argv 转发出去"。
 

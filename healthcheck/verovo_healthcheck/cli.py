@@ -3160,22 +3160,26 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def find_acceptance_home():
-    """找到 `ovo-acceptance` 运行时的目录，找不到返回 None。
+    """找到 `ovo-lab` 运行时的目录，找不到返回 None。
 
     以前 `case` 子命令硬编码 `Path(__file__).parents[4] / "ovo-acceptance"`：
     只在主工作树处于那个固定深度时成立。在 `git worktree` 或
     `临时工作区/<agent>/` 里跑时层级不同，`verovo case` 直接报"运行时未找到"
     ——而那正是资产库要求必须能登记的场景。改成从包目录逐级向上找真正含
     `ovo_acceptance/casebook.py` 的那一层；`OVO_ACCEPTANCE_HOME` 仍然优先。
+
+    目录名两个都认：族级仓库已从 `ovo-acceptance/` 改名为 `ovo-lab/`，但旧
+    checkout、`git worktree` 和别人的本地副本可能还叫旧名。
     """
     override = os.environ.get("OVO_ACCEPTANCE_HOME")
     if override:
         return Path(override)
     here = Path(__file__).resolve().parent
     for ancestor in [here] + list(here.parents):
-        candidate = ancestor / "ovo-acceptance"
-        if (candidate / "ovo_acceptance" / "casebook.py").is_file():
-            return candidate
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidate = ancestor / name
+            if (candidate / "ovo_acceptance" / "casebook.py").is_file():
+                return candidate
     return None
 
 

@@ -1,3 +1,15 @@
+## 1.4.2 — 2026-12-05
+
+### Fixed
+
+- Native case discovery accepts both `ovo-lab/` and legacy `ovo-acceptance/` checkouts, preferring the current name. The real family-runtime regression now targets `ovo-lab/` instead of silently skipping after the rename.
+- Removed the duplicate console icon helper and updated current family-document references. Financial, control, delivery and value semantics are unchanged.
+
+### Verification
+
+- 890 healthcheck tests and 446 buyer-ledger tests pass, including the real shared case-runtime entry.
+- No supplier bill, payment, realized saving or external adoption is claimed by this compatibility release.
+
 ## 1.4.1 — 2026-12-03
 
 ### Fixed

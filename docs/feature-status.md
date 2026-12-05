@@ -71,8 +71,8 @@
 
 ## Native real-task case gate (2026-11-24)
 
-- `verovo case list|show|incidents|index|validate|replay|verify` delegates to the shared `ovo-acceptance` runtime. The default registry supplies the family workspace root, so commands also work from this repository. `OVO_ACCEPTANCE_HOME` overrides the shared runtime location and `OVO_CASE_REGISTRY` overrides the registry for isolated tests; `OVO_CASE_ROOT` explicitly overrides the evidence root.
-- `task_rerun` and `evidence_only` remain separate. External-write cases are evidence-only and never resend, pay or sign. The runtime and 24-case registry passed validation; all 24 cases passed, with no blocked cases. V2/V4/V5 scoped journeys are registered. See `../../ai输出/ovo-真实任务资产库/README.md` and `../../ai输出/ovo-真实任务资产库/GOLDEN_JOURNEYS.md`.
+- `verovo case list|show|incidents|index|validate|replay|verify` delegates to the shared `ovo-lab` runtime (legacy `ovo-acceptance` checkouts remain supported). The default registry supplies the family workspace root, so commands also work from this repository. `OVO_ACCEPTANCE_HOME` overrides the shared runtime location and `OVO_CASE_REGISTRY` overrides the registry for isolated tests; `OVO_CASE_ROOT` explicitly overrides the evidence root.
+- `task_rerun` and `evidence_only` remain separate. External-write cases are evidence-only and never resend, pay or sign. The runtime and 24-case registry passed validation; all 24 cases passed, with no blocked cases. V2/V4/V5 scoped journeys are registered. See `../../../01-族级文档/ovo-真实任务资产库/README.md` and `../../../01-族级文档/ovo-真实任务资产库/GOLDEN_JOURNEYS.md`.
 
 ## Buyer-close original-scenario fixes (2026-11-24)
 
