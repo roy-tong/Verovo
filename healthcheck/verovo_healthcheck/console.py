@@ -281,13 +281,6 @@ _JS = """
 """
 
 
-def _icon(name: str) -> str:
-    return ('<svg class="ic" viewBox="0 0 16 16" width="15" height="15" '
-            'fill="none" stroke="currentColor" stroke-width="1.5" '
-            'stroke-linecap="round" stroke-linejoin="round" '
-            'aria-hidden="true">%s</svg>' % _ICONS.get(name, _ICONS["data"]))
-
-
 def _stat(cls: str, value: Any, label: str) -> str:
     return ('<div class="stat %s"><div class="n">%s</div>'
             '<div class="l">%s</div></div>' % (cls, _e(value), _e(label)))
