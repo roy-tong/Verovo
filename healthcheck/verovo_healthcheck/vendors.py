@@ -189,18 +189,34 @@ def recount(export: Dict[str, Any], vendor_id: str) -> Dict[str, Any]:
     three_state_counts = {PASS: 0, FAIL: 0, UNPROVABLE: 0}
     billed_count = 0
     verdicts = []
+    id_lines: Dict[str, List[int]] = {}
+    id_order: List[str] = []
     for i, rec in enumerate(records):
+        line_no = i + 2  # 1-based with header
+        raw_cid = rec.get("conversation_id")
+        if raw_cid is not None and str(raw_cid).strip() != "":
+            key = str(raw_cid).strip()
+            if key not in id_lines:
+                id_lines[key] = []
+                id_order.append(key)
+            id_lines[key].append(line_no)
         verdict = _judge_one(rec, vendor)
         counts[verdict] += 1
         three_state_counts[THREE_STATE[verdict]] += 1
         if _as_bool(rec.get("vendor_billed")):
             billed_count += 1
         verdicts.append({
-            "line": i + 2,  # 1-based with header
+            "line": line_no,
             "conversation_id": rec.get("conversation_id"),
             "verdict": verdict,
             "verdict_3state": THREE_STATE[verdict],
         })
+
+    duplicate_conversation_ids = [
+        {"conversation_id": key, "lines": id_lines[key], "count": len(id_lines[key])}
+        for key in id_order
+        if len(id_lines[key]) > 1
+    ]
 
     over = counts[BILLED_BUT_NOT_BILLABLE]
     under = counts[BILLABLE_BUT_NOT_BILLED]
@@ -221,6 +237,7 @@ def recount(export: Dict[str, Any], vendor_id: str) -> Dict[str, Any]:
         "net_findings": net,
         "cannot_settle_share": round(cannot / len(records), 4) if records else 0.0,
         "columns_missing": export["columns_missing"],
+        "duplicate_conversation_ids": duplicate_conversation_ids,
         "verdicts": verdicts,
     }
     if price:
@@ -237,6 +254,16 @@ def recount_report(result: Dict[str, Any]) -> str:
     out = []
     out.append("Tier 1 Recount — the vendor's own published rules")
     out.append("=" * W)
+    dups = result.get("duplicate_conversation_ids") or []
+    if dups:
+        out.append("WARNING: duplicate conversation_id rows detected (all raw rows kept; not auto-deduplicated):")
+        for d in dups[:10]:
+            line_str = ", ".join(str(x) for x in d["lines"])
+            out.append("  - %s: %d rows (lines %s)" % (d["conversation_id"], d["count"], line_str))
+        if len(dups) > 10:
+            out.append("  - ... and %d more duplicate IDs" % (len(dups) - 10))
+        out.append("Verify export grain (one row per conversation vs multi-event) before disputing variance.")
+        out.append("")
     if "variance" in result:
         billed_total = round(result["billed_by_vendor"] * result["unit_price"], 2)
         out.append("Rule-priced billed flags: %s %.2f; identified net variance: %s %+.2f"

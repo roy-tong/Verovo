@@ -34,6 +34,7 @@ COMPARED = [
     "unit_price", "currency", "total_conversations", "billed_by_vendor",
     "counts", "three_state_counts", "net_findings", "cannot_settle_share",
     "columns_missing",
+    "duplicate_conversation_ids",
     "variance", "overcharge_amount", "undercharge_amount",
     "cannot_settle_amount",
 ]
@@ -97,6 +98,26 @@ class TestRecountParity(unittest.TestCase):
         tmp.close()
         self.addCleanup(lambda: os.path.exists(tmp.name) and os.unlink(tmp.name))
         self._assert_parity(tmp.name, "intercom")
+
+    def test_parity_duplicate_conversation_ids_warn_without_dedup(self):
+        import tempfile
+        tmp = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False,
+                                          encoding="utf-8", newline="")
+        tmp.write("conversation_id,human_agent_participated,issue_addressed,"
+                  "customer_recontacted_within_window,vendor_billed\n")
+        tmp.write("demo-1,Y,Y,N,Y\n")
+        tmp.write("demo-1,Y,Y,N,Y\n")
+        tmp.close()
+        self.addCleanup(lambda: os.path.exists(tmp.name) and os.unlink(tmp.name))
+        self._assert_parity(tmp.name, "intercom")
+        py = recount(load_export(tmp.name), "intercom")
+        # Both raw rows are preserved (no silent auto-dedup), and duplicates are flagged.
+        self.assertEqual(py["total_conversations"], 2)
+        self.assertEqual(py["variance"], 1.98)
+        self.assertEqual(
+            py["duplicate_conversation_ids"],
+            [{"conversation_id": "demo-1", "lines": [2, 3], "count": 2}],
+        )
 
 
 if __name__ == "__main__":
