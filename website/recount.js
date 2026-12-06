@@ -178,13 +178,36 @@
     var threeState = { PASS: 0, FAIL: 0, UNPROVABLE: 0 };
     var billedCount = 0;
     var verdicts = [];
+    var idLines = {};
+    var idOrder = [];
     exportData.records.forEach(function (rec, i) {
+      var lineNo = i + 2;
+      var cid = rec.conversation_id;
+      if (cid !== undefined && cid !== null && String(cid).trim() !== "") {
+        var key = String(cid).trim();
+        if (!idLines[key]) {
+          idLines[key] = [];
+          idOrder.push(key);
+        }
+        idLines[key].push(lineNo);
+      }
       var verdict = judgeOne(rec, vendor);
       counts[verdict]++;
       threeState[THREE_STATE[verdict]]++;
       if (asBool(rec.vendor_billed)) billedCount++;
-      verdicts.push({ line: i + 2, conversation_id: rec.conversation_id,
+      verdicts.push({ line: lineNo, conversation_id: rec.conversation_id,
                       verdict: verdict, verdict_3state: THREE_STATE[verdict] });
+    });
+
+    var duplicateConversationIds = [];
+    idOrder.forEach(function (key) {
+      if (idLines[key].length > 1) {
+        duplicateConversationIds.push({
+          conversation_id: key,
+          lines: idLines[key],
+          count: idLines[key].length
+        });
+      }
     });
 
     var over = counts[BILLED_BUT_NOT_BILLABLE];
@@ -206,6 +229,7 @@
       net_findings: over - under,
       cannot_settle_share: total ? round4(cannot / total) : 0,
       columns_missing: exportData.columns_missing,
+      duplicate_conversation_ids: duplicateConversationIds,
       verdicts: verdicts
     };
     if (price) {

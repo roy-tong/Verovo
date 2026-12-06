@@ -209,6 +209,20 @@ code{background:#eee7da;padding:1px 5px;border-radius:3px;font-size:12.5px}
             " · confidence <strong>" + esc(r.vendor_rule_confidence) +
             "</strong> · rules registry <code>v" + esc(RULES.version) + "</code></p>";
 
+    var dups = r.duplicate_conversation_ids || [];
+    if (dups.length) {
+      var dupItems = dups.slice(0, 10).map(function (d) {
+        return "<code>" + esc(d.conversation_id) + "</code> (" + d.count +
+               " rows, lines " + esc(d.lines.join(", ")) + ")";
+      }).join("; ");
+      if (dups.length > 10) {
+        dupItems += "; and " + (dups.length - 10) + " more";
+      }
+      html += "<div class='note'><strong>Duplicate conversation IDs detected before netting:</strong> " +
+              dupItems + ". All raw rows are kept without automatic deduplication. " +
+              "Confirm whether your export is one row per conversation or multi-event before disputing the variance below.</div>";
+    }
+
     html += "<div class='cards'>" +
       card("under", "PASS", t.PASS, "the line bills as the rule bills") +
       card("over", "FAIL", t.FAIL, "either direction — see below") +
