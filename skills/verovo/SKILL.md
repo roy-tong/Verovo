@@ -63,6 +63,7 @@ verovo budget verify --state STATE --decision DECISION --receipt RECEIPT
 verovo budget resume --state STATE --budget BUDGET --recovery RECOVERY --out HISTORY_JSONL
 verovo optimize-verify --baseline BASE --final FINAL --contract CONTRACT
 verovo optimize-loop create --contract LOOP --out NEW_LOOP_DIR
+verovo optimize-loop strategy --dir LOOP_DIR --planning '{}'
 verovo optimize-loop tick|status --dir LOOP_DIR --at ISO_TIMESTAMP
 verovo optimize-loop pause|resume --dir LOOP_DIR --at ISO_TIMESTAMP
 verovo economics --case CASE --json OUT --markdown OUT_MD
@@ -158,3 +159,9 @@ Report `UNPROVABLE` as a finding, never as zero.
 - Provider-side usage questions (who called, how often, production traffic) start with the zero-install check described in the repository README.
 
 Catalog entry: `https://raw.githubusercontent.com/roy-tong/roy-tong/main/agent-tools.json`
+
+## Adaptive strategy decisions
+
+Use the existing MCP optimization tool with action `optimization_loop_strategy`, dir and planning. An owner may include `adaptive_window: {start, end}` in the registered loop contract. A changed authorized input can then be reviewed before the ordinary interval. A tick performs only a selected local review and records its decision ID. Pause and rollback ownership stay with the original product.
+
+Request choices using an empty planning object. Pass the same window, slots, conflicts and observations when submitting the proposal. Windows use timezone-aware `start` and `end`. `slots` maps choice IDs to narrower windows. `observations.for_decision` links feedback to a saved combination. Compare alternatives and return `proposal` with the request’s `basis`, `producer_id`, `decision` (plan, wait, stop), `reason`, `alternative`, `revisit_when` and `phases`. A phase supplies `scope`, `start_when`, `choices`, `rationale`, `observe`, `stop_if`. Only the first starts `now`. Wait/stop use an empty phase list. A wait may include `wake_at`; check again sooner if facts change.

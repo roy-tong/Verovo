@@ -131,7 +131,7 @@ TOOLS = [
                 "action": {"type": "string", "enum": [
                     "monitor_track", "monitor_freeze_baseline", "monitor_series", "monitor_notify", "monitor_forecast", "alert_resolution", "budget_check", "budget_verify", "budget_resume",
                     "optimize_verify", "optimization_loop_create", "optimization_loop_tick", "optimization_loop_status",
-                    "optimization_loop_pause", "optimization_loop_resume", "human_baseline", "experiment_run",
+                    "optimization_loop_strategy", "optimization_loop_pause", "optimization_loop_resume", "human_baseline", "experiment_run",
                     "tool_value_analyze", "tool_value_export",
                     "evidence_review", "review_queue", "control_coverage",
                     "experiment_pairs", "decision_utility",
@@ -141,6 +141,7 @@ TOOLS = [
                 "economics_case": {"type": "string", "description": "canonical task-economics case JSON for derived tool-value input"},
                 "state": {"type": "string", "description": "local monitoring state JSON path"},
                 "dir": {"type": "string", "description": "existing local optimization-loop directory"},
+                "planning": {"type": "object", "description": "strategy window, observations and optional host proposal"},
                 "at": {"type": "string", "description": "optimization-loop current timezone-aware ISO timestamp"},
                 "budget": {"type": "string", "description": "local spend-budget JSON path"},
                 "decision": {"type": "string", "description": "local spend-control-decision JSON path"},
@@ -277,6 +278,7 @@ def _run_economics_ops(args):
         "optimization_loop_create": ("contract", "out"),
         "optimization_loop_tick": ("dir",),
         "optimization_loop_status": ("dir",),
+        "optimization_loop_strategy": ("dir",),
         "optimization_loop_pause": ("dir",),
         "optimization_loop_resume": ("dir",),
         "human_baseline": ("human", "agent", "contract"),
@@ -356,6 +358,8 @@ def _run_economics_ops(args):
         if loop_action == "create":
             spec = json.loads(Path(args["contract"]).read_text(encoding="utf-8"))
             return _text(optimization_loop.create(spec, args["out"]))
+        if loop_action == "strategy":
+            return _text(optimization_loop.strategy(args["dir"], args.get("planning"), now=args.get("at") or ""))
         if loop_action == "tick":
             return _text(optimization_loop.tick(args["dir"], now=args.get("at") or ""))
         if loop_action == "status":
