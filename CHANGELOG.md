@@ -1,3 +1,15 @@
+## 1.5.0 — 2026-12-07
+
+### Added
+
+- **Host-selected optimization review.** `verovo optimize-loop strategy --dir LOOP --planning '{}'` and MCP `optimization_loop_strategy` expose current review inputs, evidence inspection, regression and inconclusive branches to the host. The host returns `plan / wait / stop` with phases, alternative, observation and stop conditions; stale basis, unavailable choices and same-phase conflicts are rejected.
+- **Adaptive review window.** A registered loop may declare `adaptive_window: {start, end}`. A changed authorized input inside that window can be reviewed before the ordinary interval; outside the window the loop stays closed.
+- A tick records its `strategy_decision_id` and rechecks the source hashes and saved decision before review. Changed inputs require a new strategy instead of silently reviewing a different file.
+
+### Verification
+
+- 891 healthcheck tests pass. The loop remains local-only and externally ticked; no runtime contact, payment, supplier bill, realized saving or adoption is claimed by this release.
+
 ## 1.4.2 — 2026-12-05
 
 ### Fixed

@@ -8,7 +8,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import monitor_state, optimization_review, tool_value
+from . import adaptive_strategy, monitor_state, optimization_review, tool_value
 
 SCHEMA = "verovo.optimization-loop/1"
 STATE_SCHEMA = "verovo.optimization-loop-state/1"
@@ -58,7 +58,8 @@ def _validate(spec):
     if not isinstance(authorization, dict) or authorization.get("local_only") is not True \
             or str(authorization.get("authorized_by") or "") != str(spec["owner"]):
         raise ValueError("optimization loop requires named local_only authorization by its owner")
-    _instant(spec["registered_at"])
+    registered_at = _instant(spec["registered_at"])
+    adaptive_strategy.window_state(spec.get("adaptive_window"), registered_at)
     for key in ("baseline", "final"):
         if not Path(spec[key]).is_file():
             raise ValueError("optimization loop %s file is not available" % key)
@@ -102,6 +103,52 @@ def _load(root):
     return spec, state
 
 
+def _strategy(root, spec, state, current, planning=None):
+    def snapshot():
+        runs = state["runs"]
+        latest = runs[-1] if runs else {}
+        hashes = {k + "_sha256": _file_hash(spec[k]) for k in ("baseline", "final")}
+        observations = {}
+        issues = []
+        for period in ("baseline", "final"):
+            try:
+                tasks = tool_value.load_tasks(spec[period])
+                comparable = optimization_review._period(tasks, spec["review"], period + "_window")
+                observations[period] = tool_value._group(comparable, "treatment")
+            except ValueError as exc:
+                observations[period] = None
+                issues.append({"period": period, "reason": str(exc)})
+        due = _instant(state["next_due_at"]) <= current
+        window = spec.get("adaptive_window")
+        window_open = adaptive_strategy.window_state(window, current) == "open"
+        changed = hashes != latest.get("source")
+        active = not state["paused"] and current >= _instant(spec["registered_at"]) and window_open
+        review = latest.get("review") or {}
+        candidates = {
+            "review_inputs": dict(eligible=active and not issues and (due or bool(window and changed)),
+                                  goal="Evaluate the registered local baseline and final task files"),
+            "inspect_evidence": dict(eligible=active, goal="Inspect cost and acceptance evidence for the comparison"),
+            "investigate_regression": dict(eligible=active and review.get("decision") == "rollback",
+                                           goal="Investigate the regression and prepare a human rollback review"),
+            "resolve_inconclusive": dict(eligible=active and review.get("decision") == "inconclusive",
+                                         goal="Identify which missing observation prevents a decision"),
+        }
+        for reason in review.get("reason_codes", []):
+            candidates["inspect:" + reason] = dict(eligible=active, goal="Investigate review finding",
+                                                    finding=reason, source_run=latest["run_id"])
+        facts = dict(loop_id=spec["loop_id"], contract=spec["review"], registered_window=window, due=due,
+                     next_due_at=state["next_due_at"], paused=state["paused"], source=hashes,
+                     run_count=len(runs), input_observations=observations, input_issues=issues, latest_review=review, source_changed=changed if runs else None)
+        return facts, candidates
+    return adaptive_strategy.decide(Path(root) / "strategy.sqlite3", spec["loop_id"], snapshot, planning, now=current)
+
+
+def strategy(root, planning=None, *, now=""):
+    with monitor_state._locked(Path(root) / STATE_NAME):
+        spec, state = _load(root)
+        return _strategy(root, spec, state, _instant(now) if now else datetime.now(timezone.utc), planning)
+
+
 def status(root, *, now=""):
     spec, state = _load(root)
     current = _instant(now) if now else datetime.now(timezone.utc)
@@ -118,6 +165,7 @@ def status(root, *, now=""):
         "state": current_state, "paused": state["paused"],
         "run_count": len(runs), "next_due_at": state["next_due_at"],
         "due": not state["paused"] and _instant(state["next_due_at"]) <= current,
+        "strategy_entry": "optimize-loop strategy",
         "latest_run": latest, "scheduler": "external_tick_required",
         "external_runtime_contacted": False, "rollback_applied": False,
         "supplier_bill_reconciled": False,
@@ -133,7 +181,14 @@ def tick(root, *, now=""):
         if state["paused"]:
             return {"schema": STATE_SCHEMA, "status": "paused", "runs": [],
                     "scheduler": "external_tick_required"}
-        if _instant(state["next_due_at"]) > current:
+        decision = None
+        bound = adaptive_strategy.registered(Path(root) / "strategy.sqlite3", spec["loop_id"])
+        if bound or spec.get("adaptive_window"):
+            decision = _strategy(root, spec, state, current)
+            if "review_inputs" not in decision["current_choices"]:
+                return {"schema": STATE_SCHEMA, "status": decision["status"], "runs": [],
+                        "current_choices": decision["current_choices"], "scheduler": "external_tick_required"}
+        elif _instant(state["next_due_at"]) > current:
             return {"schema": STATE_SCHEMA, "status": "no_due_loop", "runs": [],
                     "next_due_at": state["next_due_at"], "scheduler": "external_tick_required"}
         baseline_path = Path(spec["baseline"])
@@ -142,6 +197,9 @@ def tick(root, *, now=""):
                   "final_sha256": _file_hash(final_path)}
         review = optimization_review.evaluate(
             tool_value.load_tasks(baseline_path), tool_value.load_tasks(final_path), spec["review"])
+        if decision and (source != decision["request"]["facts"]["source"] or
+                         any(_file_hash(spec[k]) != source[k + "_sha256"] for k in ("baseline", "final"))):
+            raise ValueError("review inputs changed; request a new strategy")
         runs = state["runs"]
         previous = runs[-1]["source"] if runs else None
         run = {
@@ -152,6 +210,8 @@ def tick(root, *, now=""):
             "rollback_applied": False, "external_runtime_contacted": False,
             "supplier_bill_reconciled": False, "causality": "not_claimed",
         }
+        if decision:
+            run["strategy_decision_id"] = decision["plan"]["decision_id"]
         runs.append(run)
         state["next_due_at"] = _iso(current + timedelta(hours=float(spec["interval_hours"])))
         monitor_state._save(path, state)

@@ -2161,6 +2161,8 @@ def cmd_optimize_loop(args) -> int:
         if args.loop_action == "create":
             spec = json.loads(Path(args.contract).read_text(encoding="utf-8"))
             payload = optimization_loop_mod.create(spec, args.out)
+        elif args.loop_action == "strategy":
+            payload = optimization_loop_mod.strategy(args.dir, json.loads(args.planning), now=args.at)
         elif args.loop_action == "tick":
             payload = optimization_loop_mod.tick(args.dir, now=args.at)
         elif args.loop_action == "status":
@@ -2388,8 +2390,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_loop_create.add_argument("--contract", required=True, help="verovo.optimization-loop/1 JSON")
     p_loop_create.add_argument("--out", required=True, help="new local loop directory")
     p_loop_create.set_defaults(func=cmd_optimize_loop)
-    for action in ("tick", "status", "pause", "resume"):
+    for action in ("tick", "status", "pause", "resume", "strategy"):
         p_loop_action = loop_sub.add_parser(action)
+        if action == "strategy":
+            p_loop_action.add_argument("--planning", default="{}", help="strategy planning document as JSON")
         p_loop_action.add_argument("--dir", required=True, help="existing local loop directory")
         p_loop_action.add_argument("--at", default="", help="current timezone-aware ISO timestamp")
         p_loop_action.set_defaults(func=cmd_optimize_loop)

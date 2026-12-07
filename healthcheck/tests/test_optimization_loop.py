@@ -58,6 +58,29 @@ class OptimizationLoopTest(unittest.TestCase):
             },
         }
 
+    def test_host_reopens_changed_local_input_and_respects_window(self):
+        spec = self.spec()
+        spec["adaptive_window"] = {"start": "2026-11-21T00:00:00Z", "end": "2026-11-21T18:00:00Z"}
+        optimization_loop.create(spec, self.directory)
+        def choose(now):
+            opts = optimization_loop.strategy(self.directory, now=now)["request"]
+            p = dict(basis=opts["basis"], producer_id="buyer-host", decision="plan",
+                     reason="compare evidence", alternative="wait", revisit_when="new task",
+                     phases=[dict(scope="registered pair", start_when="now", choices=["review_inputs"],
+                                  rationale="inspect new inputs", observe="cost and acceptance", stop_if="paused")])
+            return optimization_loop.strategy(self.directory, {"proposal": p}, now=now)["plan"]
+        first = "2026-11-21T01:00:00Z"
+        self.assertEqual([], optimization_loop.tick(self.directory, now=first)["runs"])
+        old = choose(first)
+        self.assertEqual(old["decision_id"], optimization_loop.tick(self.directory, now=first)["runs"][0]["strategy_decision_id"])
+        second = "2026-11-21T02:00:00Z"
+        self.assertFalse(optimization_loop.strategy(self.directory, now=second)["request"]["catalog"]["review_inputs"]["available"])
+        self.write("final.jsonl", [task("b1", 11, 2), task("b2", 12, 2)])
+        new = choose(second)
+        self.assertNotEqual(old["decision_id"], new["decision_id"])
+        self.assertEqual("completed", optimization_loop.tick(self.directory, now=second)["status"])
+        self.assertEqual([], optimization_loop.tick(self.directory, now="2026-11-22T02:00:00Z")["runs"])
+
     def test_due_ticks_persist_results_and_source_changes(self):
         optimization_loop.create(self.spec(), self.directory)
         first = optimization_loop.tick(self.directory, now="2026-11-21T00:00:00Z")
