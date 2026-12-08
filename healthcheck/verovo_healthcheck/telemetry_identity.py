@@ -371,6 +371,12 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
         associations.append(association)
 
     partitions: Dict[Tuple[str, str, Optional[str]], List[Any]] = {}
+    # OVO task state and evaluation costs can be attributed, but reconciliation
+    # still requires separately supplied financial records.
+    cost_rows = [
+        row for row in cost_rows
+        if row["association"]["source"] not in {"ovo-eval", "ovo-task-result"}
+    ]
     for cost_row in cost_rows:
         association = cost_row["association"]
         observation = cost_row["observation"]

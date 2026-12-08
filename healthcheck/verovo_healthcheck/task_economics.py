@@ -187,6 +187,15 @@ def _buyer_verified(item: Dict[str, Any]) -> bool:
                 and buyer_evidence(item))
 
 
+def normalize_outcome_status(value: Any) -> str:
+    status = str(value or "").strip().lower() or "unknown"
+    if status in ("success", "succeeded", "resolved", "done"):
+        return "success"
+    if status in ("failure", "failed"):
+        return "failure"
+    return status
+
+
 def _approval(rule: Dict[str, Any]) -> Tuple[str, str]:
     return (
         str(rule.get("confirmed_by") or rule.get("approved_by") or "").strip(),
@@ -639,14 +648,16 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
     value_complete = True
     for item in outcomes:
         if isinstance(item, dict) and _buyer_verified(item):
-            task_statuses.setdefault(item.get("task_id"), set()).add(item.get("status"))
+            status = normalize_outcome_status(item.get("status"))
+            if status in ("success", "failure", "reverted"):
+                task_statuses.setdefault(item.get("task_id"), set()).add(status)
     for index, item in enumerate(outcomes):
         if not isinstance(item, dict):
             raise EconomicsError("outcomes[%d] must be an object" % index)
         task_id = _text(item.get("task_id"), "outcomes[%d].task_id" % index)
         if task_id not in tasks:
             raise EconomicsError("outcome references unknown task: %s" % task_id)
-        status = str(item.get("status") or "")
+        status = normalize_outcome_status(item.get("status"))
         source_ref = str(item.get("source_ref") or "").strip()
         identity = (task_id, source_ref, status)
         if source_ref and identity in seen_outcomes:
@@ -660,7 +671,7 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
             buyer_verified = False
             findings.append({"code": "conflicting_outcome", "severity": "review",
                              "task_id": task_id, "message": "conflicting task states require reconciliation"})
-        decisive = buyer_verified and not conflict
+        decisive = buyer_verified and not conflict and status in ("success", "failure")
         if decisive:
             denominator_unknown.discard(task_id)
             outcome_status[task_id] = status == "success"

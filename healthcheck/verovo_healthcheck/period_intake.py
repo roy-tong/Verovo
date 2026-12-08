@@ -510,12 +510,12 @@ def intake(bundle: Path) -> Dict[str, Any]:
                 continue
             add_task(task_id)
             verified = _truth(row.get("verified")) is True
-            status = _text(row.get("status")).lower() or ("success" if verified else "unknown")
+            status = _text(row.get("status")).lower() or "unknown"
             outcome_id = _text(row.get("outcome_id")) or "outcome:%s:%s" % (path.name, row["__line__"])
             item: Dict[str, Any] = {
                 "task_id": task_id,
                 "outcome_id": outcome_id,
-                "status": "success" if status in ("success", "succeeded", "resolved", "done") else status,
+                "status": task_economics.normalize_outcome_status(status),
                 "verified": verified,
                 "source_ref": _text(row.get("source_ref")) or outcome_id,
             }
@@ -546,7 +546,7 @@ def intake(bundle: Path) -> Dict[str, Any]:
                            "outcome %s is marked value_verified but has no value" % outcome_id,
                            path.name, outcome_id, "outcome")
             buyer_evidence = task_economics.buyer_evidence(item)
-            if not verified or not buyer_evidence:
+            if not verified or not buyer_evidence or item["status"] not in ("success", "failure"):
                 _open_item(open_items, "unverified_outcome",
                            "outcome for %s lacks buyer-independent verification; success stays unknown" % task_id,
                            path.name, outcome_id, "outcome")
