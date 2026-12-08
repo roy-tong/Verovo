@@ -69,6 +69,16 @@ def base_case():
 
 
 class TestTaskEconomics(unittest.TestCase):
+    def test_buyer_verification_without_a_terminal_outcome_stays_unknown(self):
+        for status in (None, "unknown", "pending", "partial"):
+            with self.subTest(status=status):
+                case = base_case()
+                case["outcomes"][0]["status"] = status
+                result = econ.evaluate(case)
+                self.assertIsNone(result["totals"]["verified_success_tasks"])
+                self.assertIsNone(result["outcomes"][0]["verified"])
+                self.assertEqual("unknown", result["outcomes"][0]["success_status"])
+
     def test_full_case_cost_and_roi(self):
         result = econ.evaluate(base_case())
         self.assertIsNone(result["totals"]["fully_loaded_cost"])

@@ -16,6 +16,27 @@ from verovo_healthcheck import cli, telemetry_adapter
 
 
 class TelemetryAdapterTest(unittest.TestCase):
+    def test_ovo_sources_import_all_products_without_self_certifying_outcomes(self):
+        products = ("askovo", "growovo", "folovo", "verovo", "vidovo")
+        runs = [
+            {"schema": "ovo.eval-run/1", "product": {"name": product}, "run_id": "RUN-1",
+             "experiment_id": "EXP-1", "case_id": "case-1", "run_status": "COMPLETED",
+             "started_at": "2026-12-08T09:00:00+08:00", "user_acceptance": "ACCEPTED",
+             "metrics": {"total_cost": 0, "human_minutes": 2}}
+            for product in products
+        ]
+        observations = telemetry_adapter.normalize(runs, "ovo-eval")["observations"]
+        self.assertEqual(5, len({row["operation_id"] for row in observations}))
+        self.assertTrue(all(row["unknown_cost"] for row in observations))
+        self.assertTrue(all(row["human_minutes"] == "2" for row in observations))
+        self.assertTrue(all(not row["provenance"]["buyer_acceptance_verified"] for row in observations))
+        tasks = [{"schema": "ovo.task-result/1", "product": product, "task_id": "task",
+                  "status": "completed"} for product in products]
+        report = telemetry_adapter.normalize(tasks + tasks[:1], "ovo-task-result", strict=False)
+        self.assertEqual(5, report["count"])
+        self.assertEqual(1, report["duplicates"])
+        self.assertTrue(all(row["unknown_cost"] for row in report["observations"]))
+
     def test_otel_genai_span_carries_tokens_and_cost(self):
         row = telemetry_adapter.from_otel_span({
             "span_id": "s1",

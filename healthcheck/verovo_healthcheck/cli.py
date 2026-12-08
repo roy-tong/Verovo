@@ -2818,8 +2818,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_telemetry = sub.add_parser(
         "telemetry-import",
         help="read real OTel, LiteLLM or ccusage exports as candidate observations; no ledger promotion")
-    p_telemetry.add_argument("--file", required=True, help="OTel JSON, LiteLLM/ccusage JSON, JSONL or CSV")
-    p_telemetry.add_argument("--source", required=True, choices=("otel", "litellm", "ccusage"))
+    p_telemetry.add_argument("--file", required=True,
+                             help="OTel, LiteLLM, ccusage, OVO evaluation runs or OVO task results")
+    p_telemetry.add_argument("--source", required=True, choices=tuple(telemetry_adapter_mod.PARSERS))
     p_telemetry.add_argument("--mappings", help="explicit Request/Span/Attempt/Operation/Task mapping JSON")
     p_telemetry.add_argument("--json", action="store_true")
     p_telemetry.set_defaults(func=cmd_telemetry_import)

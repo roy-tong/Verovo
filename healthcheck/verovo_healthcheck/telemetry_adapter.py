@@ -180,7 +180,79 @@ def from_ccusage(row: Dict[str, Any]) -> Dict[str, Any]:
     )
 
 
-PARSERS = {"otel": from_otel_span, "litellm": from_litellm, "ccusage": from_ccusage}
+def from_ovo_eval(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Import one product run from the shared evaluation contract as telemetry."""
+    if row.get("schema") != "ovo.eval-run/1":
+        raise ValueError("expected an OVO evaluation run")
+    product = row.get("product")
+    product = product.get("name") if isinstance(product, dict) else None
+    if product not in {"askovo", "growovo", "verovo", "folovo", "vidovo"}:
+        raise ValueError("expected a named OVO product")
+    run_id = _text(row.get("run_id"))
+    case_id = _text(row.get("case_id"))
+    experiment_id = _text(row.get("experiment_id"))
+    started_at = _text(row.get("started_at"))
+    if not run_id or not case_id or not experiment_id or not started_at:
+        raise ValueError("OVO run requires experiment, case, run and start identities")
+    if row.get("run_status") not in {"COMPLETED", "ERROR", "TIMEOUT", "BLOCKED"}:
+        raise ValueError("OVO run must be terminal")
+    metrics = row.get("metrics")
+    if not isinstance(metrics, dict):
+        raise ValueError("OVO run metrics must be an object")
+    money = metrics.get("total_cost")
+    currency = _text(metrics.get("cost_currency")).upper()
+    if money is not None and (len(currency) != 3 or not currency.isascii() or not currency.isalpha()):
+        # A number with no denomination is not a monetary observation.
+        money = None
+        currency = ""
+    host = row.get("host")
+    observed = _row(
+        "ovo-eval", operation_id=json.dumps([product, experiment_id, run_id], separators=(",", ":")),
+        model=host.get("model") if isinstance(host, dict) else "",
+        input_tokens=metrics.get("input_tokens"), output_tokens=metrics.get("output_tokens"),
+        cost=money, currency=currency, observed_at=started_at, grain="run",
+        external_ids={"product": product, "case_id": case_id, "run_id": run_id,
+                      "experiment_id": experiment_id},
+        provenance={"source": "ovo-eval", "run_status": row["run_status"],
+                    "input_class": (row.get("environment") or {}).get("input_class")
+                    if isinstance(row.get("environment"), dict) else None,
+                    "financialized": False, "buyer_acceptance_verified": False},
+    )
+    for key in ("human_minutes", "wall_seconds"):
+        if metrics.get(key) is not None:
+            observed[key] = _cost(metrics[key])
+    effort = metrics.get("human_effort_minutes")
+    if effort is not None:
+        if not isinstance(effort, dict) or set(effort) != {"supervision", "confirmation", "rework", "acceptance"}:
+            raise ValueError("expected the four OVO human time phases")
+        phases = {name: _cost(value) for name, value in effort.items()}
+        if ("human_minutes" not in observed or any(value is None for value in phases.values()) or
+                abs(sum(Decimal(value) for value in phases.values()) -
+                    Decimal(observed["human_minutes"])) > Decimal("0.00000001")):
+            raise ValueError("OVO human time phases do not match the total")
+        observed["human_effort_minutes"] = phases
+    return observed
+
+
+def from_ovo_task_result(row: Dict[str, Any]) -> Dict[str, Any]:
+    if row.get("schema") != "ovo.task-result/1":
+        raise ValueError("expected an OVO task result")
+    product, task_id, status = (_text(row.get(key)) for key in ("product", "task_id", "status"))
+    if product not in {"askovo", "growovo", "verovo", "folovo", "vidovo"} or not task_id:
+        raise ValueError("task result requires a named OVO product and task ID")
+    if status not in {"running", "waiting_external", "needs_decision", "partial_result",
+                      "completed", "unable_to_complete"}:
+        raise ValueError("task result has invalid status")
+    snapshot = hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":"),
+                                        ensure_ascii=False).encode("utf-8")).hexdigest()
+    return _row("ovo-task-result", operation_id=snapshot, grain="task_snapshot",
+                external_ids={"product": product, "task_id": task_id},
+                provenance={"source": "ovo-task-result", "task_status": status,
+                            "financialized": False, "buyer_acceptance_verified": False})
+
+
+PARSERS = {"otel": from_otel_span, "litellm": from_litellm, "ccusage": from_ccusage,
+           "ovo-eval": from_ovo_eval, "ovo-task-result": from_ovo_task_result}
 
 
 def _fingerprint(row: Dict[str, Any]) -> str:
@@ -289,7 +361,8 @@ def normalize(rows: List[Dict[str, Any]], source: str, *, locations=None,
         "schema": BATCH_SCHEMA, "source": source, "observations": observations,
         "count": len(observations), "grains": sorted(grains), "rejects": rejects,
         "source_version": {"otel": "otel-span", "litellm": "litellm-request",
-                           "ccusage": "ccusage-row"}[source],
+                           "ccusage": "ccusage-row", "ovo-eval": "ovo-eval-run",
+                           "ovo-task-result": "ovo-task-result"}[source],
         "boundary": BOUNDARY, **counts,
     }
 
@@ -374,6 +447,10 @@ def _source_rows(value: Any, source: str, locations=None):
     if isinstance(value, list):
         return value, source + "-array", _array_locations(value, locations)
     if isinstance(value, dict):
+        if source == "ovo-eval" and value.get("schema") == "ovo.eval-run/1":
+            return [value], "ovo-eval-run", [{"pointer": ""}]
+        if source == "ovo-task-result" and value.get("schema") == "ovo.task-result/1":
+            return [value], "ovo-task-result", [{"pointer": ""}]
         if source == "litellm" and _first(value, "request_id", "requestId", "id") is not None:
             return [value], "litellm-row", [{"pointer": ""}]
         if source == "ccusage" and _first(value, "session", "sessionId", "id", "date") is not None:
