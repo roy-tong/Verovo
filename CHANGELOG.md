@@ -1,3 +1,14 @@
+## 1.7.0 — 2026-12-09
+
+### Added
+
+- `ovo.task-result/1` imports can carry `human_effort_minutes`; telemetry keeps supervision, confirmation, rework and acceptance as separate phases and rejects incomplete or negative values.
+- Task-result telemetry now preserves the four-phase labor record alongside unknown costs and unverified buyer acceptance.
+
+### Verification
+
+- The full healthcheck suite passes (894 tests, 4 skipped), including the task-result effort import and malformed-phase rejection. No supplier bill or buyer acceptance is claimed by this release.
+
 ## 1.6.0 — 2026-12-08
 
 ### Added

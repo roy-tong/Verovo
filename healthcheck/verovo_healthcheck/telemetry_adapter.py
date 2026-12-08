@@ -245,10 +245,20 @@ def from_ovo_task_result(row: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("task result has invalid status")
     snapshot = hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":"),
                                         ensure_ascii=False).encode("utf-8")).hexdigest()
-    return _row("ovo-task-result", operation_id=snapshot, grain="task_snapshot",
-                external_ids={"product": product, "task_id": task_id},
-                provenance={"source": "ovo-task-result", "task_status": status,
-                            "financialized": False, "buyer_acceptance_verified": False})
+    observed = _row("ovo-task-result", operation_id=snapshot, grain="task_snapshot",
+                    external_ids={"product": product, "task_id": task_id},
+                    provenance={"source": "ovo-task-result", "task_status": status,
+                                "financialized": False, "buyer_acceptance_verified": False})
+    effort = row.get("human_effort_minutes")
+    if effort is not None:
+        phases = {"supervision", "confirmation", "rework", "acceptance"}
+        if not isinstance(effort, dict) or set(effort) != phases:
+            raise ValueError("expected the four OVO human time phases")
+        values = {name: _cost(value) for name, value in effort.items()}
+        if any(value is None for value in values.values()):
+            raise ValueError("OVO human time phases must be finite non-negative decimals")
+        observed["human_effort_minutes"] = values
+    return observed
 
 
 PARSERS = {"otel": from_otel_span, "litellm": from_litellm, "ccusage": from_ccusage,

@@ -86,7 +86,7 @@ Install and run the zero-upload offline sample in 30 seconds:
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.6.0
+pipx install verovo==1.7.0
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->

@@ -36,6 +36,15 @@ class TelemetryAdapterTest(unittest.TestCase):
         self.assertEqual(5, report["count"])
         self.assertEqual(1, report["duplicates"])
         self.assertTrue(all(row["unknown_cost"] for row in report["observations"]))
+        task = dict(tasks[0], human_effort_minutes={
+            "supervision": 2, "confirmation": 3, "rework": 0, "acceptance": 5})
+        observed = telemetry_adapter.from_ovo_task_result(task)
+        self.assertEqual({"supervision": "2", "confirmation": "3",
+                          "rework": "0", "acceptance": "5"},
+                         observed["human_effort_minutes"])
+        with self.assertRaisesRegex(ValueError, "four OVO human time phases"):
+            telemetry_adapter.from_ovo_task_result(
+                dict(tasks[0], human_effort_minutes={"supervision": 2}))
 
     def test_otel_genai_span_carries_tokens_and_cost(self):
         row = telemetry_adapter.from_otel_span({
