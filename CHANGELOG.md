@@ -1,3 +1,14 @@
+## 1.8.0 — 2026-12-10
+
+### Added
+
+- OVO capability-usage events, result receipts and acceptance records can be imported as candidate observations through `verovo telemetry-import --source ovo-capability-usage|ovo-result-receipt|ovo-acceptance-record`.
+- The adapter keeps Verovo's grain discipline: an event is not an Operation, a span or invocation is not an Attempt, delivery is not buyer acceptance, and unknown cost stays unknown. Provider-side evidence is marked and never financialized automatically.
+
+### Verification
+
+- New adapter tests: 7 passed; the healthcheck suite passes. No supplier bill, buyer acceptance or economic value is claimed by this release.
+
 ## 1.7.0 — 2026-12-09
 
 ### Added
