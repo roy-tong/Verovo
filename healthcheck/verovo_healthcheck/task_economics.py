@@ -26,7 +26,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_DOWN
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import money
+from . import labor_cost, money
 
 
 class EconomicsError(ValueError):
@@ -823,6 +823,43 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
             "status": item.get("status", "unknown"), "source_ref": item.get("source_ref", ""),
         })
 
+    rate_card = case.get("labor_rate_card")
+    labor_rows = []
+    labor_total = Decimal("0")
+    labor_unknown = []
+    labor_by_task: Dict[str, Dict[str, Any]] = {}
+    for task_id, task in tasks.items():
+        effort = task.get("human_effort_minutes")
+        if effort is None:
+            continue
+        if rate_card is None:
+            labor_unknown.append({"task_id": task_id, "reason": "labor rate card is missing"})
+            labor_by_task[task_id] = {"status": "UNKNOWN", "labor_cost": None}
+            continue
+        try:
+            priced = labor_cost.price_effort(
+                effort, str(task.get("labor_role") or ""), rate_card,
+                str(task.get("observed_at") or ""))
+        except labor_cost.LaborCostError as exc:
+            raise EconomicsError("labor pricing failed for %s: %s" % (task_id, exc))
+        if priced["status"] == "PRICED":
+            labor_total += Decimal(priced["labor_cost"])
+            labor_by_task[task_id] = priced
+            labor_rows.append({"task_id": task_id, **priced})
+        else:
+            labor_unknown.append({"task_id": task_id, "reason": priced["reason"]})
+            labor_by_task[task_id] = {"status": "UNKNOWN", "labor_cost": None,
+                                      "reason": priced["reason"]}
+    labor_complete = not labor_unknown and bool(labor_rows)
+    fully_loaded_with_labor = (
+        _money(total_cost + labor_total) if labor_complete and cost_complete else None)
+    for row in rows:
+        priced = labor_by_task.get(row["task_id"])
+        row["human_labor_cost"] = priced.get("labor_cost") if priced else None
+        row["fully_loaded_cost_with_labor"] = (
+            str(_money(Decimal(row["fully_loaded_cost"]) + Decimal(priced["labor_cost"])))
+            if priced and priced.get("status") == "PRICED" else None)
+
     coverage_amounts_known = not coverage_unknown and not case_cost_open
     allocatable = total_cost + unallocated_amount + non_allocatable_amount
     allocation_coverage = [{
@@ -853,6 +890,9 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
             "cost_status": "complete" if cost_complete else "unknown",
             "attributed_cost_subtotal": str(_money(total_cost)),
             "fully_loaded_cost": str(_money(total_cost)) if cost_complete else None,
+            "human_labor_cost": str(_money(labor_total)) if labor_complete else None,
+            "fully_loaded_cost_with_labor": str(fully_loaded_with_labor)
+            if fully_loaded_with_labor is not None else None,
             "verified_success_tasks": reported_success_count,
             "success_denominator_status": "unknown" if denominator_unknown else "complete",
             "cost_per_verified_success": str(cost_per_success) if cost_per_success is not None else None,
@@ -875,6 +915,18 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
             "Vendor exports are not independent buyer evidence. Buyer independence is "
             "qualified from consistent procedural metadata, not cryptographic proof."
         ),
+    }
+    result["labor"] = {
+        "status": "priced" if labor_complete else "unknown" if labor_unknown else "not_recorded",
+        "rate_card_present": rate_card is not None,
+        "currency": currency,
+        "tasks": labor_rows,
+        "unknown": labor_unknown,
+        "total_labor_cost": str(_money(labor_total)) if labor_complete else None,
+        "fully_loaded_cost_with_labor": str(fully_loaded_with_labor)
+        if fully_loaded_with_labor is not None else None,
+        "boundary": "Labor is priced only with a named role, effective dated rate, "
+                    "same currency and source; missing inputs stay UNKNOWN, never zero.",
     }
     result["task_result"] = task_result_view(result)
     return result
