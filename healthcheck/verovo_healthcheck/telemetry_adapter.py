@@ -261,8 +261,26 @@ def from_ovo_task_result(row: Dict[str, Any]) -> Dict[str, Any]:
     return observed
 
 
+def from_ovo_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
+    from . import ovo_telemetry_adapter as adapter
+    return adapter.from_capability_usage(row)
+
+
+def from_ovo_result_receipt(row: Dict[str, Any]) -> Dict[str, Any]:
+    from . import ovo_telemetry_adapter as adapter
+    return adapter.from_result_receipt(row)
+
+
+def from_ovo_acceptance_record(row: Dict[str, Any]) -> Dict[str, Any]:
+    from . import ovo_telemetry_adapter as adapter
+    return adapter.from_acceptance_record(row)
+
+
 PARSERS = {"otel": from_otel_span, "litellm": from_litellm, "ccusage": from_ccusage,
-           "ovo-eval": from_ovo_eval, "ovo-task-result": from_ovo_task_result}
+           "ovo-eval": from_ovo_eval, "ovo-task-result": from_ovo_task_result,
+           "ovo-capability-usage": from_ovo_capability_usage,
+           "ovo-result-receipt": from_ovo_result_receipt,
+           "ovo-acceptance-record": from_ovo_acceptance_record}
 
 
 def _fingerprint(row: Dict[str, Any]) -> str:
@@ -372,7 +390,10 @@ def normalize(rows: List[Dict[str, Any]], source: str, *, locations=None,
         "count": len(observations), "grains": sorted(grains), "rejects": rejects,
         "source_version": {"otel": "otel-span", "litellm": "litellm-request",
                            "ccusage": "ccusage-row", "ovo-eval": "ovo-eval-run",
-                           "ovo-task-result": "ovo-task-result"}[source],
+                           "ovo-task-result": "ovo-task-result",
+                           "ovo-capability-usage": "ovo-capability-usage-v2",
+                           "ovo-result-receipt": "ovo-result-receipt",
+                           "ovo-acceptance-record": "ovo-acceptance-record"}[source],
         "boundary": BOUNDARY, **counts,
     }
 
