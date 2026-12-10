@@ -1,3 +1,13 @@
+## 1.9.1 — 2026-12-10
+
+### Fixed
+
+- Attempt identity uses the declared `identity.attempt_id` when present; otherwise it is marked `derived`, never silently treated as declared.
+- Result-receipt subject IDs are pseudonymized before entering external IDs.
+
+### Verification
+
+- Adapter tests: 7 passed.
 ## 1.9.0 — 2026-12-10
 
 ### Added
