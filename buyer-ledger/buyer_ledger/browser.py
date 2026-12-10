@@ -13,7 +13,9 @@ import ipaddress
 import json
 import os
 import re
+import sys
 import urllib.parse
+from pathlib import Path
 import urllib.request
 import uuid
 from typing import List, Optional
@@ -21,8 +23,24 @@ from typing import List, Optional
 ALLOWED_ACTIONS = ("navigate", "click", "wait_for", "download", "read", "screenshot")
 # 不代填凭证：不存在 fill/type/press；这不保证 click 在服务端只读。
 
-BOTWALL_TEXTS = ("checking your browser", "unusual traffic", "verify you are human",
-                 "are you a robot", "请完成安全验证", "访问行为异常")
+def _shared_browser():
+    import importlib
+    try:
+        return importlib.import_module("ovo_runtime.browser")
+    except ImportError:
+        pass
+    for parent in Path(__file__).resolve().parents:
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidate = parent / name
+            if (candidate / "ovo_runtime" / "browser.py").is_file():
+                if str(candidate) not in sys.path:
+                    sys.path.insert(0, str(candidate))
+                return importlib.import_module("ovo_runtime.browser")
+    raise ImportError("browser challenge detection requires ovo-lab (ovo_runtime.browser)")
+
+
+_SHARED_BROWSER = _shared_browser()
+BOTWALL_TEXTS = tuple(_SHARED_BROWSER.BOTWALL_TEXTS)
 
 DEFAULT_PROFILE_ROOT = os.path.join(os.path.expanduser("~"), ".verovo", "profiles")
 DEFAULT_AUDIT_ROOT = os.path.join(os.path.expanduser("~"), ".verovo", "audit")
@@ -300,7 +318,7 @@ def _botwalled(page):
         content = page.content().lower()
     except Exception:  # noqa: BLE001 — 页面崩溃交给上层 Handoff
         return False
-    return any(t in content for t in BOTWALL_TEXTS)
+    return _SHARED_BROWSER.detect_botwall(content) is not None
 
 
 def open_login_session(recipe, headed=True, poll_seconds=900, account_ref=""):

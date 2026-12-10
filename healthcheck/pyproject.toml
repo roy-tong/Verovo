@@ -11,6 +11,7 @@ dynamic = ["version"]
 description = "Independent measurement and audit for AI agents. Review charges, prepare line-level spend actions, and measure task economics with explicit evidence gaps."
 readme = "README.md"
 requires-python = ">=3.9"
+dependencies = ["ovo-lab>=0.17.0"]
 license = { text = "MIT" }
 keywords = ["agent", "codex", "claude", "observability", "measurement", "healthcheck", "conformance"]
 classifiers = [
@@ -41,7 +42,6 @@ version = {attr = "verovo_healthcheck.__version__"}
 [tool.setuptools]
 packages = [
     "verovo_healthcheck",
-    "verovo_healthcheck.lab",
     "verovo_local_runner",
 ]
 
@@ -54,5 +54,4 @@ verovo_healthcheck = [
     "demo/*.json",
     "pack_invariants.json",
     "vendor-rules.json",
-    "lab/schemas/funnel-event.schema.json",
 ]

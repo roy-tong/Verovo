@@ -18,6 +18,13 @@ Verovo is independent economic intelligence for AI agents. It helps developers, 
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
+## Package boundaries (2026-12-10)
+
+- **buyer-ledger** is the source-checkout verification line: one supplier, one billing period, registered cases, canonical finance replay and the buyer-close projection. It is not the published entrypoint.
+- **healthcheck / `verovo`** is the published wheel and the current buyer-facing entry: telemetry import, charge review, task economics, optimization, conformance pack and MCP. Its `lab/` engine is source-only; a wheel without it reports `conformance pack not available in this install` instead of pretending the pack ran.
+- Shared contracts (proof bundle, error semantics, notification outbox) live in `ovo-lab/ovo_acceptance`; Verovo keeps only product semantics and the thin adapters.
+- `benchmark/` and `lab/` never enter the production wheel; the source checkout remains the place to run them.
+
 ## Why we exist
 
 Agents are starting to spend on our behalf. They choose models, call MCP tools, buy API services and run continuously at high frequency. An agent is no longer just a production tool; it is becoming an economic actor.

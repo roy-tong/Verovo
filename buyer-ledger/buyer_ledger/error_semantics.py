@@ -8,19 +8,37 @@ a code is added or removed without a family, so the two files cannot drift.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Dict, Tuple
 
 from .close import ERROR_CODES
 
-FAMILIES: Tuple[str, ...] = (
-    "NEEDS_USER_INPUT",
-    "UNSUPPORTED_CAPABILITY",
-    "INVALID_INPUT",
-    "PERMISSION_DENIED",
-    "SAFETY_BLOCKED",
-    "STALE_OR_CONFLICT",
-    "CONTRACT_ERROR",
-)
+
+def _load_shared(module: str, marker: str):
+    import importlib
+    import os
+    import sys
+    try:
+        return importlib.import_module(module)
+    except ImportError:
+        pass
+    candidates = []
+    env = os.environ.get("OVO_LAB_HOME") or os.environ.get("OVO_ACCEPTANCE_HOME")
+    if env:
+        candidates.append(Path(env).expanduser())
+    for parent in Path(__file__).resolve().parents:
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidates.append(parent / name)
+    for root in candidates:
+        if (root / marker).is_file():
+            text = str(root)
+            if text not in sys.path:
+                sys.path.insert(0, text)
+            return importlib.import_module(module)
+    raise ImportError(module + " requires ovo-lab")
+
+_SHARED = _load_shared("ovo_acceptance.error_semantics", "ovo_acceptance/error_semantics.py")
+FAMILIES: Tuple[str, ...] = tuple(_SHARED.FAMILIES)
 
 CODE_TO_FAMILY: Dict[str, str] = {
     "INPUT_REQUIRED": "NEEDS_USER_INPUT",
