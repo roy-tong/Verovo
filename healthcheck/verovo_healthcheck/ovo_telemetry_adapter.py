@@ -61,8 +61,14 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("OVO event requires an event type")
     product = _text((row.get("product") or {}).get("name"))
     invocation = _text(identity.get("invocation_id"))
-    attempt_id = "attempt_" + hashlib.sha256(
-        "|".join((product, trace_id, span_id, invocation)).encode("utf-8")).hexdigest()[:24]
+    declared_attempt = _text(identity.get("attempt_id"))
+    if declared_attempt:
+        attempt_id = declared_attempt
+        attempt_source = "declared"
+    else:
+        attempt_id = "attempt_" + hashlib.sha256(
+            "|".join((product, trace_id, span_id, invocation)).encode("utf-8")).hexdigest()[:24]
+        attempt_source = "derived"
     observed_at = _text(row.get("observed_at")) or _text(row.get("occurred_at"))
     observed = _row(
         "ovo-capability-usage",
@@ -97,6 +103,7 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
             "task_bound": bool(_text(identity.get("task_id"))),
             "attempt_bound": event_type in (_ATTEMPT_START | _ATTEMPT_END),
             "attempt_id": attempt_id,
+            "attempt_source": attempt_source,
             "operation_bound": False,
             "provider_side_evidence": True,
             "buyer_acceptance_verified": False,
@@ -132,7 +139,9 @@ def from_result_receipt(row: Dict[str, Any]) -> Dict[str, Any]:
             "receipt_id": receipt_id,
             "task_id": _text(row.get("task_id")),
             "run_id": _text(row.get("run_id")),
-            "subject_id": _text(row.get("subject_id")),
+            "subject_ref": ("subject_" + hashlib.sha256(
+                _text(row.get("subject_id")).encode("utf-8")).hexdigest()[:24]
+                if _text(row.get("subject_id")) else ""),
             "origin_product": _text(row.get("origin_product")),
             "origin_version": _text(row.get("origin_version")),
         },
@@ -142,6 +151,7 @@ def from_result_receipt(row: Dict[str, Any]) -> Dict[str, Any]:
             "assertion": _text(row.get("assertion")),
             "qualification": _text(row.get("qualification")),
             "verification_state": _text(row.get("verification_state")),
+            "subject_pseudonymized": bool(_text(row.get("subject_id"))),
             "human_review": _text(row.get("human_review")),
             "provider_side_evidence": True,
             "buyer_acceptance_verified": False,
