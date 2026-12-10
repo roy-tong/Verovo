@@ -8,7 +8,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -101,6 +103,25 @@ def _write(path: Path, value: Any) -> None:
 
 def _sha(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _git_provenance() -> Dict[str, Any]:
+    """Resolve current git commit when running from a checkout; omit silently if unavailable."""
+    repo_root = Path(__file__).resolve().parents[2]
+    try:
+        commit = subprocess.check_output(
+            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL, text=True, timeout=3,
+        ).strip()
+        if not re.match(r"^[0-9a-f]{40}$", commit):
+            return {}
+        dirty = bool(subprocess.check_output(
+            ["git", "-C", str(repo_root), "status", "--porcelain"],
+            stderr=subprocess.DEVNULL, text=True, timeout=3,
+        ).strip())
+        return {"git_commit": commit, "git_dirty": dirty}
+    except (OSError, subprocess.SubprocessError):
+        return {}
 
 
 def _pick(source: Dict[str, Any], fields: tuple[str, ...]) -> Dict[str, Any]:
@@ -240,11 +261,13 @@ def export_proof(source_dir: str | Path, out_dir: str | Path, *, by: str) -> Dic
                           "argv": ["python3", "-m", "ovo_acceptance", "proof", "${PROOF_DIR}"]}],
             "inputs": [], "missing": ["self-contained source inputs are not copied into this projection"],
         }
+        proof_env = {"generator": reproduce.GENERATOR,
+                     "generator_version": reproduce.GENERATOR_VERSION}
+        proof_env.update(_git_provenance())
         proof = {
             "schema": PROOF_SCHEMA, "proof_id": "proof-" + safe_period,
             "contract_id": contract_id, "product": "verovo", "generated_at": generated,
-            "environment": {"generator": reproduce.GENERATOR,
-                            "generator_version": reproduce.GENERATOR_VERSION},
+            "environment": proof_env,
             "artifacts": artifacts,
             "replay": {"manifest": "replay/manifest.json", "status": "UNAVAILABLE",
                        "missing": list(replay["missing"])},
