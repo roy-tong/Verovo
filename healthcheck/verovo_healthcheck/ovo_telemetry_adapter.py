@@ -12,6 +12,7 @@ can go through the existing normalization and batch path.
 """
 from __future__ import annotations
 
+import hashlib
 from typing import Any, Dict, List
 
 from .telemetry_adapter import BATCH_SCHEMA, _row, _text
@@ -58,6 +59,10 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
     event_type = _text(row.get("event_type"))
     if not event_type:
         raise ValueError("OVO event requires an event type")
+    product = _text((row.get("product") or {}).get("name"))
+    invocation = _text(identity.get("invocation_id"))
+    attempt_id = "attempt_" + hashlib.sha256(
+        "|".join((product, trace_id, span_id, invocation)).encode("utf-8")).hexdigest()[:24]
     observed_at = _text(row.get("observed_at")) or _text(row.get("occurred_at"))
     observed = _row(
         "ovo-capability-usage",
@@ -66,6 +71,7 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
         grain="event",
         external_ids={
             "event_id": event_id,
+            "attempt_id": attempt_id,
             "trace_id": trace_id,
             "span_id": span_id,
             "parent_span_id": _text(identity.get("parent_span_id")),
@@ -73,7 +79,7 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
             "task_id": _text(identity.get("task_id")),
             "run_id": _text(identity.get("run_id")),
             "installation_ref": _text(identity.get("installation_ref")),
-            "product": _text((row.get("product") or {}).get("name")),
+            "product": product,
             "product_version": _text((row.get("product") or {}).get("version")),
             "capability_id": _text(row.get("capability_id")),
             "scenario_id": _text(row.get("scenario_id")),
@@ -90,6 +96,7 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
             "run_bound": bool(_text(identity.get("run_id"))),
             "task_bound": bool(_text(identity.get("task_id"))),
             "attempt_bound": event_type in (_ATTEMPT_START | _ATTEMPT_END),
+            "attempt_id": attempt_id,
             "operation_bound": False,
             "provider_side_evidence": True,
             "buyer_acceptance_verified": False,
@@ -97,6 +104,10 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
         },
     )
     observed["candidate_kind"] = _candidate_kind(event_type)
+    observed["duration_ms"] = execution.get("duration_ms")
+    observed["retry_count"] = int(execution.get("retry_count") or 0)
+    observed["fallback_code"] = _text(execution.get("fallback_code"))
+    observed["error_code"] = _text(execution.get("error_code"))
     observed["collection_health"] = {
         "source_instance_id": _text(collection.get("source_instance_id")),
         "source_sequence": int(collection.get("source_sequence") or 0),

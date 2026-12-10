@@ -24,6 +24,9 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 
+[project.optional-dependencies]
+telemetry = ["ovo-lab>=0.17.0"]
+
 [project.urls]
 Homepage = "https://roy-tong.github.io/Verovo/"
 Repository = "https://github.com/roy-tong/Verovo"

@@ -1,3 +1,13 @@
+## 1.9.0 — 2026-12-10
+
+### Added
+
+- OVO capability events now carry a deterministic attempt identity derived from product, trace, span and invocation, plus duration, retry count, fallback and error codes.
+- Unknown cost and unverified buyer acceptance remain explicit; the adapter still does not promote provider evidence into economic value.
+
+### Verification
+
+- Adapter and telemetry suites: 27 passed. Release notes required by the workflow are included.
 ## 1.8.0 — 2026-12-10
 
 ### Added
