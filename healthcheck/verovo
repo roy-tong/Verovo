@@ -1,11 +1,39 @@
 #!/usr/bin/env python3
 """Entry shim — keeps the invocation stable regardless of python layout."""
 import os
+import re
+import subprocess
 import sys
+
+
+def _publish_git_provenance(argv):
+    """Resolve checkout HEAD/worktree state for `proof export`.
+
+    The package itself must not import subprocess (offline import boundary), so the
+    launcher publishes validated values and proof_export only reads them.
+    """
+    if "proof" not in argv or "export" not in argv:
+        return
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        commit = subprocess.check_output(
+            ["git", "-C", root, "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL, text=True, timeout=3).strip()
+        if not re.match(r"^[0-9a-f]{40}$", commit):
+            return
+        dirty = bool(subprocess.check_output(
+            ["git", "-C", root, "status", "--porcelain"],
+            stderr=subprocess.DEVNULL, text=True, timeout=3).strip())
+    except (OSError, subprocess.SubprocessError):
+        return
+    os.environ["VEROVO_GIT_COMMIT"] = commit
+    os.environ["VEROVO_GIT_DIRTY"] = "1" if dirty else "0"
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from verovo_healthcheck.cli import main  # noqa: E402
 
 if __name__ == "__main__":
+    _publish_git_provenance(sys.argv[1:])
     sys.exit(main())

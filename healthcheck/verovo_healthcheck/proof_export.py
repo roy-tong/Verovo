@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import copy
 import json
+import os
 import re
 import shutil
 import sys
@@ -42,6 +43,20 @@ def _hash_bytes(value: bytes) -> str:
 
 def _hash_file(path: Path) -> str:
     return _hash_bytes(path.read_bytes())
+
+
+def _git_provenance() -> Dict[str, Any]:
+    """Read the git provenance published by the source-checkout launcher.
+
+    ``healthcheck/verovo`` resolves HEAD and worktree state before importing this
+    package; the package itself must stay free of ``subprocess`` (see
+    ``tests/test_share.py``). Malformed or absent values are omitted, never guessed.
+    """
+    commit = os.environ.get("VEROVO_GIT_COMMIT", "").strip()
+    dirty = os.environ.get("VEROVO_GIT_DIRTY", "").strip()
+    if not re.match(r"^[0-9a-f]{40}$", commit) or dirty not in ("0", "1"):
+        return {}
+    return {"git_commit": commit, "git_dirty": dirty == "1"}
 
 
 def semantic_fingerprint(result: Dict[str, Any]) -> str:
@@ -272,11 +287,13 @@ def export_proof(bundle_dir: str | Path, out_dir: str | Path, *, by: str,
             }],
             "escalations": [],
         }
+        proof_env = {"product_version": __version__, "runtime": "Python " + sys.version.split()[0],
+                     "platform": sys.platform}
+        proof_env.update(_git_provenance())
         proof = {
             "schema": PROOF_SCHEMA, "proof_id": "proof-" + safe_case,
             "contract_id": contract_id, "product": "verovo", "generated_at": generated_at,
-            "environment": {"product_version": __version__, "runtime": "Python " + sys.version.split()[0],
-                            "platform": sys.platform},
+            "environment": proof_env,
             "artifacts": [{"artifact_id": "canonical", "path": "artifacts/canonical.json",
                            "sha256": canonical_hash, "classification": classification}],
             "replay": {"manifest": "replay/manifest.json", "status": "AVAILABLE", "missing": []},

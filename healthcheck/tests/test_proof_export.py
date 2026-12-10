@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "healthcheck"))
@@ -95,6 +97,23 @@ class ProofExportTests(unittest.TestCase):
         completed = self._run("proof", "replay", str(self.out), "--bundle", str(self.bundle))
         self.assertEqual(1, completed.returncode)
         self.assertEqual("EXPIRED", json.loads(completed.stdout)["status"])
+
+    def test_export_records_resolvable_checkout_provenance(self):
+        self.assertEqual(self._export().returncode, 0)
+        environment = json.loads((self.out / "proof.json").read_text(encoding="utf-8"))["environment"]
+        self.assertRegex(environment.get("git_commit", ""), r"^[0-9a-f]{40}$")
+        self.assertIsInstance(environment.get("git_dirty"), bool)
+        resolved = subprocess.run(
+            ["git", "-C", str(ROOT), "cat-file", "-t", environment["git_commit"]],
+            capture_output=True, text=True)
+        self.assertEqual("commit", resolved.stdout.strip())
+
+    def test_git_provenance_rejects_unvalidated_environment(self):
+        from verovo_healthcheck import proof_export
+        with mock.patch.dict(os.environ, {"VEROVO_GIT_COMMIT": "not-a-commit", "VEROVO_GIT_DIRTY": "0"}):
+            self.assertEqual({}, proof_export._git_provenance())
+        with mock.patch.dict(os.environ, {"VEROVO_GIT_COMMIT": "0" * 40, "VEROVO_GIT_DIRTY": "maybe"}):
+            self.assertEqual({}, proof_export._git_provenance())
 
     def test_public_redacted_canonical_export_requires_a_real_projection(self):
         completed = self._run("proof", "export", "--bundle", str(self.bundle), "--out", str(self.out),
