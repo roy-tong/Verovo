@@ -85,6 +85,25 @@ class OvoTelemetryAdapterTests(unittest.TestCase):
         self.assertEqual("L2", observed["provenance"]["qualification"])
         self.assertNotEqual("verified_business_outcome",
                             observed["provenance"]["verification_state"])
+        self.assertTrue(observed["provenance"]["subject_pseudonymized"])
+        self.assertNotIn("subject-1", observed["external_ids"]["subject_ref"])
+        self.assertTrue(observed["external_ids"]["subject_ref"].startswith("subject_"))
+
+    def test_declared_attempts_pair_verbatim_and_stay_distinct(self):
+        first = event(event_type="capability.invoked", identity=dict(
+            event()["identity"], attempt_id="att_" + "a" * 24, span_id="a" * 16))
+        second = event(event_type="capability.completed", identity=dict(
+            event()["identity"], attempt_id="att_" + "a" * 24, span_id="b" * 16))
+        third = event(event_type="capability.completed", identity=dict(
+            event()["identity"], attempt_id="att_" + "c" * 24, span_id="c" * 16))
+        observed = [adapter.from_capability_usage(row)
+                    for row in (first, second, third)]
+        self.assertEqual("declared", observed[0]["provenance"]["attempt_source"])
+        self.assertEqual(observed[0]["provenance"]["attempt_id"],
+                         observed[1]["provenance"]["attempt_id"])
+        self.assertNotEqual(observed[1]["provenance"]["attempt_id"],
+                            observed[2]["provenance"]["attempt_id"])
+        self.assertTrue(all(row["provenance"]["attempt_bound"] for row in observed))
 
     def test_acceptance_verdict_is_evidence_not_verified_value(self):
         observed = adapter.from_acceptance_record({
