@@ -18,6 +18,18 @@ Verovo is independent economic intelligence for AI agents. It helps developers, 
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
+## 30-Second Offline Tryout (Zero API Key, Zero Upload)
+
+<!--OVO:verovo-stable-->
+```bash
+pipx install verovo==1.10.0
+verovo review --sample          # offline audit separating confirmed charges, diffs & unprovable items
+verovo sources                  # inspect your local Claude Code / Codex usage logs
+```
+<!--/OVO:verovo-stable-->
+
+> **Hit a billing or prompt-cache discrepancy?** OpenAI inclusive `cached_tokens` double-counting (up to 8.5x cost inflation), dropped usage on context overflow, or multi-currency invoice drift? **[Open an issue](https://github.com/roy-tong/Verovo/issues/new)** with a redacted JSONL/invoice snippet for a free conformance check, or **⭐ Star** this repo to bookmark the audit fixtures ([browser WASM proof verifier](https://roy-tong.github.io/ovo/verify/en.html)).
+
 ## Package boundaries (2026-12-11)
 
 - **Unified `verovo` wheel (repo root `pyproject.toml`)** is the primary distribution: it ships both `verovo_healthcheck` (telemetry import, charge review, task economics, optimization, conformance pack, MCP via `verovo-mcp`) and `buyer_ledger` (`verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` plus the standalone `verovo-ledger` console script).
@@ -89,16 +101,7 @@ The host agent discovers the runtime records, restates scope and authorization, 
 
 ### For developers
 
-Install and run the zero-upload offline sample in 30 seconds:
-
-<!--OVO:verovo-stable-->
-```bash
-pipx install verovo==1.10.0
-verovo review --sample
-```
-<!--/OVO:verovo-stable-->
-
-Generate the HTML + JSON audit report, or inspect your own local Claude Code / Codex runtime logs immediately:
+Install and run the zero-upload offline sample in 30 seconds (see the quickstart at the top), generate an HTML + JSON audit report, or inspect your own local Claude Code / Codex runtime logs immediately:
 
 ```bash
 verovo review --sample --html buyer-review.html --json buyer-review.json
