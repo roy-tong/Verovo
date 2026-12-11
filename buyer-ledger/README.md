@@ -1,8 +1,8 @@
 # Buyer Ledger — 买方侧统一费用账本与对账审查
 
 > **Status: pre-M1。核心机制与合成端到端流程已测试；真实平台、真实账期与跨周会话仍未验证。**
-> 本目录是独立的买方侧产品线；`product/MVP.md` 的 Provider 侧范围不受影响。
-> `pipx install verovo` 覆盖 healthcheck、canonical finance 与 canonical Proof；本目录的 `python3 -m buyer_ledger` close/reproduce 仍需从源码 checkout 运行，不随该 wheel 提供。
+> 本目录是买方侧统一费用账本与月结产品线；`product/MVP.md` 的 Provider 侧范围不受影响。
+> **包边界（2026-12-11）**：`buyer-ledger` 既是可独立构建发布的 wheel（`verovo-buyer-ledger`，提供 `verovo-ledger` 命令，内置 `buyer_ledger/data/` 运行时资产），也已并入仓库根统一 `verovo` 分发包（可直接运行 `verovo ledger|close|bill-candidate|reproduce|contract ...` 与 `verovo-ledger`）；`benchmark/` 与 `lab/` 保持仅源码运行、不进 wheel。
 
 **一句话**：把多平台账单与用量记录收进本地账本，按账户和币种分别回答“平台收了多少、按已确认价格应是多少、哪些记录还无法判断”。
 
@@ -27,10 +27,21 @@
 ## 安装与验证
 
 ```bash
+# 方式一：安装仓库根统一 verovo 包（包含 verovo、verovo-ledger 与 verovo-mcp）
+pip install .
+verovo contract
+verovo ledger catalog summary
+verovo-ledger contract
+
+# 方式二：单独安装 verovo-buyer-ledger 包（提供 verovo-ledger）
+pip install ./buyer-ledger
+verovo-ledger contract
+
+# 源码测试
 cd buyer-ledger
 python3 -m unittest discover -s tests -t .     # Buyer Ledger 全量单元与回归测试
 
-# 可选：真实浏览器采集
+# 可选：真实浏览器采集（或 pip install 'verovo-buyer-ledger[browser]'）
 pip install playwright && playwright install chromium
 
 # 可选：OpenAI 兼容 LLM，仅用于首次生成解析草案

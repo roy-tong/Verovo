@@ -13,7 +13,9 @@ import ipaddress
 import json
 import os
 import re
+import sys
 import urllib.parse
+from pathlib import Path
 import urllib.request
 import uuid
 from typing import List, Optional
@@ -21,8 +23,24 @@ from typing import List, Optional
 ALLOWED_ACTIONS = ("navigate", "click", "wait_for", "download", "read", "screenshot")
 # 不代填凭证：不存在 fill/type/press；这不保证 click 在服务端只读。
 
-BOTWALL_TEXTS = ("checking your browser", "unusual traffic", "verify you are human",
-                 "are you a robot", "请完成安全验证", "访问行为异常")
+def _shared_browser():
+    import importlib
+    try:
+        return importlib.import_module("ovo_runtime.browser")
+    except ImportError:
+        pass
+    for parent in Path(__file__).resolve().parents:
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidate = parent / name
+            if (candidate / "ovo_runtime" / "browser.py").is_file():
+                if str(candidate) not in sys.path:
+                    sys.path.insert(0, str(candidate))
+                return importlib.import_module("ovo_runtime.browser")
+    raise ImportError("browser challenge detection requires ovo-lab (ovo_runtime.browser)")
+
+
+_SHARED_BROWSER = _shared_browser()
+BOTWALL_TEXTS = tuple(_SHARED_BROWSER.BOTWALL_TEXTS)
 
 DEFAULT_PROFILE_ROOT = os.path.join(os.path.expanduser("~"), ".verovo", "profiles")
 DEFAULT_AUDIT_ROOT = os.path.join(os.path.expanduser("~"), ".verovo", "audit")
@@ -295,12 +313,41 @@ def _install_request_guard(ctx, recipe):
     ctx.route("**/*", guard)
 
 
+def _shared_browser():
+    import importlib
+    import sys
+    from pathlib import Path
+
+    try:
+        return importlib.import_module("ovo_runtime.browser")
+    except ImportError:
+        pass
+    for parent in Path(__file__).resolve().parents:
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidate = parent / name
+            if (candidate / "ovo_runtime" / "browser.py").is_file():
+                if str(candidate) not in sys.path:
+                    sys.path.insert(0, str(candidate))
+                return importlib.import_module("ovo_runtime.browser")
+    raise ImportError("download session requires ovo-lab (ovo_runtime.browser)")
+
+
+def download_session(page, recipe):
+    shared = _shared_browser()
+    site = str(recipe.get("site") or recipe.get("provider") or "verovo")
+    transport = shared.PlaywrightPageTransport(
+        page, before_save=lambda url: _assert_runtime_url(recipe, url))
+    return shared.BrowserSession(
+        transport, product="verovo", scope=shared.SCOPE_DOWNLOAD_ONLY, site=site,
+    )
+
+
 def _botwalled(page):
     try:
         content = page.content().lower()
     except Exception:  # noqa: BLE001 — 页面崩溃交给上层 Handoff
         return False
-    return any(t in content for t in BOTWALL_TEXTS)
+    return _SHARED_BROWSER.detect_botwall(content) is not None
 
 
 def open_login_session(recipe, headed=True, poll_seconds=900, account_ref=""):
@@ -405,18 +452,19 @@ def _execute_recipe(page, recipe, period, export_dir, record, provenance,
             page.screenshot(path=shot, full_page=step.get("full_page", False))
             record("screenshot", path=shot, sha256=_file_hash(shot))
         elif action == "download":
-            with page.expect_download(timeout=step.get("timeout_ms", 30000)) as dl:
-                page.click(step["link_selector"])
-            download = dl.value
-            _assert_runtime_url(recipe, page.url)
-            _assert_runtime_url(recipe, download.url)
             name = (step.get("save_as") or "download").format(period=period or "latest")
             if not _safe_name(name):
                 raise Handoff("formatted download name is not a safe basename")
             target = os.path.abspath(os.path.join(export_dir, name))
             if os.path.commonpath([os.path.abspath(export_dir), target]) != os.path.abspath(export_dir):
                 raise Handoff("download target escaped export directory")
-            download.save_as(target)
+            session = download_session(page, recipe)
+            acquired = session.download(step["link_selector"], target,
+                                        selector=step["link_selector"],
+                                        timeout_ms=step.get("timeout_ms", 30000))
+            _assert_runtime_url(recipe, page.url)
+            _assert_runtime_url(recipe, acquired.get("url") or "")
+            suggested = acquired.get("suggested") or ""
             os.chmod(target, 0o600)
             download_limit = _max_download_bytes()
             if os.path.getsize(target) > download_limit:
@@ -429,7 +477,7 @@ def _execute_recipe(page, recipe, period, export_dir, record, provenance,
                 result = on_document(target, os.path.basename(target), dict(provenance))
                 document_id = (result or {}).get("document_id", "")
             record("download", path=target, sha256=_file_hash(target),
-                   suggested=download.suggested_filename, document_id=document_id,
+                   suggested=suggested, document_id=document_id,
                    run_id=provenance["run_id"])
         if _botwalled(page):
             record("botwall_detected", url=page.url)

@@ -55,6 +55,11 @@ test -f "$tmp/pack/dispute-pack.json"
 
 "$tmp/venv/bin/verovo" conformance --new-vector smoke-case --out "$tmp/vectors"
 "$tmp/venv/bin/verovo" inspect-input "$tmp/vectors/smoke-case-001/verovo_smoke_case_fixture_001.events.jsonl"
-"$tmp/venv/bin/verovo" conformance --fixture "$tmp/vectors/smoke-case-001/verovo_smoke_case_fixture_001.events.jsonl"
+# `lab/` is source-only and never enters the wheel; verify it reports unavailability honestly.
+if "$tmp/venv/bin/verovo" conformance --fixture "$tmp/vectors/smoke-case-001/verovo_smoke_case_fixture_001.events.jsonl" >"$tmp/conf.out" 2>&1; then
+  cat "$tmp/conf.out"
+else
+  grep -q "conformance pack not available in this install" "$tmp/conf.out"
+fi
 
 echo "smoke: conformance + install + demo + selftest + validate + settlement surface ALL OK"

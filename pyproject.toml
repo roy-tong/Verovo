@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# Unified PyPI distribution for Verovo (healthcheck + buyer-ledger).
+# JSON exports keep the stable tool tag "verovo-healthcheck" from schema v1.
+name = "verovo"
+dynamic = ["version"]
+description = "Independent measurement and audit for AI agents. Review charges, close billing periods, prepare line-level spend actions, and measure task economics with explicit evidence gaps."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["ovo-lab>=0.17.0"]
+license = { text = "MIT" }
+keywords = ["agent", "codex", "claude", "observability", "measurement", "healthcheck", "conformance", "buyer-ledger"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.optional-dependencies]
+telemetry = ["ovo-lab>=0.17.0"]
+browser = ["playwright>=1.40"]
+
+[project.urls]
+Homepage = "https://roy-tong.github.io/Verovo/"
+Repository = "https://github.com/roy-tong/Verovo"
+
+[project.scripts]
+verovo = "verovo_healthcheck.cli:main"
+verovo-ledger = "buyer_ledger.cli:main"
+verovo-mcp = "verovo_healthcheck.mcp_server:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "verovo_healthcheck.__version__"}
+
+[tool.setuptools]
+packages = [
+    "buyer_ledger",
+    "verovo_healthcheck",
+    "verovo_local_runner",
+]
+
+[tool.setuptools.package-dir]
+buyer_ledger = "buyer-ledger/buyer_ledger"
+verovo_healthcheck = "healthcheck/verovo_healthcheck"
+verovo_local_runner = "healthcheck/verovo_local_runner"
+
+[tool.setuptools.package-data]
+verovo_healthcheck = [
+    "fixtures/*.jsonl",
+    "fixtures/*.csv",
+    "demo/*.jsonl",
+    "demo/*.csv",
+    "demo/*.json",
+    "pack_invariants.json",
+    "vendor-rules.json",
+]
+buyer_ledger = [
+    "data/tools.json",
+    "data/delivery-contract.json",
+    "data/ocr_image.swift",
+]

@@ -14,79 +14,50 @@ from typing import Any, Dict, List, Tuple
 
 from . import __version__, canonical_finance, period_intake
 
-# 家族证明契约的正本是 `ovo-acceptance/ovo_acceptance/proof.py`。三个产品各自
-# 独立可安装，运行时不能 import 那个兄弟目录，所以在各自产品里声明同一份常量，
-# 由 `ovo-acceptance/tests/test_family_proof_vocabulary.py` 静态比对所有副本。
-PROOF_SCHEMA = "ovo.proof/1"
-CHECKS_SCHEMA = "ovo.proof-checks/1"
-REPLAY_SCHEMA = "ovo.replay-manifest/1"
-
-# 同上：家族五态。以前聚合出来的是 `BLOCKED`——家族词汇里根本没有这个值。
-PROOF_STATUSES = frozenset({"PASS", "FAIL", "UNCHECKED", "INDETERMINATE", "EXPIRED"})
-
-
-class ProofExportError(ValueError):
-    pass
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def _bytes(value: Dict[str, Any]) -> bytes:
-    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-
-
-def _hash_bytes(value: bytes) -> str:
-    return "sha256:" + hashlib.sha256(value).hexdigest()
+def _load_shared():
+    import importlib
+    import os
+    import sys
+    try:
+        return importlib.import_module("ovo_acceptance.proof_export")
+    except ImportError:
+        pass
+    candidates = []
+    env = os.environ.get("OVO_LAB_HOME") or os.environ.get("OVO_ACCEPTANCE_HOME")
+    if env:
+        candidates.append(Path(env).expanduser())
+    for parent in Path(__file__).resolve().parents:
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidates.append(parent / name)
+    for root in candidates:
+        if (root / "ovo_acceptance" / "proof_export.py").is_file():
+            text = str(root)
+            if text not in sys.path:
+                sys.path.insert(0, text)
+            return importlib.import_module("ovo_acceptance.proof_export")
+    raise ImportError("proof_export requires ovo-lab (ovo_acceptance.proof_export)")
 
 
-def _hash_file(path: Path) -> str:
-    return _hash_bytes(path.read_bytes())
+try:
+    _SHARED = _load_shared()
+except ImportError:  # standalone wheel: keep the family vocabulary locally
+    _SHARED = None
+
+_DEFAULT_PROOF_SCHEMA = "ovo.proof/1"
+_DEFAULT_CHECKS_SCHEMA = "ovo.proof-checks/1"
+_DEFAULT_REPLAY_SCHEMA = "ovo.replay-manifest/1"
+PROOF_SCHEMA = _SHARED.PROOF_SCHEMA if _SHARED else _DEFAULT_PROOF_SCHEMA
+CHECKS_SCHEMA = _SHARED.CHECKS_SCHEMA if _SHARED else _DEFAULT_CHECKS_SCHEMA
+REPLAY_SCHEMA = _SHARED.REPLAY_SCHEMA if _SHARED else _DEFAULT_REPLAY_SCHEMA
+SHARED_VALIDATOR_BOUNDARY = (_SHARED.SHARED_VALIDATOR_BOUNDARY if _SHARED
+                             else "共享验证器只校验结构与投影一致，不验收业务结果")
+PROOF_STATUSES = (_SHARED.PROOF_STATUSES if _SHARED
+                  else frozenset({"PASS", "FAIL", "UNCHECKED", "INDETERMINATE", "EXPIRED"}))
 
 
-def _git_provenance() -> Dict[str, Any]:
-    """Read the git provenance published by the source-checkout launcher.
-
-    ``healthcheck/verovo`` resolves HEAD and worktree state before importing this
-    package; the package itself must stay free of ``subprocess`` (see
-    ``tests/test_share.py``). Malformed or absent values are omitted, never guessed.
-    """
-    commit = os.environ.get("VEROVO_GIT_COMMIT", "").strip()
-    dirty = os.environ.get("VEROVO_GIT_DIRTY", "").strip()
-    if not re.match(r"^[0-9a-f]{40}$", commit) or dirty not in ("0", "1"):
-        return {}
-    return {"git_commit": commit, "git_dirty": dirty == "1"}
-
-
-def semantic_fingerprint(result: Dict[str, Any]) -> str:
-    normalized = copy.deepcopy(result)
-    intake_report = normalized.get("intake_report")
-    if isinstance(intake_report, dict):
-        intake_report.pop("generated_at", None)
-    payload = json.dumps(
-        normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-    ).encode("utf-8")
-    return _hash_bytes(payload)
-
-
-def _safe_id(value: str) -> str:
-    return "".join(char if char.isalnum() or char in "-_" else "-" for char in value).strip("-") or "case"
-
-
-def _write_json(path: Path, value: Dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(_bytes(value))
-
-
-def _status(checks: List[Dict[str, Any]]) -> str:
-    """把逐项检查压成一个家族证明态，取值只来自 `PROOF_STATUSES`。
-
-    次序（只看最坏的一项）：FAIL > INDETERMINATE > UNCHECKED > EXPIRED > PASS。
-    INDETERMINATE（跑了、判不了）排在 UNCHECKED（没跑）之前——前者信息量更大。
-    以前这两种态被一起压成 `BLOCKED`：既不在家族词汇里，也让"判不了"和
-    "没查过"无法区分。
-    """
+def _status(checks):
+    if _SHARED is not None:
+        return _SHARED.status_from_checks(checks)
     statuses = {item["status"] for item in checks}
     outside = statuses - PROOF_STATUSES
     if outside:
@@ -97,6 +68,58 @@ def _status(checks: List[Dict[str, Any]]) -> str:
         if status in statuses:
             return status
     return "PASS"
+
+class ProofExportError(ValueError):
+    def __init__(self, message, reason_code="INPUT_REQUIRED"):
+        super().__init__(message)
+        self.reason_code = reason_code
+
+
+def _now():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _safe_id(value):
+    return "".join(char if char.isalnum() or char in "-_" else "-"
+                   for char in value).strip("-") or "case"
+
+
+def _bytes(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def _hash_bytes(value):
+    return "sha256:" + hashlib.sha256(value).hexdigest()
+
+
+def _hash_file(path):
+    return _hash_bytes(path.read_bytes())
+
+
+def _write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_bytes(value))
+
+
+def _git_provenance():
+    """Read the git provenance published by the source-checkout launcher."""
+    commit = os.environ.get("VEROVO_GIT_COMMIT", "").strip()
+    dirty = os.environ.get("VEROVO_GIT_DIRTY", "").strip()
+    if not re.match(r"^[0-9a-f]{40}$", commit) or dirty not in ("0", "1"):
+        return {}
+    return {"git_commit": commit, "git_dirty": dirty == "1"}
+
+
+def semantic_fingerprint(result):
+    normalized = copy.deepcopy(result)
+    intake_report = normalized.get("intake_report")
+    if isinstance(intake_report, dict):
+        intake_report.pop("generated_at", None)
+    payload = json.dumps(
+        normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    return _hash_bytes(payload)
 
 
 def _mapped_status(value: str) -> str:

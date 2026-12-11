@@ -110,7 +110,8 @@ class ModuleImportTests(unittest.TestCase):
 
     def test_console_scripts_resolve(self):
         problems = []
-        for pyproject in (REPO / "buyer-ledger" / "pyproject.toml",
+        for pyproject in (REPO / "pyproject.toml",
+                          REPO / "buyer-ledger" / "pyproject.toml",
                           REPO / "healthcheck" / "pyproject.toml"):
             if not pyproject.is_file():
                 continue

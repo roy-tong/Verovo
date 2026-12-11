@@ -1,3 +1,19 @@
+## 1.10.0 — 2026-12-11
+
+### Added
+
+- Packaged `buyer-ledger` as an independent installable distribution (`verovo-buyer-ledger` / `verovo-ledger`) with self-contained package data (`tools.json`, `delivery-contract.json`, `ocr_image.swift`).
+- Added a unified root `pyproject.toml` packaging `buyer_ledger`, `verovo_healthcheck`, and `verovo_local_runner` together under `verovo` (`verovo`, `verovo-ledger`, `verovo-mcp`), with zero-network `ledger_bridge.py` routing `verovo ledger|contract|bill-candidate|handoff|close|usage-replay|alloc|acceptance|reproduce` directly to `buyer_ledger.cli:main`.
+
+### Changed
+
+- Routed bill downloads through shared `ovo_runtime.browser` download-only sessions, deduplicated Lab schemas/stats/value modules, and shared proof/SEO/challenge primitives with `ovo-lab`.
+- `benchmark/` and `lab/` remain source-only and never enter the production wheel.
+
+### Verification
+
+- `healthcheck`: 914 passed, 4 skipped (including `TestNoNetworkCode` and `test_ledger_bridge`); `buyer-ledger`: 450 passed (including `test_packaged_resources`); unified `verovo` and standalone `verovo-buyer-ledger` isolated wheel smoke tests: PASS.
+
 ## 1.9.1 — 2026-12-10
 
 ### Fixed

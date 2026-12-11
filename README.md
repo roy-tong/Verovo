@@ -18,6 +18,13 @@ Verovo is independent economic intelligence for AI agents. It helps developers, 
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
+## Package boundaries (2026-12-11)
+
+- **Unified `verovo` wheel (repo root `pyproject.toml`)** is the primary distribution: it ships both `verovo_healthcheck` (telemetry import, charge review, task economics, optimization, conformance pack, MCP via `verovo-mcp`) and `buyer_ledger` (`verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` plus the standalone `verovo-ledger` console script).
+- **`buyer-ledger` (`verovo-buyer-ledger` wheel)** is also an independent publishable package (`buyer-ledger/pyproject.toml`, console script `verovo-ledger`) with its runtime assets (`tools.json`, `delivery-contract.json`, `ocr_image.swift`) bundled inside `buyer_ledger/data/`.
+- Shared contracts (proof bundle, error semantics, notification outbox) live in `ovo-lab/ovo_acceptance`; Verovo keeps only product semantics and the thin adapters.
+- `benchmark/` and `lab/` never enter any production wheel; the source checkout remains the place to run them. A wheel without `lab/` reports `conformance pack not available in this install` instead of pretending the pack ran.
+
 ## Why we exist
 
 Agents are starting to spend on our behalf. They choose models, call MCP tools, buy API services and run continuously at high frequency. An agent is no longer just a production tool; it is becoming an economic actor.
@@ -86,7 +93,7 @@ Install and run the zero-upload offline sample in 30 seconds:
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.9.1
+pipx install verovo==1.10.0
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
