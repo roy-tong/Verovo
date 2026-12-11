@@ -22,7 +22,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import bill_candidate as bc, browser, catalog as catalog_mod, close as close_mod, ingest as ingest_mod, reconcile as recon_mod, report as report_mod, reproduce as reproduce_mod, reproduce_proof
+from . import bill_candidate as bc, browser, catalog as catalog_mod, close as close_mod, ingest as ingest_mod, reconcile as recon_mod, report as report_mod, reproduce as reproduce_mod, reproduce_proof, resources
 from .llm import LLMClient, LLMError
 from .model import LedgerError, PricingPolicy
 from .store import LedgerStore
@@ -424,7 +424,7 @@ def cmd_close_init(args):
 # bill-candidate：OCR/截图/粘贴账单候选（V-08 黄金链入口）
 # ---------------------------------------------------------------------------
 
-DEFAULT_OCR_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ocr_image.swift"
+DEFAULT_OCR_SCRIPT = resources.resource_path("ocr_image.swift", "scripts/ocr_image.swift")
 
 
 def _bc_print_candidate(candidate):
@@ -533,7 +533,7 @@ def cmd_bc_book(args):
 
 
 def cmd_contract(args):
-    path = Path(__file__).resolve().parents[1] / "docs" / "delivery-contract.json"
+    path = resources.resource_path("delivery-contract.json", "docs/delivery-contract.json")
     if not path.is_file():
         raise ValueError("delivery contract missing: %s" % path)
     print(path.read_text(encoding="utf-8").rstrip("\n"))
@@ -1362,7 +1362,7 @@ def build_parser():
     sp.set_defaults(func=cmd_audit)
 
     sp = sub.add_parser("contract", help="机器可读交付合同（意图/终态/排除项/采购分支）")
-    sp.add_argument("action", choices=["show"])
+    sp.add_argument("action", nargs="?", default="show", choices=["show"])
     sp.set_defaults(func=cmd_contract)
 
     sp = sub.add_parser(

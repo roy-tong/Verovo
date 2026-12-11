@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verovo-buyer-ledger"
+dynamic = ["version"]
+description = "Verovo Buyer Ledger: local-first unified AI spend ledger, bill-candidate OCR review, canonical period close, and replayable proof packs."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["ovo-lab>=0.17.0", "verovo>=1.9.1"]
+license = { text = "MIT" }
+keywords = ["verovo", "buyer-ledger", "ai-economics", "billing", "reconciliation", "audit"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Office/Business :: Financial :: Accounting",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40"]
+telemetry = ["ovo-lab>=0.17.0"]
+
+[project.urls]
+Homepage = "https://roy-tong.github.io/Verovo/"
+Repository = "https://github.com/roy-tong/Verovo"
+
+[project.scripts]
+verovo-ledger = "buyer_ledger.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "buyer_ledger.__version__"}
+
+[tool.setuptools]
+packages = ["buyer_ledger"]
+
+[tool.setuptools.package-data]
+buyer_ledger = [
+    "data/tools.json",
+    "data/delivery-contract.json",
+    "data/ocr_image.swift",
+]

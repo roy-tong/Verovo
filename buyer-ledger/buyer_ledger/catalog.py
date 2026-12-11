@@ -5,12 +5,12 @@ recipe_status 与 live_bill_status 分别披露采集配方和真实账单验证
 """
 
 import json
-import os
 import re
 from typing import Dict, Iterable, List
 
-CATALOG_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                            "catalog", "tools.json")
+from .resources import resource_path
+
+CATALOG_PATH = str(resource_path("tools.json", "catalog/tools.json"))
 VALID_REGIONS = {"cn", "global"}
 VALID_ROLES = {"buyer", "seller"}
 VALID_READER_STATUS = {"cataloged", "schema_ready", "synthetic_tested", "live_validated"}

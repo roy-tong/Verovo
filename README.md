@@ -18,12 +18,12 @@ Verovo is independent economic intelligence for AI agents. It helps developers, 
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-## Package boundaries (2026-12-10)
+## Package boundaries (2026-12-11)
 
-- **buyer-ledger** is the source-checkout verification line: one supplier, one billing period, registered cases, canonical finance replay and the buyer-close projection. It is not the published entrypoint.
-- **healthcheck / `verovo`** is the published wheel and the current buyer-facing entry: telemetry import, charge review, task economics, optimization, conformance pack and MCP. Its `lab/` engine is source-only; a wheel without it reports `conformance pack not available in this install` instead of pretending the pack ran.
+- **Unified `verovo` wheel (repo root `pyproject.toml`)** is the primary distribution: it ships both `verovo_healthcheck` (telemetry import, charge review, task economics, optimization, conformance pack, MCP via `verovo-mcp`) and `buyer_ledger` (`verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` plus the standalone `verovo-ledger` console script).
+- **`buyer-ledger` (`verovo-buyer-ledger` wheel)** is also an independent publishable package (`buyer-ledger/pyproject.toml`, console script `verovo-ledger`) with its runtime assets (`tools.json`, `delivery-contract.json`, `ocr_image.swift`) bundled inside `buyer_ledger/data/`.
 - Shared contracts (proof bundle, error semantics, notification outbox) live in `ovo-lab/ovo_acceptance`; Verovo keeps only product semantics and the thin adapters.
-- `benchmark/` and `lab/` never enter the production wheel; the source checkout remains the place to run them.
+- `benchmark/` and `lab/` never enter any production wheel; the source checkout remains the place to run them. A wheel without `lab/` reports `conformance pack not available in this install` instead of pretending the pack ran.
 
 ## Why we exist
 
@@ -93,7 +93,7 @@ Install and run the zero-upload offline sample in 30 seconds:
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.9.1
+pipx install verovo==1.10.0
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->

@@ -18,6 +18,13 @@ Verovo 是面向 AI Agent 的独立经济度量服务，帮助开发者、AI 团
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
+## 包边界（2026-12-11）
+
+- **统一 `verovo` 分发包（仓库根 `pyproject.toml`）**是主入口：同时打包 `verovo_healthcheck`（遥测导入、账单复核、任务经济性、优化、合规包与 `verovo-mcp`）和 `buyer_ledger`（通过 `verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` 以及独立命令 `verovo-ledger` 调用）。
+- **`buyer-ledger`（`verovo-buyer-ledger` 独立包）**同时支持独立构建与发布（`buyer-ledger/pyproject.toml`，命令 `verovo-ledger`），运行时资产（`tools.json`、`delivery-contract.json`、`ocr_image.swift`）已随包内置在 `buyer_ledger/data/`。
+- 共享契约（Proof Bundle、错误语义、通知 outbox）位于 `ovo-lab/ovo_acceptance`；Verovo 仅保留产品语义与薄适配层。
+- `benchmark/` 与 `lab/` 绝不进入任何生产 wheel，仍在源码检出中运行；未含 `lab/` 的安装会明确报告 `conformance pack not available in this install`。
+
 ## 为什么需要 Verovo
 
 Agent 正在开始代表我们消费。它们选择模型、调用 MCP 工具、购买 API 服务，并以高频率持续运行。Agent 不再只是生产工具，它正在成为一种经济行为主体。
@@ -86,7 +93,7 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.9.1
+pipx install verovo==1.10.0
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->

@@ -20,6 +20,7 @@ on:
       - 'benchmark/**'
       - 'healthcheck/**'
       - 'buyer-ledger/**'
+      - 'pyproject.toml'
       - 'reports/**'
       - 'bundles/**'
       - 'README*'
@@ -327,15 +328,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Build the wheel (the artifact PyPI will serve)
+      - name: Build unified verovo and standalone verovo-buyer-ledger wheels
         run: |
           python -m pip install --user build
-          python -m build --wheel --outdir dist/ healthcheck/
-      - name: Fresh-venv install + first-run paths
+          python -m build --wheel --outdir dist/ .
+          python -m build --wheel --outdir dist-ledger/ buyer-ledger/
+          ls -l dist/ dist-ledger/
+      - name: Fresh-venv install + first-run paths (unified verovo)
         run: |
           python -m venv /tmp/smoke
-          /tmp/smoke/bin/pip install dist/*.whl
+          /tmp/smoke/bin/pip install --no-deps dist/verovo-*.whl
           /tmp/smoke/bin/verovo --version
+          /tmp/smoke/bin/verovo contract >/dev/null
+          /tmp/smoke/bin/verovo ledger catalog summary >/dev/null
+          /tmp/smoke/bin/verovo-ledger contract >/dev/null
           cd /tmp && /tmp/smoke/bin/verovo demo --no-history
           /tmp/smoke/bin/verovo proof export --bundle "$GITHUB_WORKSPACE/healthcheck/tests/fixtures/canonical-finance" --out /tmp/verovo-period-proof --by release-smoke
           /tmp/smoke/bin/verovo proof replay /tmp/verovo-period-proof --bundle "$GITHUB_WORKSPACE/healthcheck/tests/fixtures/canonical-finance"
@@ -347,6 +353,12 @@ jobs:
           /tmp/smoke/bin/verovo response-audit /tmp/response.jsonl
           /tmp/smoke/bin/verovo conformance --new-vector smoke-case --out /tmp/am-smoke-vectors
           /tmp/smoke/bin/verovo conformance --fixture /tmp/am-smoke-vectors/smoke-case-001/verovo_smoke_case_fixture_001.events.jsonl
+      - name: Fresh-venv install + smoke (standalone verovo-buyer-ledger wheel)
+        run: |
+          python -m venv /tmp/smoke-ledger
+          /tmp/smoke-ledger/bin/pip install --no-deps dist-ledger/verovo_buyer_ledger-*.whl
+          cd /tmp && /tmp/smoke-ledger/bin/verovo-ledger contract >/dev/null
+          /tmp/smoke-ledger/bin/verovo-ledger catalog summary >/dev/null
 
   status-sync:
     runs-on: ubuntu-latest
