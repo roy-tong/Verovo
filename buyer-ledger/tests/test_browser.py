@@ -93,5 +93,47 @@ class AuditChainTest(unittest.TestCase):
             self.assertFalse(ok)
 
 
+class DownloadSessionTest(unittest.TestCase):
+    def test_download_session_uses_download_only_scope(self):
+        import tempfile
+        from pathlib import Path
+
+        class Download:
+            url = "https://supplier.example.com/receipt.csv"
+            suggested_filename = "receipt.csv"
+
+            def save_as(self, path):
+                Path(path).write_bytes(b"csv")
+
+        class Pending:
+            value = Download()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        class Page:
+            url = "https://supplier.example.com/bills"
+
+            def click(self, selector):
+                return None
+
+            def expect_download(self, timeout=30000):
+                return Pending()
+
+        session = browser.download_session(Page(), {"site": "supplier.example.com",
+                                              "start_url": "https://supplier.example.com/bills",
+                                              "allowed_hosts": ["supplier.example.com"]})
+        self.assertEqual("download_only", session.scope)
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "receipt.csv"
+            result = session.download("#receipt", str(target), selector="#receipt")
+            self.assertEqual(b"csv", target.read_bytes())
+            self.assertEqual("receipt.csv", result["suggested"])
+        self.assertTrue(session.audit.verify())
+
+
 if __name__ == "__main__":
     unittest.main()
