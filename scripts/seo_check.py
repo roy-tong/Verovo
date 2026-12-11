@@ -14,9 +14,14 @@ SITE_BASE = "https://roy-tong.github.io/Verovo/"
 SITE_DIRNAME = "website"
 MAX_REVIEW_AGE_DAYS = 120
 SITEMAP_EXEMPT = {"404.html"}
-ALLOW_NOINDEX = set()
+ALLOW_NOINDEX = {"assets/social-preview.html"}
 REDIRECT_PAGES = {"index.html"}
-REQUIRED_MARKERS = {}
+REQUIRED_MARKERS = {
+    "index.html": ("Audit AI spend", "Offline synthetic Audit Case"),
+    "blog/ai-invoice-reconciliation.html": ("reconcile", "UNPROVABLE"),
+    "blog/resolution-bill-check.html": ("resolutions",),
+    "faq.html": ("解决量",),
+}
 
 
 def _shared_path() -> Path:
@@ -53,6 +58,9 @@ def main(argv=None) -> int:
         site_base=SITE_BASE, site_dirname=SITE_DIRNAME, max_age=MAX_REVIEW_AGE_DAYS,
         sitemap_exempt=set(SITEMAP_EXEMPT), allow_noindex=set(ALLOW_NOINDEX),
         redirect_pages=set(REDIRECT_PAGES), required_markers=dict(REQUIRED_MARKERS),
+        repo_root=Path(__file__).resolve().parents[1],
+        require_social_meta=False,
+        check_local_resources=False,
     )
 
 
