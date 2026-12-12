@@ -1,5 +1,10 @@
 # Verovo MVP — Provider-observed Capability Usage（Draft 0.4.2）
 
+> **历史假设，非当前 MVP。** 当前产品定义与首个商业场景见
+> [`docs/product-definition.md`](../docs/product-definition.md) 和
+> [`docs/ipd/scenarios/SC-AUDIT-001.md`](../docs/ipd/scenarios/SC-AUDIT-001.md)。
+> 本文只保留 Provider 侧观测设计作为未来研究假设。
+
 ## 一句话
 
 > **我的 capability 被观察到多少次 provider-side 请求与结果？其中多少能归因到 Agent？**

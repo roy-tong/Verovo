@@ -156,7 +156,7 @@ Report `UNPROVABLE` as a finding, never as zero.
 - The Pack CLI and root GitHub Action are shipped on `main`. Until a release
   tag explicitly includes the Pack, pin the Action to the verified immutable
   commit `2cf476d6f7d0fc45401db5a822e1f12de009ac74` rather than a moving branch.
-- Provider-side usage questions (who called, how often, production traffic) start with the zero-install check described in the repository README.
+- Provider-side usage questions (who called, how often, production traffic) belong to the open measurement layer and are a future hypothesis. They are not the current commercial entry; current buyer-first scope is in `docs/ipd/README.md`.
 
 Catalog entry: `https://raw.githubusercontent.com/roy-tong/roy-tong/main/agent-tools.json`
 

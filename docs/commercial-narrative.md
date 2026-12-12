@@ -1,6 +1,6 @@
 # Agent economic measurement and open-source validation
 
-Updated 2026-11-29. [Product definition](product-definition.md).
+Updated 2026-12-12. [Product definition](product-definition.md). [IPD baseline](ipd/README.md).
 
 Verovo serves teams accountable for AI agent spending and results. Business and engineering owners explain the work; finance and procurement help with spend and approval; control tests also require an authorized execution owner. Every engagement starts with one task, the available records, the decision date and the person who can act.
 

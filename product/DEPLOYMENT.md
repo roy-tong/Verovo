@@ -1,5 +1,8 @@
 # Verovo Deployment（Draft 0.4.1）
 
+> **历史假设，非当前部署承诺。** 当前产品以本地 CLI / MCP / Skill 和本地文件为主；
+> 托管部署不进入当前研发计划。见 [`docs/ipd/IPD-04-technical-architecture.md`](../docs/ipd/IPD-04-technical-architecture.md)。
+
 ## 两种模式
 
 | | Self-hosted | Hosted |

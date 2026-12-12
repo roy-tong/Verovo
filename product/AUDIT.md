@@ -1,5 +1,9 @@
 # Verovo Audit — a 7-day capability performance audit
 
+> **历史假设，非当前商业入口。** 当前首个商业场景是买方账期独立核验，见
+> [`docs/ipd/scenarios/SC-AUDIT-001.md`](../docs/ipd/scenarios/SC-AUDIT-001.md)。
+> 本文保留为 Provider 侧测量服务的历史设计，不再作为当前对外报价或产品承诺。
+
 > **In one line: find out what your agent traffic actually is — hidden retries, wasted spend, polluted "production" numbers — in one week, without your data leaving your machine.**
 
 You know how many MCP / API calls you receive. You probably don't know:

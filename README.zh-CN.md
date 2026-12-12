@@ -198,7 +198,7 @@ OVO Lab 是 AI 原生专业服务。我们选择能够充分利用模型能力�
 - [任务经济性](docs/task-economics.md)
 - [支持的复算](examples/showcase/README.md)
 - [Buyer Ledger](buyer-ledger/README.md)
-- [Provider SDK](sdk/README.md)
+- [Provider SDK](sdk/README.md)（开放测量层；未来假设，不是当前商业产品线）
 - [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)
 
 Verovo 以 MIT 开源。通过[买方任务页](https://roy-tong.github.io/Verovo/first-look.html#contact)带来一个 Agent 环境、一个供应商账期和一项决策，或加入 [Discord](https://discord.gg/UqrM8MCXb)。

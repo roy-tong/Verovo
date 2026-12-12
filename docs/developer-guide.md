@@ -70,7 +70,9 @@ reliability reports get distorted.
 
 ---
 
-## External provider trials
+## External provider trials (historical hypothesis)
+
+> Provider-first product work is a mid-2026 hypothesis, not the current commercial line. Current scope is buyer-first independent verification; see [IPD baseline](ipd/README.md). The provider SDK and measurement design remain open reference material.
 
 Start smaller than a trial: **send a trace, get a measurement check** — 20–100 anonymized trace/log rows (or a public export), mapped locally, with a short report of what safely counts as attempts vs operations, where retries may inflate usage, and what the telemetry cannot prove. No SDK, no integration; raw data stays local unless you explicitly authorize sharing a sanitized sample. A sample check is not a full audit and claims no causal effect.
 
@@ -278,7 +280,7 @@ python3 verify_vectors.py                     # verification / correlation / ope
 python3 registry/validate_entities.py         # validate the machine-readable registry
 ```
 
-## Product MVP — first real measurement (in development)
+## Product MVP — historical provider-first measurement (not current product)
 
 The first product path is **Remote MCP / API Capability Measurement**: an
 [Verovo Provider SDK](../sdk/) (`@verovo/mcp`) that emits observations from
@@ -308,7 +310,7 @@ Scope and acceptance: [product/MVP.md](../product/MVP.md) · SDK contract:
 Verovo/
 ├── standard/          # the normative standard (CORE / METRICS / QUALITY / DATA / ...)
 ├── extensions/        # experimental, non-normative profiles (COMMERCIAL.md)
-├── product/           # product architecture (SDK / hosted analytics, in development)
+├── product/           # historical provider-first docs; not the current product line
 ├── whitepaper/        # methodology papers (EN/CN)
 ├── conformance/       # language-neutral test vectors + runners
 ├── reference/         # reference implementation (collector + adapters)

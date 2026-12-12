@@ -1,5 +1,14 @@
 # Verovo: implementation status
 
+## Current baseline (v1.12.0, 2026-12-12)
+
+- **Current verification:** 919 healthcheck tests (4 skipped), 453 Buyer Ledger tests and 71 root tests pass on `main` @ `515ac08`.
+- **v1.12.0 additions:** top-level telemetry identity fields (`source_record_id`, `trace_id`, `span_id`, `request_id`, `attempt_id`, `economic_operation_id`, `task_id`, `run_id`), explicit `run_id` retention, C-01 contract builders for buyer tasks, and wheel ownership tests for install, upgrade and bidirectional uninstall.
+- **Product boundary:** buyer-first. The [IPD baseline](ipd/README.md) and [SC-AUDIT-001](ipd/scenarios/SC-AUDIT-001.md) own product decisions and the first commercial scenario. Provider-side Tool Adoption Analytics remains a future hypothesis.
+- **What this does not prove:** a real supplier period, an actual buyer disposition, second-period reuse, a real authorized stop, a two-tool procurement comparison or paid adoption. Those remain M6/business validation gaps.
+
+The sections below are historical working-tree notes. Test counts and dates in them describe the state at the time of writing, not the current release.
+
 ## Multi-runtime economic discovery (working tree, 2026-11-29)
 
 - `verovo sources` inventories every supported local runtime instead of silently choosing only the first one. It reports each root, file count, observed file-time range and empty/unsupported state.

@@ -1,5 +1,7 @@
 # @verovo/mcp
 
+> **Open measurement layer, not the current commercial product line.** Verovo is buyer-first; see [`docs/ipd/README.md`](../docs/ipd/README.md). This SDK remains an open reference for provider-side observation and future research.
+
 **Verovo Provider SDK** — observe-first capability usage measurement for MCP
 servers. Emits Canonical Observations (Verovo Draft 0.4.3); non-blocking
 buffered spool; no content captured.
