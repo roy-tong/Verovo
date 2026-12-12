@@ -379,6 +379,17 @@ class TelemetryGrainIdentityTest(unittest.TestCase):
         self.assertEqual("", row["economic_operation_id"])
         self.assertEqual("source_candidate", row["identity_kind"])
 
+    def test_ccusage_day_identity_slots_prevent_positional_collision(self):
+        missing_account = telemetry_adapter.from_ccusage({
+            "date": "2026-12-01", "model": "x", "inputTokens": 1, "outputTokens": 1,
+        })
+        missing_model = telemetry_adapter.from_ccusage({
+            "date": "2026-12-01", "account": "x", "inputTokens": 1, "outputTokens": 1,
+        })
+        self.assertNotEqual(missing_account["source_record_id"], missing_model["source_record_id"])
+        self.assertEqual("ccusage:-:x:2026-12-01", missing_account["source_record_id"])
+        self.assertEqual("ccusage:x:-:2026-12-01", missing_model["source_record_id"])
+
     def test_dedup_uses_source_record_id_not_operation_id(self):
         batch = telemetry_adapter.normalize([
             {"request_id": "req-dup", "model": "gpt-5", "prompt_tokens": 10},

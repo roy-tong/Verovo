@@ -1,3 +1,17 @@
+## 1.12.0 — 2026-12-12
+
+### Added
+
+- Top-level telemetry identity fields and explicit `economic_operation_id`/`run_id` retention; C-01 contract builders for buyer tasks.
+
+### Changed
+
+- Buyer-ledger ownership tests now cover real wheel installs, upgrades and bidirectional uninstall against the unified distribution.
+
+### Verification
+
+- 918 healthcheck and 452 buyer-ledger tests pass; release smoke and C-01 checks pass.
+
 ## 1.11.0 — 2026-12-12
 
 ### Added

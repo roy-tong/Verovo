@@ -52,12 +52,21 @@ def event(**overrides):
 
 class OvoTelemetryAdapterTests(unittest.TestCase):
     def test_attempt_is_not_an_operation(self):
-        observed = adapter.from_capability_usage(event())
+        ev = event()
+        observed = adapter.from_capability_usage(ev)
         self.assertEqual("attempt_completed", observed["candidate_kind"])
         self.assertTrue(observed["provenance"]["attempt_bound"])
         self.assertFalse(observed["provenance"]["operation_bound"])
         self.assertEqual("", observed["operation_id"])
-        self.assertEqual("missing", observed["identity_status"])
+        self.assertEqual("", observed["economic_operation_id"])
+        self.assertEqual(ev["event_id"], observed["source_record_id"])
+        self.assertEqual(ev["identity"]["trace_id"], observed["trace_id"])
+        self.assertEqual(ev["identity"]["span_id"], observed["span_id"])
+        self.assertEqual(ev["identity"]["task_id"], observed["task_id"])
+        self.assertEqual(ev["identity"]["run_id"], observed["run_id"])
+        self.assertTrue(observed["attempt_id"])
+        self.assertEqual("candidate", observed["identity_status"])
+        self.assertEqual("source_candidate", observed["identity_kind"])
 
     def test_unknown_cost_stays_unknown(self):
         observed = adapter.from_capability_usage(event())

@@ -22,9 +22,8 @@ Verovo is independent economic intelligence for AI agents. It helps developers, 
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.11.0
-verovo review --sample          # offline audit separating confirmed charges, diffs & unprovable items
-verovo sources                  # inspect your local Claude Code / Codex usage logs
+pipx install verovo==1.12.0
+verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
 
@@ -32,8 +31,8 @@ verovo sources                  # inspect your local Claude Code / Codex usage l
 
 ## Package boundaries (2026-12-11)
 
-- **Unified `verovo` wheel (repo root `pyproject.toml`)** is the primary distribution: it ships both `verovo_healthcheck` (telemetry import, charge review, task economics, optimization, conformance pack, MCP via `verovo-mcp`) and `buyer_ledger` (`verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` plus the standalone `verovo-ledger` console script).
-- **`buyer-ledger` (`verovo-buyer-ledger` wheel)** is also an independent publishable package (`buyer-ledger/pyproject.toml`, console script `verovo-ledger`) with its runtime assets (`tools.json`, `delivery-contract.json`, `ocr_image.swift`) bundled inside `buyer_ledger/data/`.
+- **Unified `verovo` wheel (repo root `pyproject.toml`)** is the single authoritative distribution: it owns both `verovo_healthcheck` (telemetry import, charge review, task economics, optimization, conformance pack, MCP via `verovo-mcp`) and `buyer_ledger` (`verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` plus the `verovo-ledger` console script and bundled `buyer_ledger/data/` runtime assets).
+- **`verovo-buyer-ledger` (`buyer-ledger/pyproject.toml`)** is a thin compatibility alias package (`packages = []`, no console scripts, depends on `verovo>=1.9.1`) so installing or uninstalling it never collides with `verovo`'s ownership of `buyer_ledger`.
 - Shared contracts (proof bundle, error semantics, notification outbox) live in `ovo-lab/ovo_acceptance`; Verovo keeps only product semantics and the thin adapters.
 - `benchmark/` and `lab/` never enter any production wheel; the source checkout remains the place to run them. A wheel without `lab/` reports `conformance pack not available in this install` instead of pretending the pack ran.
 

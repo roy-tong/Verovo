@@ -93,7 +93,7 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.11.0
+pipx install verovo==1.12.0
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
