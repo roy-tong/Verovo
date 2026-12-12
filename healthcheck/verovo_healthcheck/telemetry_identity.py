@@ -75,6 +75,8 @@ def _object_id(kind: str, row: Dict[str, Any]) -> str:
         return _text(row.get("id")) or _text(row.get("request_id"))
     if kind == "Span":
         return _text(row.get("id")) or _text(row.get("span_id"))
+    if kind == "Operation":
+        return _text(row.get("economic_operation_id")) or _text(row.get("operation_id")) or _text(row.get("id"))
     return _text(row.get(kind.lower() + "_id")) or _text(row.get("id"))
 
 
@@ -210,7 +212,9 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
 
     for observation_index, observation in enumerate(documents):
         source = _text(observation.get("source"))
-        observation_id = _text(observation.get("operation_id"))
+        observation_id = (_text(observation.get("source_record_id"))
+                          or _text(observation.get("economic_operation_id"))
+                          or _text(observation.get("operation_id")))
         association_id = "observation-%d" % (observation_index + 1)
         association: Dict[str, Any] = {
             "association_id": association_id,
@@ -312,11 +316,17 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
                         break
                     next_field = "operations" if kind == "Attempt" else "tasks"
                     next_kind = "Operation" if kind == "Attempt" else "Task"
-                    id_field = "operation_id" if kind == "Attempt" else "task_id"
-                    next_id = _text(row.get(id_field))
-                    candidates = [(candidate_index, candidate) for candidate_index, candidate
-                                  in enumerate(mapping_rows[next_field])
-                                  if _text(candidate.get(id_field)) == next_id] if next_id else []
+                    if kind == "Attempt":
+                        next_id = _text(row.get("economic_operation_id")) or _text(row.get("operation_id"))
+                        candidates = [(candidate_index, candidate) for candidate_index, candidate
+                                      in enumerate(mapping_rows[next_field])
+                                      if (_text(candidate.get("economic_operation_id"))
+                                          or _text(candidate.get("operation_id"))) == next_id] if next_id else []
+                    else:
+                        next_id = _text(row.get("task_id"))
+                        candidates = [(candidate_index, candidate) for candidate_index, candidate
+                                      in enumerate(mapping_rows[next_field])
+                                      if _text(candidate.get("task_id")) == next_id] if next_id else []
                     if len(candidates) > 1:
                         association["status"] = "ambiguous"
                         association["candidate_ids"] = [next_id]

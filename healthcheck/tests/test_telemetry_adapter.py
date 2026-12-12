@@ -26,7 +26,9 @@ class TelemetryAdapterTest(unittest.TestCase):
             for product in products
         ]
         observations = telemetry_adapter.normalize(runs, "ovo-eval")["observations"]
-        self.assertEqual(5, len({row["operation_id"] for row in observations}))
+        self.assertEqual(5, len({row["source_record_id"] for row in observations}))
+        self.assertTrue(all(row["operation_id"] == "" for row in observations))
+        self.assertTrue(all(row["economic_operation_id"] == "" for row in observations))
         self.assertTrue(all(row["unknown_cost"] for row in observations))
         self.assertTrue(all(row["human_minutes"] == "2" for row in observations))
         self.assertTrue(all(not row["provenance"]["buyer_acceptance_verified"] for row in observations))
@@ -136,7 +138,10 @@ class TelemetryAdapterTest(unittest.TestCase):
             batch = telemetry_adapter.load(path, "otel")
         self.assertEqual(1, batch["count"])
         row = batch["observations"][0]
-        self.assertEqual("span-1", row["operation_id"])
+        self.assertEqual("span-1", row["source_record_id"])
+        self.assertEqual("span-1", row["span_id"])
+        self.assertEqual("", row["operation_id"])
+        self.assertEqual("", row["economic_operation_id"])
         self.assertEqual(12, row["input_tokens"])
         self.assertEqual("0", row["cost"])
         self.assertEqual("2026-01-01T00:00:00+00:00", row["observed_at"])
@@ -339,6 +344,59 @@ class TelemetryAdapterTest(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertIn("attributes", errors.getvalue())
         self.assertNotIn("Traceback", errors.getvalue())
+
+
+class TelemetryGrainIdentityTest(unittest.TestCase):
+    def test_span_request_and_day_are_candidates_not_economic_operations(self):
+        span = telemetry_adapter.from_otel_span({
+            "spanId": "span-1", "traceId": "trace-1",
+            "attributes": [{"key": "gen_ai.request.model", "value": {"stringValue": "gpt"}}],
+        })
+        self.assertEqual("span-1", span["source_record_id"])
+        self.assertEqual("span-1", span["span_id"])
+        self.assertEqual("trace-1", span["trace_id"])
+        self.assertEqual("", span["operation_id"])
+        self.assertEqual("", span["economic_operation_id"])
+        self.assertEqual("source_candidate", span["identity_kind"])
+        self.assertEqual("candidate", span["identity_status"])
+
+        request = telemetry_adapter.from_litellm({"request_id": "req-1"})
+        self.assertEqual("req-1", request["source_record_id"])
+        self.assertEqual("req-1", request["request_id"])
+        self.assertEqual("", request["operation_id"])
+        self.assertEqual("", request["economic_operation_id"])
+        self.assertEqual("source_candidate", request["identity_kind"])
+
+    def test_ccusage_day_identity_includes_account_and_model(self):
+        row = telemetry_adapter.from_ccusage({
+            "date": "2026-12-01", "account": "buyer@example.com",
+            "model": "gpt-5", "inputTokens": 1, "outputTokens": 1,
+        })
+        self.assertIn("buyer@example.com", row["source_record_id"])
+        self.assertIn("gpt-5", row["source_record_id"])
+        self.assertIn("2026-12-01", row["source_record_id"])
+        self.assertEqual("", row["operation_id"])
+        self.assertEqual("", row["economic_operation_id"])
+        self.assertEqual("source_candidate", row["identity_kind"])
+
+    def test_dedup_uses_source_record_id_not_operation_id(self):
+        batch = telemetry_adapter.normalize([
+            {"request_id": "req-dup", "model": "gpt-5", "prompt_tokens": 10},
+            {"request_id": "req-dup", "model": "gpt-5", "prompt_tokens": 10},
+            {"request_id": "req-dup", "model": "gpt-5", "prompt_tokens": 99},
+        ], "litellm", strict=False)
+        self.assertEqual(1, batch["accepted"])
+        self.assertEqual(1, batch["duplicates"])
+        self.assertEqual(1, batch["invalid"])
+        self.assertEqual("", batch["observations"][0]["operation_id"])
+
+    def test_economic_operation_must_be_explicit(self):
+        row = telemetry_adapter._row(
+            "manual", source_record_id="raw-1", economic_operation_id="op-1")
+        self.assertEqual("op-1", row["economic_operation_id"])
+        self.assertEqual("op-1", row["operation_id"])
+        self.assertEqual("identified", row["identity_status"])
+        self.assertEqual("economic_operation", row["identity_kind"])
 
 
 if __name__ == "__main__":

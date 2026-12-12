@@ -73,19 +73,37 @@ def _now() -> str:
 def _row(source: str, *, operation_id: Any = "", model: Any = "",
          input_tokens=None, output_tokens=None, cost: Any = None,
          currency: Any = "", observed_at: Any = "", provenance=None,
-         grain: str = "event", external_ids=None) -> Dict[str, Any]:
+         grain: str = "event", external_ids=None,
+         source_record_id: Any = "", trace_id: Any = "", span_id: Any = "",
+         request_id: Any = "", attempt_id: Any = "", economic_operation_id: Any = "",
+         task_id: Any = "", run_id: Any = "") -> Dict[str, Any]:
     amount = _cost(cost)
     identifiers = external_ids or {}
+    economic = _text(economic_operation_id) or _text(operation_id)
+    source_record = _text(source_record_id) or economic
+    identity_status = "identified" if economic else ("candidate" if source_record else "missing")
     return {
         "schema": SCHEMA, "source": source,
-        "operation_id": _text(operation_id), "model": _text(model),
+        # Semantic isolation (R12): ``operation_id`` is non-empty ONLY when an
+        # explicit ``economic_operation_id`` is present. Raw spans, requests,
+        # sessions, runs and daily rows keep their identity in ``source_record_id``
+        # and typed protocol fields (span_id/request_id/run_id).
+        "operation_id": economic, "model": _text(model),
+        "source_record_id": source_record,
+        "trace_id": _text(trace_id), "span_id": _text(span_id),
+        "request_id": _text(request_id), "attempt_id": _text(attempt_id),
+        "economic_operation_id": economic,
+        "task_id": _text(task_id), "run_id": _text(run_id),
         "input_tokens": _int(input_tokens), "output_tokens": _int(output_tokens),
         "cost": amount, "currency": _text(currency).upper(),
         "unknown_cost": amount is None,
         "observed_at": _text(observed_at), "ingested_at": _now(),
         "grain": str(grain), "external_ids": identifiers,
         "charge_id": _text(identifiers.get("charge_id")),
-        "identity_status": "identified" if _text(operation_id) else "missing",
+        "identity_status": identity_status,
+        "identity_kind": (
+            "economic_operation" if economic else
+            "source_candidate" if source_record else "missing"),
         "provenance": provenance or {}, "boundary": BOUNDARY,
     }
 
@@ -127,7 +145,8 @@ def from_otel_span(span: Dict[str, Any]) -> Dict[str, Any]:
     span_id = _first(span, "span_id", "spanId") or ""
     trace_id = _first(span, "trace_id", "traceId") or ""
     return _row(
-        "otel", operation_id=span_id,
+        "otel", source_record_id=span_id, span_id=span_id, trace_id=trace_id,
+        economic_operation_id=_first(attrs, "verovo.economic_operation_id"),
         model=_first(attrs, "gen_ai.request.model", "gen_ai.response.model"),
         input_tokens=_first(attrs, "gen_ai.usage.input_tokens", "gen_ai.usage.prompt_tokens"),
         output_tokens=_first(attrs, "gen_ai.usage.output_tokens", "gen_ai.usage.completion_tokens"),
@@ -147,7 +166,9 @@ def from_litellm(row: Dict[str, Any]) -> Dict[str, Any]:
     usage = row.get("usage") if isinstance(row.get("usage"), dict) else {}
     request_id = _first(row, "request_id", "requestId", "id") or ""
     return _row(
-        "litellm", operation_id=request_id, model=row.get("model"),
+        "litellm", source_record_id=request_id, request_id=request_id,
+        economic_operation_id=row.get("economic_operation_id"),
+        model=row.get("model"),
         input_tokens=_first(row, "prompt_tokens", "input_tokens") if
         _first(row, "prompt_tokens", "input_tokens") is not None else _first(usage, "prompt_tokens", "input_tokens"),
         output_tokens=_first(row, "completion_tokens", "output_tokens") if
@@ -164,10 +185,21 @@ def from_ccusage(row: Dict[str, Any]) -> Dict[str, Any]:
     session = _first(row, "session", "sessionId", "session_id")
     external_id = _first(row, "id", "message_id", "messageId")
     grain = "session" if session else ("day" if row.get("date") and not external_id else "event")
-    operation_id = session or external_id or row.get("date") or ""
+    date = _text(row.get("date"))
+    account = _text(_first(row, "account", "account_id", "user", "email", "username"))
+    model = _text(_first(row, "model", "models"))
+    if session or external_id:
+        source_record_id = _text(session or external_id)
+    elif date:
+        # A bare date collides across accounts and models; keep the composite
+        # source identity instead of inventing an economic operation.
+        source_record_id = ":".join(part for part in ("ccusage", account, model, date) if part)
+    else:
+        source_record_id = ""
     has_usd = row.get("costUSD") is not None
     return _row(
-        "ccusage", operation_id=operation_id,
+        "ccusage", source_record_id=source_record_id,
+        economic_operation_id=row.get("economic_operation_id"),
         model=_first(row, "model", "models"),
         input_tokens=_first(row, "input_tokens", "inputTokens"),
         output_tokens=_first(row, "output_tokens", "outputTokens"),
@@ -207,7 +239,9 @@ def from_ovo_eval(row: Dict[str, Any]) -> Dict[str, Any]:
         currency = ""
     host = row.get("host")
     observed = _row(
-        "ovo-eval", operation_id=json.dumps([product, experiment_id, run_id], separators=(",", ":")),
+        "ovo-eval",
+        source_record_id=json.dumps([product, experiment_id, run_id], separators=(",", ":")),
+        run_id=run_id, task_id=case_id,
         model=host.get("model") if isinstance(host, dict) else "",
         input_tokens=metrics.get("input_tokens"), output_tokens=metrics.get("output_tokens"),
         cost=money, currency=currency, observed_at=started_at, grain="run",
@@ -245,7 +279,8 @@ def from_ovo_task_result(row: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("task result has invalid status")
     snapshot = hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":"),
                                         ensure_ascii=False).encode("utf-8")).hexdigest()
-    observed = _row("ovo-task-result", operation_id=snapshot, grain="task_snapshot",
+    observed = _row("ovo-task-result", source_record_id=snapshot,
+                    task_id=task_id, grain="task_snapshot",
                     external_ids={"product": product, "task_id": task_id},
                     provenance={"source": "ovo-task-result", "task_status": status,
                                 "financialized": False, "buyer_acceptance_verified": False})
@@ -344,8 +379,8 @@ def normalize(rows: List[Dict[str, Any]], source: str, *, locations=None,
     identities = {}
     anonymous_fingerprints = set()
     for index, raw, location, parsed in envelopes:
-        identity = ((parsed["grain"], parsed["operation_id"])
-                    if parsed["operation_id"] else None)
+        record_key = _text(parsed.get("source_record_id")) or _text(parsed.get("economic_operation_id"))
+        identity = ((parsed["grain"], record_key) if record_key else None)
         if identity is None:
             fingerprint = _fingerprint(parsed)
             if fingerprint in anonymous_fingerprints:

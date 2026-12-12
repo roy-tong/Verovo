@@ -1,3 +1,19 @@
+## 1.11.0 — 2026-12-12
+
+### Added
+
+- Telemetry observations keep `source_record_id`, `trace_id`, `span_id`, `request_id`, `attempt_id`, `economic_operation_id`, `task_id` and `run_id` separate; ccusage day identity is account+model+date.
+- `verovo-buyer-ledger` is a thin compatibility distribution; the unified `verovo` wheel owns `buyer_ledger` and `verovo-ledger`.
+
+### Changed
+
+- Requires `ovo-lab>=1.0.0`.
+
+### Verification
+
+- 918 healthcheck tests and 452 buyer-ledger tests pass; distribution ownership and uninstall checks pass.
+- Boundary: grain separation is an observation contract; it does not promote spans/requests to economic operations or verify supplier bills.
+
 ## 1.10.0 — 2026-12-11
 
 ### Added

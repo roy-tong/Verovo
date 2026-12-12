@@ -11,7 +11,7 @@ dynamic = ["version"]
 description = "Independent measurement and audit for AI agents. Review charges, prepare line-level spend actions, and measure task economics with explicit evidence gaps."
 readme = "README.md"
 requires-python = ">=3.9"
-dependencies = ["ovo-lab>=0.17.0"]
+dependencies = ["ovo-lab>=1.0.0"]
 license = { text = "MIT" }
 keywords = ["agent", "codex", "claude", "observability", "measurement", "healthcheck", "conformance"]
 classifiers = [
@@ -26,7 +26,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-telemetry = ["ovo-lab>=0.17.0"]
+telemetry = ["ovo-lab>=1.0.0"]
 
 [project.urls]
 Homepage = "https://roy-tong.github.io/Verovo/"
