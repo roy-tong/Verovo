@@ -137,10 +137,10 @@ M6 是唯一能够证明真实付费与续用价值的路径。M4 与 M5 的真�
 
 | 层级 | 评测内容 | 主要验收 |
 | --- | --- | --- |
-| L1 Engineering | 金额、身份、Schema、Replay | 计算正确、可复放 |
-| L2 Evidence | 合同、来源、操作、证据覆盖 | 结论有依据 |
-| L3 Business Delivery | 补证、付款、验收、处置 | 买方任务完成 |
-| L4 Economic Decision | 工具替换、成本、增量价值 | 决策得到改善 |
+| Engineering | 金额、身份、Schema、Replay | 计算正确、可复放 |
+| Evidence | 合同、来源、操作、证据覆盖 | 结论有依据 |
+| Business Delivery | 补证、付款、验收、处置 | 买方任务完成 |
+| Economic Decision | 工具替换、成本、增量价值 | 决策得到改善 |
 
 ### 5.2 工程质量指标
 
