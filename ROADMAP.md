@@ -1,8 +1,8 @@
 # Verovo Roadmap
 
-## Product boundary — 2026-11-29
+## Product boundary — 2026-12-12
 
-Buyer-first independent measurement and audit for the agent economy. Start with a task; keep financial correctness, control, delivery, behavior and value as separate conclusions. [Stable definition](docs/product-definition.md).
+Buyer-first independent measurement and audit for the agent economy. Start with a task; keep financial correctness, control, delivery, behavior and value as separate conclusions. [Stable definition](docs/product-definition.md). [IPD baseline](docs/ipd/README.md) and [SC-AUDIT-001](docs/ipd/scenarios/SC-AUDIT-001.md) own the frozen product decisions and the first commercial scenario.
 
 ## Available on main
 
@@ -14,6 +14,8 @@ Buyer-first independent measurement and audit for the agent economy. Start with 
 - Persistent spend monitoring, advisory budgets, control readback and subsequent-spend verification.
 - Comparable tool/task analysis, controlled local experiments, descriptive incrementality statistics and optimization review.
 - Local developer diagnostics, conformance and free measurement runs.
+
+**Implementation status (2026-12-12, v1.12.0):** the M0–M5 projections are implemented as local read-only commands (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) with CLI and MCP coverage. v1.12.0 adds top-level telemetry identity fields and C-01 contract builders for buyer tasks. Current verification: 919 healthcheck tests (4 skipped), 453 Buyer Ledger tests and 71 root tests pass. M6 remains blocked on a real supplier period and buyer disposition; synthetic fixtures do not substitute for it. Provider-side Tool Adoption Analytics remains a future hypothesis and is not a current product line.
 
 ## 16-week R&D plan
 
@@ -30,8 +32,6 @@ The detailed module plan, work packages and acceptance commands live in [the R&D
 | M6 Real-period dogfood | 1–16, parallel | One real supplier period, actual buyer disposition and second-period reuse |
 
 The long-term coverage map is Discovery, Behavior, Consumption, Outcome, Incremental Value and Portfolio. ADSEVO is only an internal diagnostic label mapped to CORE objects. The current cycle delivers minimal Discovery-to-Incremental slices and starts a Portfolio longitudinal baseline; it does not ship six subsystems or a tool-loyalty score.
-
-**Implementation status (2026-11-29):** the M0–M5 projections are implemented as local read-only commands (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) with CLI and MCP coverage. M6 remains blocked on a real supplier period and buyer disposition; synthetic fixtures do not substitute for it.
 
 ## Next validation work
 

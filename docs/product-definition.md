@@ -1,6 +1,8 @@
 # Verovo product definition
 
-Baseline: 2026-11-29. Implementation alignment: 2026-11-23.
+Baseline: 2026-12-12. Implementation alignment: v1.12.0.
+
+**Document authority.** This file owns product scope and the current capability boundary. The [IPD baseline](ipd/README.md) owns the product decisions, the frozen scenario contract and the remediation plan. `ROADMAP.md` owns current focus; `docs/feature-status.md` owns implementation status. README, llms.txt, the website and the Skill reference these sources and do not redefine the product.
 
 **Verovo is the independent measurement and audit layer for the agent economy: a buyer-first financial audit, behavioral measurement and task economics engine.**
 It starts from a delegated task, then connects the task's runs, tool decisions,
@@ -17,6 +19,16 @@ Verified monetary value supports ROI calculation; missing evidence remains expli
 The same records support payment, reconciliation, acceptance, remediation,
 renewal and procurement decisions. Provider-side work extends from concrete
 transactions rather than defining a second equal-priority market.
+
+### Buyer period decision chain (SC-AUDIT-001)
+
+For a supplier period, keep three judgments separate: **Contract Permissibility**
+(what the contract allows), **Transaction Verification** (which economic
+operations are evidenced) and **Amount Identification** (whether the evidence
+supports a unique payable amount). The buyer then records pay, hold, evidence
+request, dispute, renewal or replacement. See
+[SC-AUDIT-001](ipd/scenarios/SC-AUDIT-001.md). Delivery acceptance and control
+effectiveness are separate reports.
 
 ## Users and responsibilities
 

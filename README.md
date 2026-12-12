@@ -182,7 +182,7 @@ The long-term vision has two layers: a user-facing **AI spend audit and optimiza
 - **Research direction:** calibrated incremental value, measurement-driven tool selection, and longitudinal portfolio measures across periods: reuse, replacement, task expansion and supplier concentration.
 - **Adoption goal:** repeated independent use by developers, technical owners and professional reviewers, rather than more cost charts.
 
-See [feature status](docs/feature-status.md), the [R&D plan](docs/development-plan.md) and [the validation roadmap](ROADMAP.md) for live-provider and customer-validation boundaries.
+See [feature status](docs/feature-status.md), the [R&D plan](docs/development-plan.md) and [the validation roadmap](ROADMAP.md) for current capability and customer-validation boundaries. The [IPD baseline](docs/ipd/README.md) owns product decisions.
 
 ## OVO ecosystem
 
@@ -200,7 +200,7 @@ OVO Lab is AI-native professional services. We choose work that benefits from st
 - [Task economics](docs/task-economics.md)
 - [Supported recounts](examples/showcase/README.md)
 - [Buyer Ledger](buyer-ledger/README.md)
-- [Provider SDK](sdk/README.md)
+- [Provider SDK](sdk/README.md) (open measurement layer; future hypothesis, not the current commercial line)
 - [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)
 
 Verovo is MIT open source. Bring one agent environment, one supplier period and one decision to the [buyer task page](https://roy-tong.github.io/Verovo/first-look.html#contact), or join [Discord](https://discord.gg/UqrM8MCXb).

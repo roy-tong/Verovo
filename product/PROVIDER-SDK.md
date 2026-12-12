@@ -1,5 +1,9 @@
 # Verovo Provider SDK（Draft 0.4.2 — in development）
 
+> **历史假设，非当前商业产品线。** SDK 与采集设计保留为开放测量层参考；
+> 当前产品定义见 [`docs/product-definition.md`](../docs/product-definition.md)，
+> 技术边界见 [`docs/ipd/IPD-04-technical-architecture.md`](../docs/ipd/IPD-04-technical-architecture.md)。
+
 > Provider 侧观测库：让 capability 的**真实请求与结果**在 Provider 侧被度量——
 > 不做 Agent 归属的猜测。产品定位：**Provider-observed Capability Usage**
 > （Agent-facing Usage Analytics），不是"Real Agent Usage"。

@@ -1,8 +1,13 @@
 # Verovo Product
 
+> **历史假设（2026 年中）：Provider-first 产品方向。**
+> 当前产品定义是 Buyer-first 独立买方核验，见 [`docs/product-definition.md`](../docs/product-definition.md)
+> 与 [`docs/ipd/README.md`](../docs/ipd/README.md)。本文保留 Provider SDK、采集与测量设计作为开源基础设施参考；
+> Provider-side Tool Adoption Analytics 不是当前商业产品线，也不作为当前 MVP。
+
 > 三种资产的边界（ROADMAP.md）：**Standard**（最开放）· **Open-source Reference
 > Infrastructure**（开源）· **Commercial Network / Product**（商业层不得控制第 1 层）。
-> 本目录描述第 3 种资产——产品线。
+> 本目录描述第 3 种资产的历史 Provider-first 产品假设；当前买方产品线见 [`docs/ipd/README.md`](../docs/ipd/README.md)。
 
 ## 产品线
 

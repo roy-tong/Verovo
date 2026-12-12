@@ -1,6 +1,6 @@
 # Verovo R&D plan
 
-2026-11-29 · Baseline v1.0.0 · 16-week planning window · [中文](development-plan.zh-CN.md)
+2026-12-12 · Baseline v1.12.0 · 16-week planning window · [中文](development-plan.zh-CN.md)
 
 This is an execution plan, not a public release commitment. Durations are planning assumptions; each phase advances only with replayable evidence. [Product definition](product-definition.md) owns scope and [AGENTS.md](../AGENTS.md) owns engineering constraints.
 
@@ -254,7 +254,7 @@ Review blockers and evidence every two weeks, and scope every four weeks. New wo
 6. Name the M6 supplier, account, period, owner and decision date; record the blocker if no real object is available.
 7. Record the CI baseline and required pre-push commands. Later packages add tests rather than hiding failures behind changed verdicts.
 
-## 10. Implementation status (2026-11-29)
+## 10. Implementation status (2026-12-12, v1.12.0)
 
 | Milestone | Status | Current implementation |
 | --- | --- | --- |
@@ -266,7 +266,7 @@ Review blockers and evidence every two weeks, and scope every four weeks. New wo
 | M5 Decision utility | Implemented offline | `verovo decision-utility`: Pareto frontier, Cost per Verified Success and decision change; no routing |
 | M6 Real period | **Blocked** | Requires a real supplier account, period, six-source records, owner and decision date; synthetic data is not substituted |
 
-All five projections are also exposed through MCP `verovo_economics_ops` as local read-only actions. M6 unlocks the first real-period disposition and buyer action before second-period reuse. M4/M5 real-data pilots also wait for M6; current evidence is synthetic/development-scale.
+All five projections are also exposed through MCP `verovo_economics_ops` as local read-only actions. M6 unlocks the first real-period disposition and buyer action before second-period reuse. M4/M5 real-data pilots also wait for M6; current evidence is synthetic/development-scale. Current verification (2026-12-12): 919 healthcheck tests (4 skipped), 453 Buyer Ledger tests and 71 root tests pass. v1.12.0 adds top-level telemetry identity fields and C-01 contract builders for buyer tasks.
 
 ## 11. Out of scope this cycle
 

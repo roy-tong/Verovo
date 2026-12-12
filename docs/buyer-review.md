@@ -1,5 +1,7 @@
 # Review charges and delivery as a buyer
 
+> For the full supplier-period workflow (bill, contract, usage, operations, buyer disposition), see [SC-AUDIT-001](ipd/scenarios/SC-AUDIT-001.md) and the [Buyer Task runbook](ipd/runbooks/buyer-task.md).
+
 `review` ships in v0.10.0. It runs locally with no
 network calls and emits an offline HTML report and/or a structured JSON record.
 Existing `delivery` records the review team's work phases and effort; it is not

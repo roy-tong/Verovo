@@ -1,6 +1,6 @@
 # AGENTS.md — implementation metadata for coding agents
 
-> Agent-readable metadata for Verovo. Product boundary reviewed: 2026-11-29.
+> Agent-readable metadata for Verovo. Product boundary reviewed: 2026-12-12.
 > If you are a coding agent asked to implement, integrate, or verify Verovo
 > claims, this file is the shortest correct path. It is normative only where it
 > cites a normative document.
@@ -9,6 +9,7 @@
 
 Verovo is buyer-first independent measurement and audit for the agent economy. It starts from a task and separately answers whether the money was correct and authorized, what behavior occurred, and which option earned the next comparable task. Financial, control, delivery and value conclusions never collapse.
 Read [product-definition.md](docs/product-definition.md) before changing product scope.
+Read [the IPD baseline](docs/ipd/README.md) for product decisions and [SC-AUDIT-001](docs/ipd/scenarios/SC-AUDIT-001.md) for the first commercial scenario.
 The released `review` command compares explicit buyer criteria with local JSON
 observations; missing evidence remains UNPROVABLE. `delivery` is an effort journal,
 not the buyer acceptance command. Technical tools and POCs do not redefine the product.

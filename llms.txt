@@ -14,7 +14,8 @@ Verovo is buyer-first. Financial correctness, control, delivery and economic val
 
 - [README](README.md): product narrative, three layers, offline sample and evidence. [中文](README.zh-CN.md)
 - [Product definition](docs/product-definition.md): task-centered scope and independent conclusions.
-- [Feature status](docs/feature-status.md): current local capability and live-provider validation gaps.
+- [Feature status](docs/feature-status.md): current local capability and customer-validation gaps.
+- [IPD baseline](docs/ipd/README.md): product decisions, the frozen SC-AUDIT-001 scenario and the remediation task pack.
 - [Buyer review guide](docs/buyer-review.md): explicit criteria and local observations.
 - [Task economics](docs/task-economics.md): cost per verified success and open-evidence rules.
 - [R&D plan](docs/development-plan.md): contracts, modules, experiments, release gates and acceptance. [中文](docs/development-plan.zh-CN.md)

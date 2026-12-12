@@ -1,5 +1,8 @@
 # Verovo Hosted Analytics（Draft 0.4.2 — in development）
 
+> **历史假设，非当前产品路线。** 当前优先使用本地遥测导入、监控与账期核验；
+> 托管分析不进入当前研发计划。见 [`docs/ipd/IPD-04-technical-architecture.md`](../docs/ipd/IPD-04-technical-architecture.md)。
+
 ## 1. 管道
 
 ```text

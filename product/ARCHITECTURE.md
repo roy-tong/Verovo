@@ -1,5 +1,9 @@
 # Verovo Product Architecture（Draft 0.4.1）
 
+> **历史假设，非当前架构。** 当前技术架构见
+> [`docs/ipd/IPD-04-technical-architecture.md`](../docs/ipd/IPD-04-technical-architecture.md)。
+> 本文中的 Provider SDK → Hosted Ingestion 链路不再作为当前产品路线。
+
 ## 1. 四层架构（Provider 侧）
 
 ```text
