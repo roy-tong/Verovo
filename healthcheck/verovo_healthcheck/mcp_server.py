@@ -215,6 +215,17 @@ TOOLS = [
 
 
 def _text(payload):
+    if isinstance(payload, dict) and isinstance(payload.get("task_result"), dict) and "c01_bundle" not in payload:
+        try:
+            from . import contracts as _contracts
+            payload = dict(payload)
+            payload["c01_bundle"] = _contracts.export_c01_from_task_result(
+                payload["task_result"],
+                period=str(payload.get("period") or "2026-12"),
+                authorization_ref=str(payload.get("authorization_ref") or ""),
+            )
+        except Exception:  # noqa: BLE001 - optional when ovo_acceptance is absent
+            pass
     return {"content": [{"type": "text",
                          "text": json.dumps(payload, ensure_ascii=False, indent=1)}]}
 

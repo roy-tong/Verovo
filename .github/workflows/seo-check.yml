@@ -13,6 +13,13 @@ on:
       - "scripts/seo_check.py"
       - ".github/workflows/seo-check.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      check_version:
+        description: "Also run scripts/sync_website_version.py --check"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,13 +34,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check out shared ovo-lab scripts
-        run: git clone --depth 1 https://github.com/roy-tong/ovo-lab.git /tmp/ovo-lab
+      - name: Check out pinned shared ovo-lab scripts
+        uses: actions/checkout@v4
+        with:
+          repository: roy-tong/ovo-lab
+          ref: v1.1.0
+          path: .ovo-lab-shared
       - name: Failure-injection self-test (the gate must be able to fail)
         env:
-          OVO_LAB_HOME: /tmp/ovo-lab
+          OVO_LAB_HOME: ${{ github.workspace }}/.ovo-lab-shared
         run: python3 scripts/seo_check.py --selftest
       - name: Sitemap, canonical, links, JSON-LD and review dates
         env:
-          OVO_LAB_HOME: /tmp/ovo-lab
+          OVO_LAB_HOME: ${{ github.workspace }}/.ovo-lab-shared
         run: python3 scripts/seo_check.py
+      - name: Current release labels match package metadata
+        if: ${{ inputs.check_version }}
+        run: python3 scripts/sync_website_version.py --check
