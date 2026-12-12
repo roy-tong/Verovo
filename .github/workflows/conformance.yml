@@ -47,7 +47,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install shared ovo-lab layer
-        run: python3 -m pip install 'ovo-lab>=0.20.0'
+        run: python3 -m pip install 'ovo-lab>=1.0.0'
       - name: Healthcheck unit tests and selftest
         run: |
           python3 -m unittest discover -s healthcheck/tests
@@ -67,7 +67,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install shared ovo-lab layer
-        run: python -m pip install 'ovo-lab>=0.20.0'
+        run: python -m pip install 'ovo-lab>=1.0.0'
       - name: Healthcheck unit tests on Windows
         run: |
           python -m unittest discover -s healthcheck/tests
@@ -89,7 +89,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install shared ovo-lab layer
-        run: python3 -m pip install 'ovo-lab>=0.20.0'
+        run: python3 -m pip install 'ovo-lab>=1.0.0'
       - name: Buyer ledger unit tests (ledger invariants / parsing / reconcile / recipes)
         run: |
           python3 -m unittest discover -s buyer-ledger/tests -t buyer-ledger
@@ -343,7 +343,7 @@ jobs:
       - name: Fresh-venv install + first-run paths (unified verovo)
         run: |
           python -m venv /tmp/smoke
-          /tmp/smoke/bin/pip install 'ovo-lab>=0.20.0'
+          /tmp/smoke/bin/pip install 'ovo-lab>=1.0.0'
           /tmp/smoke/bin/pip install --no-deps dist/verovo-*.whl
           /tmp/smoke/bin/verovo --version
           /tmp/smoke/bin/verovo contract >/dev/null
@@ -367,8 +367,9 @@ jobs:
       - name: Fresh-venv install + smoke (standalone verovo-buyer-ledger wheel)
         run: |
           python -m venv /tmp/smoke-ledger
-          /tmp/smoke-ledger/bin/pip install 'ovo-lab>=0.20.0'
-          /tmp/smoke-ledger/bin/pip install --no-deps dist-ledger/verovo_buyer_ledger-*.whl
+          /tmp/smoke-ledger/bin/pip install 'ovo-lab>=1.0.0'
+          /tmp/smoke-ledger/bin/pip install --no-deps dist/verovo-*.whl dist-ledger/verovo_buyer_ledger-*.whl
+          /tmp/smoke-ledger/bin/python -c "import importlib.metadata as m; owners=sorted(set(m.packages_distributions()['buyer_ledger'])); assert owners == ['verovo'], owners"
           cd /tmp && /tmp/smoke-ledger/bin/verovo-ledger contract >/dev/null
           /tmp/smoke-ledger/bin/verovo-ledger catalog summary >/dev/null
 
