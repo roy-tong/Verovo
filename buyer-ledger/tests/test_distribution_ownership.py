@@ -100,6 +100,11 @@ class DistributionOwnershipTest(unittest.TestCase):
             vpy = _venv_bin(env_dir, "python")
             vledger = _venv_bin(env_dir, "verovo-ledger")
 
+            if not OVO_LAB.is_dir():
+                # Standalone checkout: the shared layer comes from the package index.
+                r = _run([vpy, "-m", "pip", "install", "ovo-lab>=1.1.0"])
+                self.assertEqual(0, r.returncode, r.stderr)
+
             # 1) Simulate legacy overlapping wheel installed first, then upgrade to unified + compat
             r = _run([vpy, "-m", "pip", "install", "--no-index", "--no-deps", str(legacy_whl)])
             self.assertEqual(0, r.returncode, r.stderr)
