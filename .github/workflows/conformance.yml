@@ -369,7 +369,7 @@ jobs:
           python -m venv /tmp/smoke-ledger
           /tmp/smoke-ledger/bin/pip install 'ovo-lab>=1.0.0'
           /tmp/smoke-ledger/bin/pip install --no-deps dist/verovo-*.whl dist-ledger/verovo_buyer_ledger-*.whl
-          /tmp/smoke-ledger/bin/python -c "import importlib.metadata as m; owners=m.packages_distributions()['buyer_ledger']; assert owners == ['verovo'], owners"
+          /tmp/smoke-ledger/bin/python -c "import importlib.metadata as m; owners=sorted(set(m.packages_distributions()['buyer_ledger'])); assert owners == ['verovo'], owners"
           cd /tmp && /tmp/smoke-ledger/bin/verovo-ledger contract >/dev/null
           /tmp/smoke-ledger/bin/verovo-ledger catalog summary >/dev/null
 
