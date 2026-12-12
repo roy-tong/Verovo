@@ -191,9 +191,12 @@ def from_ccusage(row: Dict[str, Any]) -> Dict[str, Any]:
     if session or external_id:
         source_record_id = _text(session or external_id)
     elif date:
-        # A bare date collides across accounts and models; keep the composite
-        # source identity instead of inventing an economic operation.
-        source_record_id = ":".join(part for part in ("ccusage", account, model, date) if part)
+        # A bare date collides across accounts and models; preserve fixed
+        # positional slots (source, account, model, date) so missing account vs
+        # missing model can never collide into the same source_record_id.
+        acct_slot = account.replace(":", "_") if account else "-"
+        model_slot = model.replace(":", "_") if model else "-"
+        source_record_id = f"ccusage:{acct_slot}:{model_slot}:{date}"
     else:
         source_record_id = ""
     has_usd = row.get("costUSD") is not None

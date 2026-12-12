@@ -219,11 +219,14 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
         association: Dict[str, Any] = {
             "association_id": association_id,
             "observation_id": observation_id,
+            "source_record_id": _text(observation.get("source_record_id")) or observation_id,
             "source": source,
             "grain": _text(observation.get("grain")) or "event",
             "status": "unresolved",
             "request_id": None, "span_id": None, "attempt_id": None,
-            "operation_id": None, "task_id": None, "candidate_ids": [],
+            "operation_id": None, "economic_operation_id": None,
+            "task_id": None, "run_id": _text(observation.get("run_id")) or None,
+            "candidate_ids": [],
         }
         provenance_refs = []
         source_ref = _text(observation.get("source_ref"))
@@ -548,8 +551,10 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
         for cost_row in rows:
             association = cost_row["association"]
             observation = cost_row["observation"]
-            run_id = association["attempt_id"]
-            runs[run_id] = {"run_id": run_id, "task_id": task_id}
+            if association.get("operation_id") and not association.get("economic_operation_id"):
+                association["economic_operation_id"] = association["operation_id"]
+            run_id = _text(observation.get("run_id")) or _text(association.get("run_id")) or association["attempt_id"]
+            runs[run_id] = {"run_id": run_id, "task_id": task_id, "attempt_id": association["attempt_id"]}
             usage_row = {
                 "usage_id": association["association_id"],
                 "run_id": run_id,

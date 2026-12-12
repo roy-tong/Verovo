@@ -73,6 +73,13 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
     observed = _row(
         "ovo-capability-usage",
         operation_id="",  # never group events into an Operation without evidence
+        source_record_id=event_id,
+        trace_id=trace_id,
+        span_id=span_id,
+        attempt_id=attempt_id,
+        economic_operation_id="",
+        task_id=_text(identity.get("task_id")),
+        run_id=_text(identity.get("run_id")),
         observed_at=observed_at,
         grain="event",
         external_ids={
@@ -133,6 +140,10 @@ def from_result_receipt(row: Dict[str, Any]) -> Dict[str, Any]:
     observed = _row(
         "ovo-result-receipt",
         operation_id="",
+        source_record_id=receipt_id,
+        economic_operation_id="",
+        task_id=_text(row.get("task_id")),
+        run_id=_text(row.get("run_id")),
         observed_at=_text(row.get("observed_at")) or _text(row.get("occurred_at")),
         grain="outcome",
         external_ids={
@@ -171,6 +182,9 @@ def from_acceptance_record(row: Dict[str, Any]) -> Dict[str, Any]:
     observed = _row(
         "ovo-acceptance-record",
         operation_id="",
+        source_record_id=acceptance_id,
+        trace_id=_text(row.get("trace_id")),
+        economic_operation_id="",
         observed_at=_text(row.get("checked_at")),
         grain="acceptance",
         external_ids={

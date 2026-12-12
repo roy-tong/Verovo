@@ -25,7 +25,7 @@ Verovo is buyer-first. Financial correctness, control, delivery and economic val
 
 ```bash
 # Stable
-<!--OVO:verovo-stable-->pipx install verovo==1.11.0
+<!--OVO:verovo-stable-->pipx install verovo==1.12.0
 verovo review --sample<!--/OVO:verovo-stable-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 
