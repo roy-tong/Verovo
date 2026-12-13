@@ -29,6 +29,8 @@ Homepage = "https://roy-tong.github.io/Verovo/"
 Repository = "https://github.com/roy-tong/Verovo"
 
 [tool.setuptools.dynamic]
+# Must equal healthcheck/verovo_healthcheck/__init__.py; the distribution
+# ownership tests enforce the equality and the monotonic upgrade path.
 version = {attr = "buyer_ledger.__version__"}
 
 [tool.setuptools]

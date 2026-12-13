@@ -1,0 +1,9 @@
+{
+  "schema": "verovo.buyer-ledger-releases/1",
+  "distribution": "verovo-buyer-ledger",
+  "released_versions": [
+    "1.9.0"
+  ],
+  "boundary": "1.9.0 is the legacy overlapping wheel that owned buyer_ledger/ before the compatibility distribution was thinned. Every published verovo-buyer-ledger version must be appended here; the current build must sort above all of them and equal verovo_healthcheck.__version__.",
+  "updated_at": "2026-12-13"
+}
