@@ -1,3 +1,14 @@
+## 1.12.1 — 2026-12-13
+
+### Fixed
+
+- `verovo-buyer-ledger` now carries the unified Verovo version, so upgrading from the legacy 1.9.0 overlapping wheel replaces `buyer_ledger` files instead of leaving two owners.
+- Ownership tests upgrade from every historical wheel with an isolated venv; the shared floor is `ovo-lab>=1.1.1`.
+
+### Verification
+
+- 919 healthcheck and 454 buyer-ledger tests pass; clean install check (Python 3.12) covers compat version, family install, ownership, uninstall and runtime integration.
+
 ## 1.12.0 — 2026-12-12
 
 ### Added

@@ -13,7 +13,7 @@ INV-6 不代填凭证: 配方动作白名单不含文本输入，系统无法代
      可信代码，click 可能产生服务端副作用，不能宣称为只读沙箱。
 """
 
-__version__ = "0.1.0"
+__version__ = "1.12.1"
 
 from .model import (  # noqa: F401
     EvidenceRef,
