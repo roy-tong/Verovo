@@ -54,17 +54,21 @@ Verovo 把 Agent 日志、供应商记录和独立验收的业务结果关联起
 
 有用的首个结果很直接：**“我发现了一个之前看不见的经济问题。”** 没有异常时，一次可靠的、有边界的核验同样是有效交付。
 
-## 公开源码审计实绩：110+ 个 AI 计费工具核查，14+ 个上游 PR 已合并
+## 公开源码审计实绩：110+ 个 AI 计费工具核查，17 个上游 PR 已合并
 
 常见 AI 计费与用量统计误差藏在最基础的数据口径里：Claude 多内容块 JSONL 重复计费 3×、Codex 压缩后重发事件重复累加、1 小时缓存写入按 1.25× 而非 2× 错算、内置价表偏离官方价 1.2×–5×。
 
-我们公开审计了 **110+ 个开源仓库**，提交 **65+ 项有代码证据的缺陷报告（覆盖 5 类系统性计费问题）**，已有 **14+ 个上游修复被合并**，包括 [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117)（34k★）、[`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758)（27.9k★）、[`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360)、[`openlit #1543`](https://github.com/openlit/openlit/pull/1543)、[`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264) 与 [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37)。
+我们公开审计了 **110+ 个开源仓库**并持续提供公开回归夹具，提交 **65+ 项有代码证据的缺陷报告（覆盖 5 类系统性计费问题）**，已有 **17 个上游 PR 被合并**（包括 [`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758) 27.9k★、[`openlit #1543`](https://github.com/openlit/openlit/pull/1543)、[`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264)、[`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37)、[`fusion-bench #125`](https://github.com/dahai80/fusion-bench/pull/125) 及 3 个 Awesome 目录收录），同时在 [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117)、[`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360) 留有公开复现，并于 2026-12 推动 `kilocode`、`ccusage`、`jan`、`agy-fast`、`open-multi-agent` 等维护者采纳修复。
+
+<p align="center">
+  <img src="assets/launch/verovo-field-results-202612.svg" alt="Verovo 2026-12 开源审计与 17 个合并 PR 战果卡" width="760">
+</p>
 
 <p align="center">
   <img src="assets/launch/hero.png" alt="Verovo 买方账单核验报告截图" width="760">
 </p>
 
-[阅读 Token 计量缺陷报告](campaigns/audit-report-2026-09.md) · [查看主张与复现](https://roy-tong.github.io/Verovo/claims.html) · [浏览器零上传校验 Proof Bundle（WASM）](https://roy-tong.github.io/ovo/verify/)
+[2026-12 实战战果与 17 个合并 PR](docs/launch/case-dec-2026-field-results.md) · [阅读 Token 计量缺陷报告](campaigns/audit-report-2026-09.md) · [查看主张与复现](https://roy-tong.github.io/Verovo/claims.html) · [浏览器零上传校验 Proof Bundle（WASM）](https://roy-tong.github.io/ovo/verify/)
 
 ## 如何工作
 

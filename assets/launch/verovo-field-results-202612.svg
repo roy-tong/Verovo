@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-label="Verovo Open-Source Field Results December 2026">
+  <defs>
+    <linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0D14"/>
+      <stop offset="55%" stop-color="#101622"/>
+      <stop offset="100%" stop-color="#0B111B"/>
+    </linearGradient>
+    <linearGradient id="vcard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#151E2E"/>
+      <stop offset="100%" stop-color="#0F1623"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="640" rx="20" fill="url(#vbg)"/>
+  <rect x="1" y="1" width="1198" height="638" rx="19" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <g stroke="#1E293B" stroke-width="1" opacity="0.35">
+    <line x1="0" y1="120" x2="1200" y2="120"/>
+    <line x1="0" y1="560" x2="1200" y2="560"/>
+  </g>
+
+  <!-- Header -->
+  <rect x="44" y="34" width="212" height="28" rx="14" fill="#10B981" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.5"/>
+  <text x="150" y="53" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#6EE7B7">OVO LAB · VEROVO v1.12.1</text>
+
+  <rect x="268" y="34" width="236" height="28" rx="14" fill="#3B82F6" fill-opacity="0.16" stroke="#60A5FA" stroke-opacity="0.45"/>
+  <text x="386" y="53" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#93C5FD">PUBLIC AUDIT FIELD RESULTS</text>
+
+  <text x="1156" y="53" text-anchor="end" class="mono" font-size="12" fill="#94A3B8">MIT License · Live GitHub Snapshot · 2026-12-13</text>
+
+  <text x="44" y="96" class="sans" font-size="28" font-weight="800" fill="#F8FAFC">Know What Your Agents Cost. Know What They Deliver.</text>
+
+  <!-- 4 KPI Cards -->
+  <g transform="translate(44, 140)">
+    <rect width="262" height="122" rx="14" fill="url(#vcard)" stroke="#23324D" stroke-width="1.5"/>
+    <rect width="262" height="4" rx="2" fill="#FBBF24"/>
+    <text x="20" y="34" class="mono" font-size="12" font-weight="600" fill="#94A3B8">GITHUB ADOPTION</text>
+    <text x="20" y="76" class="sans" font-size="34" font-weight="800" fill="#FBBF24">314 ★ · 11</text>
+    <text x="20" y="102" class="mono" font-size="12" fill="#CBD5E1">314 Stars · 11 Forks (+33★ / 4d)</text>
+  </g>
+
+  <g transform="translate(326, 140)">
+    <rect width="262" height="122" rx="14" fill="url(#vcard)" stroke="#23324D" stroke-width="1.5"/>
+    <rect width="262" height="4" rx="2" fill="#34D399"/>
+    <text x="20" y="34" class="mono" font-size="12" font-weight="600" fill="#94A3B8">MERGED UPSTREAM PRS</text>
+    <text x="20" y="76" class="sans" font-size="34" font-weight="800" fill="#34D399">17 Merged</text>
+    <text x="20" y="102" class="mono" font-size="12" fill="#CBD5E1">58 PRs &amp; 79 Issues filed publicly</text>
+  </g>
+
+  <g transform="translate(608, 140)">
+    <rect width="262" height="122" rx="14" fill="url(#vcard)" stroke="#23324D" stroke-width="1.5"/>
+    <rect width="262" height="4" rx="2" fill="#38BDF8"/>
+    <text x="20" y="34" class="mono" font-size="12" font-weight="600" fill="#94A3B8">OPEN-SOURCE AUDIT</text>
+    <text x="20" y="76" class="sans" font-size="34" font-weight="800" fill="#38BDF8">110+ Tools</text>
+    <text x="20" y="102" class="mono" font-size="11.5" fill="#CBD5E1">5 recurring billing bug classes</text>
+  </g>
+
+  <g transform="translate(890, 140)">
+    <rect width="266" height="122" rx="14" fill="url(#vcard)" stroke="#23324D" stroke-width="1.5"/>
+    <rect width="266" height="4" rx="2" fill="#A78BFA"/>
+    <text x="20" y="34" class="mono" font-size="12" font-weight="600" fill="#94A3B8">ECOSYSTEM FIXTURES</text>
+    <text x="20" y="76" class="sans" font-size="34" font-weight="800" fill="#C4B5FD">488 Repos</text>
+    <text x="20" y="102" class="mono" font-size="12" fill="#CBD5E1">4 direct-link conformance packs</text>
+  </g>
+
+  <!-- Left Panel: Merged & Adopted Highlights -->
+  <g transform="translate(44, 286)">
+    <rect width="676" height="252" rx="14" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
+    <text x="22" y="32" class="sans" font-size="16" font-weight="700" fill="#F1F5F9">Representative Upstream Fixes &amp; Maintainer Adoptions</text>
+
+    <rect x="20" y="46" width="636" height="26" rx="6" fill="#1E293B"/>
+    <text x="32" y="64" class="mono" font-size="11" font-weight="700" fill="#94A3B8">PROJECT / REF</text>
+    <text x="260" y="64" class="mono" font-size="11" font-weight="700" fill="#94A3B8">ACCOUNTING BUG CLASS</text>
+    <text x="530" y="64" class="mono" font-size="11" font-weight="700" fill="#94A3B8">STATUS</text>
+
+    <text x="32" y="96" class="mono" font-size="12" font-weight="700" fill="#E2E8F0">jarrodwatts/claude-hud#758</text>
+    <text x="260" y="96" class="sans" font-size="12" fill="#CBD5E1">1h cache write priced at 1.25× vs 2×</text>
+    <text x="530" y="96" class="mono" font-size="12" font-weight="700" fill="#34D399">PR MERGED</text>
+    <line x1="20" y1="108" x2="656" y2="108" stroke="#1E293B"/>
+
+    <text x="32" y="130" class="mono" font-size="12" font-weight="700" fill="#E2E8F0">openlit/openlit#1543</text>
+    <text x="260" y="130" class="sans" font-size="12" fill="#CBD5E1">Zero reasoning vs unknown token split</text>
+    <text x="530" y="130" class="mono" font-size="12" font-weight="700" fill="#34D399">PR MERGED</text>
+    <line x1="20" y1="142" x2="656" y2="142" stroke="#1E293B"/>
+
+    <text x="32" y="164" class="mono" font-size="12" font-weight="700" fill="#E2E8F0">zhangferry/tokendash#37</text>
+    <text x="260" y="164" class="sans" font-size="12" fill="#CBD5E1">Multi-block Claude message billed 3×</text>
+    <text x="530" y="164" class="mono" font-size="12" font-weight="700" fill="#34D399">PR MERGED</text>
+    <line x1="20" y1="176" x2="656" y2="176" stroke="#1E293B"/>
+
+    <text x="32" y="198" class="mono" font-size="12" font-weight="700" fill="#E2E8F0">dahai80/fusion-bench#125</text>
+    <text x="260" y="198" class="sans" font-size="12" fill="#CBD5E1">Unaccepted-patch proof JSONL fixture</text>
+    <text x="530" y="198" class="mono" font-size="12" font-weight="700" fill="#34D399">PR MERGED</text>
+    <line x1="20" y1="210" x2="656" y2="210" stroke="#1E293B"/>
+
+    <text x="32" y="232" class="mono" font-size="12" font-weight="700" fill="#E2E8F0">kilocode#16870 · ccusage#2681</text>
+    <text x="260" y="232" class="sans" font-size="12" fill="#CBD5E1">Aborted attempt &amp; compaction recount</text>
+    <text x="530" y="232" class="mono" font-size="12" font-weight="700" fill="#38BDF8">ADOPTED</text>
+  </g>
+
+  <!-- Right Panel: 5 Bug Classes & Zero-Upload Verifier -->
+  <g transform="translate(740, 286)">
+    <rect width="416" height="252" rx="14" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
+    <text x="22" y="32" class="sans" font-size="16" font-weight="700" fill="#F1F5F9">5 Silent AI Billing Failure Modes</text>
+
+    <text x="22" y="64" class="mono" font-size="12" fill="#F87171">01</text>
+    <text x="48" y="64" class="sans" font-size="13" fill="#E2E8F0">1 message → N content blocks counted 2×–5×</text>
+
+    <text x="22" y="92" class="mono" font-size="12" fill="#F87171">02</text>
+    <text x="48" y="92" class="sans" font-size="13" fill="#E2E8F0">Inclusive cached_tokens double-charged</text>
+
+    <text x="22" y="120" class="mono" font-size="12" fill="#FBBF24">03</text>
+    <text x="48" y="120" class="sans" font-size="13" fill="#E2E8F0">1h cache writes priced at 1.25× instead of 2×</text>
+
+    <text x="22" y="148" class="mono" font-size="12" fill="#FBBF24">04</text>
+    <text x="48" y="148" class="sans" font-size="13" fill="#E2E8F0">Missing usage silently coerced to $0.00</text>
+
+    <text x="22" y="176" class="mono" font-size="12" fill="#38BDF8">05</text>
+    <text x="48" y="176" class="sans" font-size="13" fill="#E2E8F0">Retries / aborted turns billed without delivery</text>
+
+    <rect x="22" y="196" width="372" height="40" rx="8" fill="#064E3B" fill-opacity="0.55" stroke="#34D399" stroke-opacity="0.5"/>
+    <text x="208" y="220" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#6EE7B7">WASM Verifier: roy-tong.github.io/ovo/verify/en.html</text>
+  </g>
+
+  <!-- Footer CTA Bar -->
+  <text x="44" y="604" class="mono" font-size="14" font-weight="700" fill="#34D399">$ pipx install verovo &amp;&amp; verovo review --sample</text>
+  <text x="1156" y="604" text-anchor="end" class="mono" font-size="13" fill="#94A3B8">github.com/roy-tong/Verovo · x.com/elliwoodtong</text>
+</svg>

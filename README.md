@@ -65,17 +65,21 @@ Verovo connects agent logs, supplier records and independently accepted business
 
 A useful first result is direct: **“I found an economic problem I could not see before.”** When no anomaly exists, a reliable bounded review is also a valid delivery.
 
-## Proof from public audits: 110+ AI cost tools checked, 14+ upstream PRs merged
+## Proof from public audits: 110+ AI cost tools checked, 17 upstream PRs merged
 
 Most AI billing bugs hide in plain sight: multi-block Claude JSONL rows counted 3x, Codex token counters double-counted after compaction, 1-hour cache writes priced at 1.25x instead of 2x, and vendored price tables drifting 1.2x–5x from published rates.
 
-Our public audit of **110+ repositories** produced **65+ evidence-backed findings across 5 recurring accounting bug classes** and **14+ merged upstream fixes**, including [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117) (34k★), [`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758) (27.9k★), [`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360), [`openlit #1543`](https://github.com/openlit/openlit/pull/1543), [`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264), and [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37).
+Our public audit of **110+ repositories** and ongoing conformance fixtures produced **65+ evidence-backed findings across 5 recurring accounting bug classes** and **17 merged upstream PRs** (including [`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758) 27.9k★, [`openlit #1543`](https://github.com/openlit/openlit/pull/1543), [`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264), [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37), [`fusion-bench #125`](https://github.com/dahai80/fusion-bench/pull/125), plus 3 merged awesome-list inclusions) alongside documented findings in [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117) and [`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360) and December 2026 maintainer adoptions across `kilocode`, `ccusage`, `jan`, `agy-fast`, and `open-multi-agent`.
+
+<p align="center">
+  <img src="assets/launch/verovo-field-results-202612.svg" alt="Verovo December 2026 public audit field results and 17 merged upstream PRs" width="760">
+</p>
 
 <p align="center">
   <img src="assets/launch/hero.png" alt="Verovo buyer review output separating confirmed charges, differences, and unprovable items" width="760">
 </p>
 
-[Read the Token-Accounting Bug Report](campaigns/audit-report-2026-09.md) · [Inspect claims and reproductions](https://roy-tong.github.io/Verovo/claims.html) · [Verify a Proof Bundle in your browser (WASM)](https://roy-tong.github.io/ovo/verify/en.html)
+[December 2026 Field Results & 17 Merged PRs](docs/launch/case-dec-2026-field-results.md) · [Read the Token-Accounting Bug Report](campaigns/audit-report-2026-09.md) · [Inspect claims and reproductions](https://roy-tong.github.io/Verovo/claims.html) · [Verify a Proof Bundle in your browser (WASM)](https://roy-tong.github.io/ovo/verify/en.html)
 
 ## How it works
 
