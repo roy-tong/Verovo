@@ -1,3 +1,13 @@
+## 1.12.2 — 2026-12-13
+
+### Fixed
+
+- Publish the `verovo-buyer-ledger` compatibility distribution (1.12.2) now that its version tracks the unified release and the ownership tests cover every historical overlapping wheel.
+
+### Verification
+
+- 919 healthcheck and 454 buyer-ledger tests pass; clean install check (Python 3.12) covers compat version, family install, ownership, uninstall and runtime integration.
+
 ## 1.12.1 — 2026-12-13
 
 ### Fixed
