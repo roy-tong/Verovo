@@ -20,8 +20,9 @@ Verovo 是面向 AI Agent 的独立经济度量服务，帮助开发者、AI 团
 
 ## 包边界（2026-12-11）
 
-- **统一 `verovo` 分发包（仓库根 `pyproject.toml`）**是主入口：同时打包 `verovo_healthcheck`（遥测导入、账单复核、任务经济性、优化、合规包与 `verovo-mcp`）和 `buyer_ledger`（通过 `verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` 以及独立命令 `verovo-ledger` 调用）。
-- **`buyer-ledger`（`verovo-buyer-ledger` 独立包）**同时支持独立构建与发布（`buyer-ledger/pyproject.toml`，命令 `verovo-ledger`），运行时资产（`tools.json`、`delivery-contract.json`、`ocr_image.swift`）已随包内置在 `buyer_ledger/data/`。
+- **统一 `verovo` 分发包（仓库根 `pyproject.toml`）**是唯一实现归属：同时打包 `verovo_healthcheck`（遥测导入、账单复核、任务经济性、优化、合规包与 `verovo-mcp`）和 `buyer_ledger`（通过 `verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` 以及独立命令 `verovo-ledger` 调用）。
+- **`verovo-buyer-ledger`（`buyer-ledger/pyproject.toml`）**只是兼容别名包（`packages = []`、无 console script、依赖 `verovo>=1.9.1`）；实现文件与运行时资产均由统一 `verovo` 包拥有。
+- **兼容升级：** 如果已安装 `verovo-buyer-ledger<1.12`，先执行 `pip uninstall -y verovo-buyer-ledger`，再执行 `pip install --upgrade verovo`。旧 pip 上单条升级命令会先装 `verovo`、再在卸载 legacy 别名时删掉 `buyer_ledger/__init__.py`；`verovo-ledger doctor` 会检测这种 namespace package。
 - 共享契约（Proof Bundle、错误语义、通知 outbox）位于 `ovo-lab/ovo_acceptance`；Verovo 仅保留产品语义与薄适配层。
 - `benchmark/` 与 `lab/` 绝不进入任何生产 wheel，仍在源码检出中运行；未含 `lab/` 的安装会明确报告 `conformance pack not available in this install`。
 
@@ -93,7 +94,7 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.12.2
+pipx install verovo==1.12.3
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->

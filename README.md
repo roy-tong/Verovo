@@ -22,7 +22,7 @@ Verovo is independent economic intelligence for AI agents. It helps developers, 
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==1.12.2
+pipx install verovo==1.12.3
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
@@ -33,6 +33,7 @@ verovo review --sample
 
 - **Unified `verovo` wheel (repo root `pyproject.toml`)** is the single authoritative distribution: it owns both `verovo_healthcheck` (telemetry import, charge review, task economics, optimization, conformance pack, MCP via `verovo-mcp`) and `buyer_ledger` (`verovo ledger|close|bill-candidate|reproduce|contract|handoff|usage-replay|alloc|acceptance ...` plus the `verovo-ledger` console script and bundled `buyer_ledger/data/` runtime assets).
 - **`verovo-buyer-ledger` (`buyer-ledger/pyproject.toml`)** is a thin compatibility alias package (`packages = []`, no console scripts, depends on `verovo>=1.9.1`) so installing or uninstalling it never collides with `verovo`'s ownership of `buyer_ledger`.
+- **Legacy migration:** if `verovo-buyer-ledger<1.12` is installed, run `pip uninstall -y verovo-buyer-ledger` before `pip install --upgrade verovo`. On pip 21 a single upgrade command installs `verovo` first and then deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias; `verovo-ledger doctor` detects the resulting namespace package.
 - Shared contracts (proof bundle, error semantics, notification outbox) live in `ovo-lab/ovo_acceptance`; Verovo keeps only product semantics and the thin adapters.
 - `benchmark/` and `lab/` never enter any production wheel; the source checkout remains the place to run them. A wheel without `lab/` reports `conformance pack not available in this install` instead of pretending the pack ran.
 

@@ -87,6 +87,47 @@ class DistributionOwnershipTest(unittest.TestCase):
         self.assertIn("buyer_ledger = \"buyer-ledger/buyer_ledger\"", text)
         self.assertIn("verovo-ledger = \"buyer_ledger.cli:main\"", text)
 
+    def test_doctor_detects_and_repairs_a_legacy_namespace_package(self):
+        """On pip 21 the unsafe single-command upgrade leaves no __init__.py."""
+        with tempfile.TemporaryDirectory(prefix="verovo-doctor-") as tmp:
+            tmp_path = Path(tmp)
+            wheelhouse = tmp_path / "wheels"
+            wheelhouse.mkdir()
+            for target in [OVO_LAB, ROOT, ROOT / "buyer-ledger"]:
+                res = _run(
+                    [sys.executable, "-m", "pip", "wheel", str(target),
+                     "--no-deps", "--no-build-isolation", "--no-cache-dir",
+                     "-w", str(wheelhouse)]
+                )
+                if res.returncode != 0:
+                    self.skipTest("local offline wheel build unavailable")
+            verovo_whl = next(wheelhouse.glob("verovo-[0-9]*.whl"))
+            compat_whl = next(wheelhouse.glob("verovo_buyer_ledger-*.whl"))
+            legacy = _make_legacy_overlapping_wheel(tmp_path, "1.9.0")
+            env_dir = tmp_path / "venv"
+            venv.create(env_dir, with_pip=True)
+            vpy = _venv_bin(env_dir, "python")
+            vledger = _venv_bin(env_dir, "verovo-ledger")
+            self.assertEqual(0, _run([vpy, "-m", "pip", "install", "--no-index",
+                                      "--no-deps", str(legacy)]).returncode)
+            self.assertEqual(0, _run([
+                vpy, "-m", "pip", "install", "--no-index", "--find-links",
+                str(wheelhouse), "--upgrade", str(verovo_whl), str(compat_whl),
+            ]).returncode)
+            state = _run([vpy, "-c", "import buyer_ledger; print(buyer_ledger.__file__)"])
+            if state.stdout.strip() not in ("", "None"):
+                self.skipTest("single-command upgrade is safe on this pip")
+            doctor = _run([vledger, "doctor"])
+            self.assertEqual(2, doctor.returncode, doctor.stdout + doctor.stderr)
+            self.assertIn("namespace package", doctor.stderr)
+            self.assertEqual(0, _run([vpy, "-m", "pip", "uninstall", "-y",
+                                      "verovo-buyer-ledger"]).returncode)
+            self.assertEqual(0, _run([vpy, "-m", "pip", "install", "--no-index",
+                                      "--find-links", str(wheelhouse), "--force-reinstall",
+                                      str(verovo_whl)]).returncode)
+            repaired = _run([vledger, "doctor"])
+            self.assertEqual(0, repaired.returncode, repaired.stderr)
+
     def test_compat_version_tracks_unified_release_and_sorts_above_history(self):
         health = (ROOT / "healthcheck" / "verovo_healthcheck" / "__init__.py") \
             .read_text(encoding="utf-8")
@@ -105,7 +146,15 @@ class DistributionOwnershipTest(unittest.TestCase):
                 % (expected, version),
             )
 
-    def test_real_wheel_coinstall_uninstall_and_upgrade_from_legacy_overlap(self):
+    def test_real_wheel_coinstall_uninstall_and_safe_upgrade_from_legacy_overlap(self):
+        """Legacy 1.9.0 must be uninstalled before verovo is installed.
+
+        On pip 21, one `pip install --upgrade verovo verovo-buyer-ledger`
+        installs verovo first and then deletes buyer_ledger/__init__.py while
+        uninstalling the legacy alias. The supported migration is
+        `pip uninstall -y verovo-buyer-ledger` followed by the unified install;
+        `verovo-ledger doctor` detects a leftover namespace package.
+        """
         with tempfile.TemporaryDirectory(prefix="verovo-ownership-") as tmp:
             tmp_path = Path(tmp)
             wheelhouse = tmp_path / "wheels"
@@ -158,6 +207,12 @@ class DistributionOwnershipTest(unittest.TestCase):
                 legacy_whl = _make_legacy_overlapping_wheel(legacy_dir, legacy_version)
                 r = _run([vpy, "-m", "pip", "install", "--no-index", "--no-deps", str(legacy_whl)])
                 self.assertEqual(0, r.returncode, r.stderr)
+                # Safe migration: pip 21 installs the new verovo first and then
+                # removes buyer_ledger/__init__.py with the legacy RECORD when
+                # both are upgraded in one command. Uninstall the legacy alias
+                # first, then install the unified distribution.
+                un_legacy = _run([vpy, "-m", "pip", "uninstall", "-y", "verovo-buyer-ledger"])
+                self.assertEqual(0, un_legacy.returncode, un_legacy.stderr)
                 install_args = [
                     vpy, "-m", "pip", "install", "--no-index", "--find-links", str(wheelhouse),
                     "--upgrade", str(verovo_whl), str(compat_whl),
@@ -171,6 +226,7 @@ class DistributionOwnershipTest(unittest.TestCase):
                 check = _run([
                     vpy, "-c",
                     "import importlib.metadata as m, buyer_ledger; "
+                    "assert buyer_ledger.__file__, 'buyer_ledger is a namespace package'; "
                     "owners = sorted({d.metadata['Name'] for d in m.distributions() "
                     "if any(str(f).startswith('buyer_ledger/') for f in (d.files or ()))}); "
                     "assert owners == ['verovo'], owners; "
@@ -182,6 +238,9 @@ class DistributionOwnershipTest(unittest.TestCase):
                 self.assertEqual(0, check.returncode, check.stderr + check.stdout)
                 cli_ok = _run([vledger, "contract"])
                 self.assertEqual(0, cli_ok.returncode, cli_ok.stderr)
+                doctor = _run([vledger, "doctor"])
+                self.assertEqual(0, doctor.returncode, doctor.stderr + doctor.stdout)
+                self.assertIn("ok:", doctor.stdout)
 
             # 3) Uninstall verovo-buyer-ledger -> buyer_ledger & verovo-ledger must stay intact
             un1 = _run([vpy, "-m", "pip", "uninstall", "-y", "verovo-buyer-ledger"])

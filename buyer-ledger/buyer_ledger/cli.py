@@ -382,6 +382,35 @@ def cmd_show(args):
     store.close()
 
 
+def cmd_doctor(args):
+    """Check the installed distribution is a regular package, not a legacy leftover."""
+    import importlib.metadata as metadata
+
+    import buyer_ledger
+
+    problems = []
+    if not getattr(buyer_ledger, "__file__", None):
+        problems.append(
+            "buyer_ledger is a namespace package without __init__.py; run "
+            "`pip uninstall -y verovo-buyer-ledger` and then "
+            "`pip install --force-reinstall verovo`")
+    try:
+        installed = metadata.version("verovo")
+    except metadata.PackageNotFoundError:
+        installed = ""
+        problems.append("verovo distribution metadata is missing")
+    local_version = str(getattr(buyer_ledger, "__version__", "") or "")
+    if not local_version:
+        problems.append("buyer_ledger has no __version__; reinstall verovo")
+    elif installed and installed != local_version:
+        problems.append("verovo %s does not match buyer_ledger %s"
+                        % (installed, local_version))
+    if problems:
+        print("ERROR: " + "; ".join(problems), file=sys.stderr)
+        sys.exit(2)
+    print("ok: buyer_ledger=%s verovo=%s" % (buyer_ledger.__file__, installed))
+
+
 def cmd_status(args):
     store = _store(args)
     docs = store.list_documents()
@@ -1355,6 +1384,7 @@ def build_parser():
     sp.set_defaults(func=cmd_show)
 
     sub.add_parser("status", help="账本概况").set_defaults(func=cmd_status)
+    sub.add_parser("doctor", help="检查安装完整性（兼容升级后的 buyer_ledger 是否仍是常规包）").set_defaults(func=cmd_doctor)
 
     sp = sub.add_parser("audit", help="审计链校验")
     sp.add_argument("action", choices=["verify"])
