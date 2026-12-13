@@ -1,12 +1,26 @@
+## 1.12.3 — 2026-12-13
+
+### Fixed
+
+- Legacy 1.9.0 migration: `verovo-buyer-ledger` must be uninstalled before `verovo` is installed. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package.
+- `verovo-ledger doctor` now detects a missing `buyer_ledger.__file__` or a version mismatch and reports the repair command.
+- The release workflow checks that the `verovo-buyer-ledger` PyPI project exists before attempting the compatibility upload, so a missing pending publisher is a named blocker instead of a `400`.
+
+### Verification
+
+- 455 buyer-ledger tests and 921 healthcheck tests pass; the legacy-overlap migration and doctor repair path have real-wheel regressions.
+
 ## 1.12.2 — 2026-12-13
 
 ### Fixed
 
-- Publish the `verovo-buyer-ledger` compatibility distribution (1.12.2) now that its version tracks the unified release and the ownership tests cover every historical overlapping wheel.
+- `verovo` 1.12.2 was published to PyPI. The `verovo-buyer-ledger` compatibility upload was attempted with its version aligned to the unified release, but PyPI rejected it with `400 Non-user identities cannot create new projects`; the compatibility project and its trusted publisher are not configured yet.
+- The `buyer-ledger/.pypi-ready` gate was removed afterward, so later tags skip the compatibility upload instead of failing the release. Re-open it only after the PyPI project and pending publisher exist.
+- Legacy migration: uninstall `verovo-buyer-ledger<1.12` before installing `verovo`. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package; `verovo-ledger doctor` now detects and reports it.
 
 ### Verification
 
-- 919 healthcheck and 454 buyer-ledger tests pass; clean install check (Python 3.12) covers compat version, family install, ownership, uninstall and runtime integration.
+- 919 healthcheck and 454 buyer-ledger tests pass; clean install check (Python 3.12) covers compat version, family install, ownership, uninstall and runtime integration. These local checks do not prove the compatibility distribution is on PyPI.
 
 ## 1.12.1 — 2026-12-13
 
@@ -616,6 +630,18 @@ Tests: `buyer-ledger/tests/test_bill_candidate_transaction.py` (10),
 `healthcheck/tests/test_import_integrity.py` (4).
 
 # Changelog
+
+## 1.12.3 — 2026-12-13
+
+### Fixed
+
+- Legacy 1.9.0 migration: `verovo-buyer-ledger` must be uninstalled before `verovo` is installed. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package.
+- `verovo-ledger doctor` now detects a missing `buyer_ledger.__file__` or a version mismatch and reports the repair command.
+- The release workflow checks that the `verovo-buyer-ledger` PyPI project exists before attempting the compatibility upload, so a missing pending publisher is a named blocker instead of a `400`.
+
+### Verification
+
+- 455 buyer-ledger tests and 921 healthcheck tests pass; the legacy-overlap migration and doctor repair path have real-wheel regressions.
 
 ## v0.14.2 - 2026-11-18
 

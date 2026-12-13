@@ -238,6 +238,9 @@ jobs:
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Verify the compatibility project exists on PyPI
+        if: ${{ steps.gate.outputs.ready == 'true' && steps.ledger-gate.outputs.ready == 'true' }}
+        run: python3 scripts/check_pypi_project.py verovo-buyer-ledger
       - name: Publish verovo-buyer-ledger to PyPI
         if: ${{ steps.gate.outputs.ready == 'true' && steps.ledger-gate.outputs.ready == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
