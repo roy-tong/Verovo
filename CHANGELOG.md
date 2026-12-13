@@ -5,6 +5,7 @@
 - Legacy 1.9.0 migration: `verovo-buyer-ledger` must be uninstalled before `verovo` is installed. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package.
 - `verovo-ledger doctor` now detects a missing `buyer_ledger.__file__` or a version mismatch and reports the repair command.
 - The release workflow checks that the `verovo-buyer-ledger` PyPI project exists before attempting the compatibility upload, so a missing pending publisher is a named blocker instead of a `400`.
+- After this tag, the pending publisher was configured and `buyer-ledger/.pypi-ready` was re-enabled; `verovo-buyer-ledger 1.12.2` is now available on PyPI. The 1.12.3 alias was not uploaded because the tag predates the marker; the 1.12.2 alias remains compatible with `verovo 1.12.3`.
 
 ### Verification
 
@@ -638,6 +639,7 @@ Tests: `buyer-ledger/tests/test_bill_candidate_transaction.py` (10),
 - Legacy 1.9.0 migration: `verovo-buyer-ledger` must be uninstalled before `verovo` is installed. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package.
 - `verovo-ledger doctor` now detects a missing `buyer_ledger.__file__` or a version mismatch and reports the repair command.
 - The release workflow checks that the `verovo-buyer-ledger` PyPI project exists before attempting the compatibility upload, so a missing pending publisher is a named blocker instead of a `400`.
+- After this tag, the pending publisher was configured and `buyer-ledger/.pypi-ready` was re-enabled; `verovo-buyer-ledger 1.12.2` is now available on PyPI. The 1.12.3 alias was not uploaded because the tag predates the marker; the 1.12.2 alias remains compatible with `verovo 1.12.3`.
 
 ### Verification
 

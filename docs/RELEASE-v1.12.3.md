@@ -11,6 +11,6 @@ pip install --upgrade verovo verovo-buyer-ledger
 
 `verovo-ledger doctor` checks that `buyer_ledger.__file__` exists and that the `verovo` distribution version matches `buyer_ledger.__version__`; it reports the repair command instead of treating a namespace package as a working install.
 
-The release workflow also checks that the `verovo-buyer-ledger` PyPI project exists before attempting the compatibility upload. The project and its trusted publisher are still external setup; the unified `verovo` package publishes normally.
+The `verovo-buyer-ledger` PyPI project and pending publisher are now configured. The 1.12.2 compatibility alias is available on PyPI; the v1.12.3 tag predates the re-enabled `buyer-ledger/.pypi-ready` marker, so a 1.12.3 alias was not uploaded. The 1.12.2 alias depends on `verovo>=1.9.1` and remains compatible with verovo 1.12.3. Future tags publish the alias, and the release workflow checks that the PyPI project exists before the compatibility upload.
 
 Verification: 455 buyer-ledger tests and 921 healthcheck tests pass. No supplier bill, buyer acceptance or economic value is claimed.
