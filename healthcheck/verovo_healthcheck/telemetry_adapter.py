@@ -320,12 +320,39 @@ def from_ovo_execution_usage(row: Dict[str, Any]) -> Dict[str, Any]:
     Resource quantities only: ``financialized`` stays ``False`` and product
     acceptance never certifies buyer verification.
     """
-    from . import execution_usage as usage_mod
-
-    try:
-        record = usage_mod.validate_record(row)
-    except usage_mod.UsageBridgeError as exc:
-        raise ValueError(str(exc)) from exc
+    resource_units = (
+        ("wall_seconds", "s"),
+        ("cpu_seconds", "s"),
+        ("gpu_seconds", "s"),
+        ("energy_kwh", "kWh"),
+        ("tokens_in", "token"),
+        ("tokens_out", "token"),
+        ("storage_bytes", "byte"),
+    )
+    if not isinstance(row, dict) or row.get("schema") != "ovo.execution-usage/1":
+        raise ValueError("record schema must be ovo.execution-usage/1")
+    for field in ("usage_id", "task_id", "run_id", "step_id", "product", "occurred_at"):
+        if not _text(row.get(field)):
+            raise ValueError(f"record.{field} must be a non-empty string")
+    if not isinstance(row.get("provider"), dict) or not _text(row["provider"].get("provider_ref")):
+        raise ValueError("record.provider.provider_ref is required")
+    if not _text(row["provider"].get("capability_id")):
+        raise ValueError("record.provider.capability_id is required")
+    if not isinstance(row.get("resources"), dict) or "wall_seconds" not in row["resources"]:
+        raise ValueError("record.resources.wall_seconds is required")
+    for metric, _unit in resource_units:
+        val = row["resources"].get(metric)
+        if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float)) or val < 0):
+            raise ValueError(f"record.resources.{metric} must be a non-negative number")
+    if not isinstance(row.get("attempts"), dict):
+        raise ValueError("record.attempts must be an object")
+    for af in ("count", "retries", "failures"):
+        av = row["attempts"].get(af)
+        if isinstance(av, bool) or not isinstance(av, int) or av < 0:
+            raise ValueError(f"record.attempts.{af} must be a non-negative integer")
+    if not isinstance(row.get("outcome"), dict):
+        raise ValueError("record.outcome must be an object")
+    record = row
     usage_id = _text(record["usage_id"])
     task_id = _text(record["task_id"])
     run_id = _text(record["run_id"])
@@ -373,7 +400,7 @@ def from_ovo_execution_usage(row: Dict[str, Any]) -> Dict[str, Any]:
     observed["wall_seconds"] = _cost(resources.get("wall_seconds"))
     observed["resources"] = {
         metric: resources[metric]
-        for metric, _unit in usage_mod.RESOURCE_UNITS
+        for metric, _unit in resource_units
         if resources.get(metric) is not None
     }
     observed["attempts"] = {
