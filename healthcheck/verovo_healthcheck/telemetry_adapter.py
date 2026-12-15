@@ -314,11 +314,112 @@ def from_ovo_acceptance_record(row: Dict[str, Any]) -> Dict[str, Any]:
     return adapter.from_acceptance_record(row)
 
 
+def from_ovo_execution_usage(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Bridge an ``ovo.execution-usage/1`` record into a candidate observation.
+
+    Resource quantities only: ``financialized`` stays ``False`` and product
+    acceptance never certifies buyer verification.
+    """
+    resource_units = (
+        ("wall_seconds", "s"),
+        ("cpu_seconds", "s"),
+        ("gpu_seconds", "s"),
+        ("energy_kwh", "kWh"),
+        ("tokens_in", "token"),
+        ("tokens_out", "token"),
+        ("storage_bytes", "byte"),
+    )
+    if not isinstance(row, dict) or row.get("schema") != "ovo.execution-usage/1":
+        raise ValueError("record schema must be ovo.execution-usage/1")
+    for field in ("usage_id", "task_id", "run_id", "step_id", "product", "occurred_at"):
+        if not _text(row.get(field)):
+            raise ValueError(f"record.{field} must be a non-empty string")
+    if not isinstance(row.get("provider"), dict) or not _text(row["provider"].get("provider_ref")):
+        raise ValueError("record.provider.provider_ref is required")
+    if not _text(row["provider"].get("capability_id")):
+        raise ValueError("record.provider.capability_id is required")
+    if not isinstance(row.get("resources"), dict) or "wall_seconds" not in row["resources"]:
+        raise ValueError("record.resources.wall_seconds is required")
+    for metric, _unit in resource_units:
+        val = row["resources"].get(metric)
+        if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float)) or val < 0):
+            raise ValueError(f"record.resources.{metric} must be a non-negative number")
+    if not isinstance(row.get("attempts"), dict):
+        raise ValueError("record.attempts must be an object")
+    for af in ("count", "retries", "failures"):
+        av = row["attempts"].get(af)
+        if isinstance(av, bool) or not isinstance(av, int) or av < 0:
+            raise ValueError(f"record.attempts.{af} must be a non-negative integer")
+    if not isinstance(row.get("outcome"), dict):
+        raise ValueError("record.outcome must be an object")
+    record = row
+    usage_id = _text(record["usage_id"])
+    task_id = _text(record["task_id"])
+    run_id = _text(record["run_id"])
+    step_id = _text(record["step_id"])
+    product = _text(record["product"])
+    provider = record["provider"]
+    resources = record["resources"]
+    attempts = record["attempts"]
+    outcome = record["outcome"]
+    timing = record.get("timing") if isinstance(record.get("timing"), dict) else {}
+    observed_at = _text(record.get("occurred_at")) or _text(timing.get("started_at"))
+    observed = _row(
+        "ovo-execution-usage",
+        operation_id="",
+        source_record_id=usage_id,
+        economic_operation_id="",
+        task_id=task_id,
+        run_id=run_id,
+        model=_text(provider.get("provider_ref")),
+        input_tokens=resources.get("tokens_in"),
+        output_tokens=resources.get("tokens_out"),
+        cost=None,
+        currency="",
+        observed_at=observed_at,
+        grain="execution_usage",
+        external_ids={
+            "usage_id": usage_id,
+            "task_id": task_id,
+            "run_id": run_id,
+            "step_id": step_id,
+            "product": product,
+            "provider_ref": _text(provider.get("provider_ref")),
+            "capability_id": _text(provider.get("capability_id")),
+        },
+        provenance={
+            "source": "ovo-execution-usage",
+            "candidate_kind": "execution_usage",
+            "outcome_status": _text(outcome.get("status")),
+            "acceptance_state": _text(outcome.get("acceptance_state")),
+            "provider_side_evidence": True,
+            "financialized": False,
+            "buyer_acceptance_verified": False,
+        },
+    )
+    observed["wall_seconds"] = _cost(resources.get("wall_seconds"))
+    observed["resources"] = {
+        metric: resources[metric]
+        for metric, _unit in resource_units
+        if resources.get(metric) is not None
+    }
+    observed["attempts"] = {
+        "count": int(attempts["count"]),
+        "retries": int(attempts["retries"]),
+        "failures": int(attempts["failures"]),
+    }
+    observed["retry_count"] = int(attempts["retries"])
+    if record.get("cost_refs"):
+        observed["cost_refs"] = [_text(ref) for ref in record["cost_refs"] if _text(ref)]
+    return observed
+
+
 PARSERS = {"otel": from_otel_span, "litellm": from_litellm, "ccusage": from_ccusage,
            "ovo-eval": from_ovo_eval, "ovo-task-result": from_ovo_task_result,
            "ovo-capability-usage": from_ovo_capability_usage,
            "ovo-result-receipt": from_ovo_result_receipt,
-           "ovo-acceptance-record": from_ovo_acceptance_record}
+           "ovo-acceptance-record": from_ovo_acceptance_record,
+           "ovo-execution-usage": from_ovo_execution_usage}
 
 
 def _fingerprint(row: Dict[str, Any]) -> str:
@@ -431,7 +532,8 @@ def normalize(rows: List[Dict[str, Any]], source: str, *, locations=None,
                            "ovo-task-result": "ovo-task-result",
                            "ovo-capability-usage": "ovo-capability-usage-v2",
                            "ovo-result-receipt": "ovo-result-receipt",
-                           "ovo-acceptance-record": "ovo-acceptance-record"}[source],
+                           "ovo-acceptance-record": "ovo-acceptance-record",
+                           "ovo-execution-usage": "ovo-execution-usage"}[source],
         "boundary": BOUNDARY, **counts,
     }
 
@@ -516,15 +618,23 @@ def _source_rows(value: Any, source: str, locations=None):
     if isinstance(value, list):
         return value, source + "-array", _array_locations(value, locations)
     if isinstance(value, dict):
-        if source == "ovo-eval" and value.get("schema") == "ovo.eval-run/1":
-            return [value], "ovo-eval-run", [{"pointer": ""}]
-        if source == "ovo-task-result" and value.get("schema") == "ovo.task-result/1":
-            return [value], "ovo-task-result", [{"pointer": ""}]
+        single_schemas = {
+            "ovo-eval": ("ovo.eval-run/1", "ovo-eval-run"),
+            "ovo-task-result": ("ovo.task-result/1", "ovo-task-result"),
+            "ovo-capability-usage": ("ovo.capability-usage/2", "ovo-capability-usage-v2"),
+            "ovo-result-receipt": ("ovo.result-receipt/1", "ovo-result-receipt"),
+            "ovo-acceptance-record": ("ovo.acceptance-record/1", "ovo-acceptance-record"),
+            "ovo-execution-usage": ("ovo.execution-usage/1", "ovo-execution-usage"),
+        }
+        if source in single_schemas:
+            expected_schema, version_name = single_schemas[source]
+            if value.get("schema") == expected_schema:
+                return [value], version_name, [{"pointer": ""}]
         if source == "litellm" and _first(value, "request_id", "requestId", "id") is not None:
             return [value], "litellm-row", [{"pointer": ""}]
         if source == "ccusage" and _first(value, "session", "sessionId", "id", "date") is not None:
             return [value], "ccusage-row", [{"pointer": ""}]
-        for key in ("rows", "logs", "data", "spans"):
+        for key in ("rows", "logs", "data", "spans", "records"):
             if isinstance(value.get(key), list):
                 return (value[key], source + "-" + key,
                         _array_locations(value[key], None, "/" + key))

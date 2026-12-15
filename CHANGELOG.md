@@ -632,6 +632,17 @@ Tests: `buyer-ledger/tests/test_bill_candidate_transaction.py` (10),
 
 # Changelog
 
+## 1.13.0 — 2026-12-15
+
+### Added
+
+- **VER-01 OVO Family Task Economics** (`healthcheck/verovo_healthcheck/family_economics.py`, `verovo_telemetry.py`): unifies task execution, retries, human effort, and acceptance across all 5 OVO products with strict non-financialized grain discipline; expands MCP `verovo_telemetry_import` to all 9 sources and supports single-object JSON import.
+- **VER-02 Billing Cycle Reuse & Period Compare** (`buyer-ledger/buyer_ledger/cycle_reuse.py`): carries forward confirmed mappings and rules into Cycle 2 with expired rate-window and hash-drift invalidation, plus `PeriodCase` comparison and extended presets (`live_bill_validated=0`).
+
+### Verification
+
+- 937 healthcheck tests and 460 buyer-ledger tests pass.
+
 ## 1.12.3 — 2026-12-13
 
 ### Fixed
