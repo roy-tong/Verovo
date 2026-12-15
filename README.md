@@ -27,7 +27,9 @@ verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
 
-> **Hit a billing or prompt-cache discrepancy?** OpenAI inclusive `cached_tokens` double-counting (up to 8.5x cost inflation), dropped usage on context overflow, or multi-currency invoice drift? **[Open an issue](https://github.com/roy-tong/Verovo/issues/new)** with a redacted JSONL/invoice snippet for a free conformance check, or **⭐ Star** this repo to bookmark the audit fixtures ([browser WASM proof verifier](https://roy-tong.github.io/ovo/verify/en.html)).
+> **30-second zero-upload browser tools:** **[AI Bill Health Check &amp; Shareable Card](https://roy-tong.github.io/ovo/checkup/en.html)** (drop local Claude Code / Codex / OTel JSONL, runs 100% in-browser) · **[110+ AI Cost Tracker Accuracy Benchmark](https://roy-tong.github.io/ovo/benchmark/en.html)** (17 merged upstream PRs, 25+ fixes/adoptions, plus clean passes) · **[WASM Proof Bundle Verifier](https://roy-tong.github.io/ovo/verify/en.html)**.
+>
+> **Hit a billing or prompt-cache discrepancy?** OpenAI inclusive `cached_tokens` double-counting (up to 8.5x cost inflation), dropped usage on context overflow, or multi-currency invoice drift? **[Open an issue](https://github.com/roy-tong/Verovo/issues/new)** with a redacted JSONL/invoice snippet for a free conformance check, or **⭐ Star** this repo to bookmark the audit fixtures.
 
 ## Package boundaries (2026-12-11)
 
