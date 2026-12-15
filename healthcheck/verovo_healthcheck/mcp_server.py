@@ -56,6 +56,7 @@ from . import experiment_pairs
 from . import decision_utility
 from . import telemetry_adapter
 from . import telemetry_identity
+from . import family_economics
 from . import vendors as vendors_mod
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -90,15 +91,20 @@ TOOLS = [
     },
     {
         "name": "verovo_telemetry_import",
-        "description": "Read OTel, LiteLLM or ccusage telemetry with complete row reconciliation. "
-                       "Optional explicit identity mappings produce provenance-bearing Request/Span/"
-                       "Attempt/Operation/Task edges and task/grain/currency economics partitions; "
-                       "unresolved, ambiguous and unknown records stay open. Never a verified bill.",
+        "description": "Read OTel, LiteLLM, ccusage, or OVO family telemetry/usage/receipt/acceptance "
+                       "files with complete row reconciliation. Optional explicit identity mappings "
+                       "produce provenance-bearing Request/Span/Attempt/Operation/Task edges and "
+                       "task/grain/currency economics partitions; unresolved, ambiguous and unknown "
+                       "records stay open. Never a verified bill.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "file": {"type": "string", "description": "local telemetry JSON, JSONL or CSV path"},
-                "source": {"type": "string", "enum": ["otel", "litellm", "ccusage"]},
+                "source": {"type": "string", "enum": [
+                    "otel", "litellm", "ccusage", "ovo-eval", "ovo-task-result",
+                    "ovo-capability-usage", "ovo-result-receipt",
+                    "ovo-acceptance-record", "ovo-execution-usage",
+                ]},
                 "mappings": {"type": ["string", "object"],
                              "description": "explicit identity mapping object or local JSON path"},
             },
@@ -135,8 +141,21 @@ TOOLS = [
                     "tool_value_analyze", "tool_value_export",
                     "evidence_review", "review_queue", "control_coverage",
                     "experiment_pairs", "decision_utility",
+                    "family_economics", "cycle_reuse",
                 ]},
                 "file": {"type": "string", "description": "local usage/task JSONL or CSV path"},
+                "files": {"type": "array", "items": {"type": "string"},
+                          "description": "family_economics: local telemetry/OVO JSON/JSONL paths"},
+                "verified_invoices": {"type": "array", "items": {"type": "string"},
+                                      "description": "family_economics: optional verified invoice or close-report JSON paths"},
+                "include_local_runtime": {"type": "boolean",
+                                          "description": "family_economics: include read-only local Codex/Claude aggregate probe"},
+                "subaction": {"type": "string", "enum": ["carry_forward", "compare", "presets"],
+                              "description": "cycle_reuse: carry_forward, compare, or presets"},
+                "prior_case": {"type": "string", "description": "cycle_reuse: prior PeriodCase directory"},
+                "current_case": {"type": "string", "description": "cycle_reuse: current PeriodCase directory for compare"},
+                "new_period_id": {"type": "string", "description": "cycle_reuse: new period id for carry_forward"},
+                "force_reconfirm": {"type": "boolean", "description": "cycle_reuse: force reconfirmation on carry_forward"},
                 "case": {"type": "string", "description": "local evidence, control-coverage, paired-experiment or decision-utility case JSON path"},
                 "economics_case": {"type": "string", "description": "canonical task-economics case JSON for derived tool-value input"},
                 "state": {"type": "string", "description": "local monitoring state JSON path"},
@@ -301,6 +320,8 @@ def _run_economics_ops(args):
         "control_coverage": ("case",),
         "experiment_pairs": ("case",),
         "decision_utility": ("case",),
+        "family_economics": (),
+        "cycle_reuse": (),
     }
     if action not in required:
         return _err("unknown economics action: %s" % action)
@@ -359,6 +380,47 @@ def _run_economics_ops(args):
         return _text(experiment_pairs.evaluate(experiment_pairs.load_case(args["case"])))
     if action == "decision_utility":
         return _text(decision_utility.evaluate(decision_utility.load_case(args["case"])))
+    if action == "family_economics":
+        paths = list(args.get("files") or [])
+        if args.get("file"):
+            paths.append(args["file"])
+        records = []
+        for path in paths:
+            records.extend(family_economics.load_observations_from_path(path))
+        invoices = (family_economics.load_verified_invoices(args["verified_invoices"])
+                    if args.get("verified_invoices") else [])
+        report = family_economics.analyze_family_economics(
+            records, verified_invoices=invoices,
+            include_local_runtime=bool(args.get("include_local_runtime")))
+        if args.get("out"):
+            Path(args["out"]).write_text(
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return _text(report)
+    if action == "cycle_reuse":
+        try:
+            from buyer_ledger import cycle_reuse as cycle_mod
+        except ImportError:
+            sibling = Path(__file__).resolve().parents[2] / "buyer-ledger"
+            if (sibling / "buyer_ledger" / "cycle_reuse.py").is_file() and str(sibling) not in sys.path:
+                sys.path.insert(0, str(sibling))
+            from buyer_ledger import cycle_reuse as cycle_mod
+        sub = args.get("subaction") or "presets"
+        if sub == "carry_forward":
+            for req in ("prior_case", "new_period_id", "out", "start", "end"):
+                if not args.get(req):
+                    return _err("cycle_reuse carry_forward requires: %s" % req)
+            return _text(cycle_mod.carry_forward_period(
+                args["prior_case"], args["new_period_id"], args["out"],
+                effective_start=args["start"], effective_end=args["end"],
+                force_reconfirm=bool(args.get("force_reconfirm"))))
+        if sub == "compare":
+            if not args.get("prior_case") or not args.get("current_case"):
+                return _err("cycle_reuse compare requires: prior_case, current_case")
+            return _text(cycle_mod.compare_period_cases(
+                args["prior_case"], args["current_case"]))
+        if sub == "presets":
+            return _text(cycle_mod.extended_presets())
+        return _err("unknown cycle_reuse subaction: %s" % sub)
     if action == "optimize_verify":
         baseline = tool_value.load_tasks(args["baseline"])
         final = tool_value.load_tasks(args["final"])
