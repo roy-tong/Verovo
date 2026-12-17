@@ -1,3 +1,24 @@
+## 1.14.0 — 2026-12-17
+
+### Added
+
+- **Execution Usage Case Bridge** (`healthcheck/verovo_healthcheck/execution_usage.py`, `python -m verovo_healthcheck.execution_usage`): imports `ovo.execution-usage/1` resource records into Verovo task-economics cases with `financialized: false`, keeping physical resource quantities separated from vendor invoices and keeping product acceptance separated from buyer verification.
+
+### Verification
+
+- Full healthcheck and buyer-ledger test suites pass, including `test_execution_usage.py` and `FIX-01`/`FIX-02` family-economics regressions.
+
+## 1.13.1 — 2026-12-15
+
+### Fixed
+
+- **FIX-01 Cross-Source Economic Event Deduplication** (`healthcheck/verovo_healthcheck/family_economics.py`): deduplicates observations sharing `economic_operation_id`, `operation_id`, `charge_id`, `request_id`, `(trace_id, span_id)`, `(task_id, run_id, attempt_id)`, or `(source, source_record_id)` across execution usage, telemetry, and task results; suppresses summary-vs-detail cost/token overlaps and records `attribution_conflicts` instead of double-counting.
+- **FIX-02 Strict Five-Bucket Financial Semantics** (`healthcheck/verovo_healthcheck/family_economics.py`): separates `claimed_spend_usd`, `estimated_spend_usd`, `verified_spend_usd`, `disputed_spend_usd`, and `paid_spend_usd`; prevents plain unverified JSON and `verovo.close-report/1` `invoice_total` from populating `verified_spend_usd` without explicit buyer verification evidence.
+
+### Verification
+
+- 931 healthcheck tests (including FIX-01/FIX-02 regressions) and buyer-ledger suite pass.
+
 ## 1.13.0 — 2026-12-15
 
 ### Added

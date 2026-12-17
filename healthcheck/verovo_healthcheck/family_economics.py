@@ -1,12 +1,23 @@
-"""Cross-family task economics aggregator across all 5 OVO products.
+"""Cross-family task economics aggregator across all 5 OVO products (VER-01 / FIX-01 / FIX-02).
 
 Aggregates execution usage, telemetry batches, task results, result receipts,
 acceptance records, optional local Codex/Claude runtime probes, and explicitly
-separated verified vendor invoices into ``verovo.family-task-economics/1``.
+classified financial evidence (claimed / verified / disputed / paid) into
+``verovo.family-task-economics/1``.
 
-Grain discipline:
-- Telemetry, ``ovo.execution-usage/1`` and local runtime logs are non-financial
-  estimates (``financialized=False``) and NEVER populate ``verified_spend_usd``.
+Grain & deduplication discipline:
+- Cross-source economic events sharing an ``economic_operation_id``,
+  ``operation_id``, ``charge_id``, ``request_id``, ``(trace_id, span_id)``,
+  ``(task_id, run_id, attempt_id)``, or ``(source, source_record_id)`` are
+  deduplicated and merged rather than summed multiple times (FIX-01).
+- Task-level summaries (e.g. ``ovo.task-result/1``) never double-count cost or
+  tokens already accounted for by event-level observations on the same task.
+- Five monetary concepts are strictly separated (FIX-02):
+    * ``claimed_spend_usd``   — vendor-billed or unverified invoice claims
+    * ``estimated_spend_usd`` — non-financialized telemetry/usage estimates
+    * ``verified_spend_usd``  — buyer-verified spend backed by independent evidence
+    * ``disputed_spend_usd``  — amounts under active dispute
+    * ``paid_spend_usd``      — amounts confirmed paid with payment proof
 - Provider/product acceptance records NEVER certify buyer verification
   (``buyer_acceptance_verified=False``).
 - Unknown cost stays unknown (``None`` for ``cpao_estimated``) instead of zero.
@@ -33,9 +44,10 @@ OVO_PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
 HUMAN_PHASES = ("supervision", "confirmation", "rework", "acceptance")
 BOUNDARY = (
     "estimated_spend_usd derives from non-financialized telemetry/usage "
-    "(financialized=False) and is strictly separated from verified_spend_usd "
-    "(verified vendor invoices/buyer-ledger closes). Product/provider "
-    "acceptance counts do not certify buyer verification "
+    "(financialized=False); claimed_spend_usd reflects vendor invoice totals or "
+    "unverified claims; verified_spend_usd requires explicit buyer verification "
+    "evidence; disputed_spend_usd and paid_spend_usd are tracked separately. "
+    "Product/provider acceptance counts do not certify buyer verification "
     "(buyer_acceptance_verified=False)."
 )
 _SCHEMA_TO_SOURCE = {
@@ -47,9 +59,27 @@ _SCHEMA_TO_SOURCE = {
     "ovo.execution-usage/1": "ovo-execution-usage",
 }
 
+# Higher priority wins when reconciling conflicting fields on the same economic operation
+_SOURCE_AUTHORITY = {
+    "otel": 50,
+    "litellm": 45,
+    "ccusage": 40,
+    "ovo-execution-usage": 35,
+    "ovo-capability-usage": 30,
+    "ovo-eval": 25,
+    "ovo-task-result": 20,
+    "ovo-result-receipt": 15,
+    "ovo-acceptance-record": 10,
+}
+_SUMMARY_SOURCES = frozenset({"ovo-task-result", "ovo-eval"})
+_DETAIL_COST_SOURCES = frozenset({"otel", "litellm", "ccusage", "ovo-execution-usage", "ovo-capability-usage"})
+_VERIFIED_STATUSES = frozenset({"verified", "reconciled", "buyer_verified", "approved", "pass", "closed_verified"})
+_PAID_STATUSES = frozenset({"paid", "settled", "disbursed"})
+
 
 def _text(value: Any) -> str:
     return str(value if value is not None else "").strip()
+
 
 def _dec(value: Any) -> Optional[Decimal]:
     if value in (None, "") or isinstance(value, bool):
@@ -60,11 +90,14 @@ def _dec(value: Any) -> Optional[Decimal]:
         return None
     return num if num.is_finite() and num >= 0 else None
 
+
 def _round4(value: Decimal) -> float:
     return float(value.quantize(Decimal("0.0001")))
 
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
 
 def _detect_source(row: Dict[str, Any]) -> Optional[str]:
     schema = _text(row.get("schema"))
@@ -75,6 +108,7 @@ def _detect_source(row: Dict[str, Any]) -> Optional[str]:
     if any(k in row for k in ("request_id", "requestId", "response_cost")):
         return "litellm"
     return "ccusage" if any(k in row for k in ("costUSD", "inputTokens", "sessionId", "session")) else None
+
 
 def _normalize_item(item: Any) -> List[Dict[str, Any]]:
     if isinstance(item, list):
@@ -96,7 +130,26 @@ def _normalize_item(item: Any) -> List[Dict[str, Any]]:
     if source is None:
         return []
     try:
-        return [telemetry_adapter.PARSERS[source](item)]
+        obs = telemetry_adapter.PARSERS[source](item)
+        # Preserve optional cross-source economic identity hints passed on raw OVO records
+        for id_key in ("economic_operation_id", "operation_id", "request_id", "attempt_id", "charge_id"):
+            if not _text(obs.get(id_key)) and _text(item.get(id_key)):
+                obs[id_key] = _text(item.get(id_key))
+        # Preserve optional cost/currency/tokens if supplied on raw execution-usage / task-result
+        if obs.get("cost") is None and item.get("cost") not in (None, ""):
+            c = _dec(item.get("cost"))
+            if c is not None:
+                obs["cost"] = format(c, "f")
+                obs["unknown_cost"] = False
+                if not _text(obs.get("currency")):
+                    obs["currency"] = _text(item.get("currency") or "USD").upper()
+        if obs.get("cost") is None and item.get("cost_usd") not in (None, ""):
+            c = _dec(item.get("cost_usd"))
+            if c is not None:
+                obs["cost"] = format(c, "f")
+                obs["unknown_cost"] = False
+                obs["currency"] = "USD"
+        return [obs]
     except ValueError:
         return []
 
@@ -121,43 +174,13 @@ def load_observations_from_path(path: str | Path) -> List[Dict[str, Any]]:
     return _normalize_item(json.loads(raw))
 
 
-def load_verified_invoices(paths: Sequence[str | Path]) -> List[Dict[str, Any]]:
-    """Load explicit verified vendor invoices or buyer-ledger close reports."""
-    invoices: List[Dict[str, Any]] = []
-    for raw_path in paths:
-        target = Path(raw_path)
-        if not target.is_file():
-            raise ValueError("verified invoice file not found: %s" % target)
-        doc = json.loads(target.read_text(encoding="utf-8-sig"))
-        for entry in (doc if isinstance(doc, list) else [doc]):
-            if not isinstance(entry, dict) or entry.get("financialized") is False:
-                continue
-            if _text(entry.get("schema")) == "verovo.close-report/1":
-                amounts = entry.get("amounts") or {}
-                ccy = _text(amounts.get("currency")).upper()
-                total = _dec(amounts.get("invoice_total"))
-                if total is not None and ccy:
-                    prod = _text((entry.get("scope") or {}).get("product")).lower()
-                    invoices.append({
-                        "product": prod if prod in OVO_PRODUCTS else "unattributed",
-                        "amount": total, "currency": ccy,
-                        "invoice_ref": _text(entry.get("job_id")) or target.name,
-                        "financialized": True,
-                    })
-                continue
-            amt = _dec(entry.get("amount_usd") if entry.get("amount_usd") is not None else entry.get("amount"))
-            ccy = _text(entry.get("currency") or ("USD" if entry.get("amount_usd") is not None else "")).upper()
-            if amt is not None and ccy:
-                prod = _text(entry.get("product")).lower()
-                invoices.append({
-                    "product": prod if prod in OVO_PRODUCTS else "unattributed",
-                    "task_id": _text(entry.get("task_id")),
-                    "amount": amt, "currency": ccy,
-                    "invoice_ref": _text(entry.get("invoice_ref") or entry.get("charge_id")) or target.name,
-                    "financialized": True,
-                })
-    return invoices
-
+from ._family_economics_ledger import (
+    _canonical_economic_key,
+    _classify_financial_record,
+    _deduplicate_observations,
+    _has_verified_invoice_evidence,
+    load_verified_invoices,
+)
 
 def probe_local_runtime(*, since_days: Optional[int] = None, scan_all: bool = False,
                         explicit_dir: Optional[str] = None, max_files: int = 50) -> Dict[str, Any]:
@@ -279,13 +302,26 @@ def _acceptance_signal(obs: Dict[str, Any]) -> Optional[str]:
 
 def _new_bucket() -> Dict[str, Any]:
     return {
-        "tasks": {}, "estimated_spend_usd": Decimal("0"), "has_usd_cost": False,
+        "tasks": {},
+        "estimated_spend_usd": Decimal("0"),
+        "has_usd_cost": False,
         "non_usd_estimated_spend": defaultdict(lambda: Decimal("0")),
-        "verified_spend_usd": Decimal("0"), "verified_invoice_count": 0,
-        "attempts": 0, "retries": 0, "failures": 0,
-        "human_minutes": Decimal("0"), "human_phases": {p: Decimal("0") for p in HUMAN_PHASES},
-        "input_tokens": 0, "output_tokens": 0, "wall_seconds": Decimal("0"),
-        "observations": 0, "tools": {},
+        "claimed_spend_usd": Decimal("0"),
+        "claimed_invoice_count": 0,
+        "verified_spend_usd": Decimal("0"),
+        "verified_invoice_count": 0,
+        "disputed_spend_usd": Decimal("0"),
+        "paid_spend_usd": Decimal("0"),
+        "attempts": 0,
+        "retries": 0,
+        "failures": 0,
+        "human_minutes": Decimal("0"),
+        "human_phases": {p: Decimal("0") for p in HUMAN_PHASES},
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "wall_seconds": Decimal("0"),
+        "observations": 0,
+        "tools": {},
     }
 
 
@@ -309,10 +345,16 @@ def _summarize_bucket(name: str, b: Dict[str, Any]) -> Dict[str, Any]:
         "product": name, "total_tasks": len(tasks_list), "accepted_tasks": accepted,
         "rejected_tasks": sum(1 for t in tasks_list if t["rejected"]),
         "buyer_verified_tasks": sum(1 for t in tasks_list if t["buyer_verified"]),
-        "observations": b["observations"], "estimated_spend_usd": _round4(b["estimated_spend_usd"]),
+        "observations": b["observations"],
+        "estimated_spend_usd": _round4(b["estimated_spend_usd"]),
         "has_estimated_usd_cost": b["has_usd_cost"],
         "non_usd_estimated_spend": {k: _round4(v) for k, v in sorted(b["non_usd_estimated_spend"].items())},
-        "verified_spend_usd": _round4(b["verified_spend_usd"]), "verified_invoice_count": b["verified_invoice_count"],
+        "claimed_spend_usd": _round4(b["claimed_spend_usd"]),
+        "claimed_invoice_count": b["claimed_invoice_count"],
+        "verified_spend_usd": _round4(b["verified_spend_usd"]),
+        "verified_invoice_count": b["verified_invoice_count"],
+        "disputed_spend_usd": _round4(b["disputed_spend_usd"]),
+        "paid_spend_usd": _round4(b["paid_spend_usd"]),
         "cpao_estimated": cpao,
         "cpao_basis": "estimated_spend_usd / product_accepted_tasks (financialized=False, buyer_acceptance_verified=False)",
         "total_attempts": b["attempts"], "total_retries": b["retries"], "total_failures": b["failures"],
@@ -362,7 +404,7 @@ def _detect_anomalies(buckets: Dict[str, Dict[str, Any]],
             })
     if unattributed_rows:
         total_unattr = sum(
-            Decimal(str(r.get("estimated_spend_usd") or r.get("verified_spend_usd") or 0))
+            Decimal(str(r.get("estimated_spend_usd") or r.get("verified_spend_usd") or r.get("claimed_spend_usd") or 0))
             for r in unattributed_rows
         )
         anomalies.append({
@@ -384,11 +426,16 @@ def analyze_family_economics(
     local_runtime_dir: Optional[str] = None,
     cost_spike_usd: float = 5.0,
 ) -> Dict[str, Any]:
-    """Aggregate task economics across all 5 OVO products with strict grain separation."""
-    observations = _normalize_item(list(records))
+    """Aggregate task economics across all 5 OVO products with cross-source dedup & strict grain separation."""
+    raw_observations = _normalize_item(list(records))
+    observations, dedup_stats = _deduplicate_observations(raw_observations)
+
     trace_index: Dict[str, Tuple[str, str]] = {}
     run_index: Dict[str, Tuple[str, str]] = {}
     task_product: Dict[str, str] = {}
+    tasks_with_detail_cost: set = set()
+    tasks_with_detail_tokens: set = set()
+
     for obs in observations:
         product, task_id = _extract_product(obs), _text(obs.get("task_id"))
         if product and task_id:
@@ -397,6 +444,12 @@ def analyze_family_economics(
                 run_index[_text(obs.get("run_id"))] = (product, task_id)
             if _text(obs.get("trace_id")):
                 trace_index[_text(obs.get("trace_id"))] = (product, task_id)
+        src = _text(obs.get("source"))
+        if task_id and src in _DETAIL_COST_SOURCES:
+            if _dec(obs.get("cost")) is not None:
+                tasks_with_detail_cost.add(task_id)
+            if int(obs.get("input_tokens") or 0) > 0 or int(obs.get("output_tokens") or 0) > 0:
+                tasks_with_detail_tokens.add(task_id)
 
     buckets: Dict[str, Dict[str, Any]] = {p: _new_bucket() for p in list(OVO_PRODUCTS) + ["unattributed"]}
     unattributed_rows: List[Dict[str, Any]] = []
@@ -420,16 +473,23 @@ def analyze_family_economics(
             "has_usd_cost": False, "attempts": 0, "retries": 0, "failures": 0,
             "human_minutes": Decimal("0"), "accepted": False, "rejected": False, "buyer_verified": False,
         })
+
+        src = _text(obs.get("source"))
+        suppress_summary_cost = bool(task_id and src in _SUMMARY_SOURCES and task_id in tasks_with_detail_cost)
+        suppress_summary_tokens = bool(task_id and src in _SUMMARY_SOURCES and task_id in tasks_with_detail_tokens)
+
         cost_dec, ccy = _dec(obs.get("cost")), _text(obs.get("currency")).upper()
         if cost_dec is not None:
-            if ccy in ("USD", ""):
+            if suppress_summary_cost:
+                dedup_stats["summary_detail_overlaps_suppressed"] += 1
+            elif ccy in ("USD", ""):
                 b["estimated_spend_usd"] += cost_dec
                 b["has_usd_cost"] = True
                 ts["estimated_spend_usd"] += cost_dec
                 ts["has_usd_cost"] = True
                 if (bkey == "unattributed" or not task_id) and cost_dec > 0:
                     unattributed_rows.append({
-                        "product": bkey, "task_id": task_id or None, "source": _text(obs.get("source")),
+                        "product": bkey, "task_id": task_id or None, "source": src,
                         "source_record_id": _text(obs.get("source_record_id")), "estimated_spend_usd": _round4(cost_dec),
                     })
             else:
@@ -443,13 +503,18 @@ def analyze_family_economics(
         ts["human_minutes"] += hm
         for p in HUMAN_PHASES:
             b["human_phases"][p] += phases[p]
-        in_tok, out_tok, wall = int(obs.get("input_tokens") or 0), int(obs.get("output_tokens") or 0), (_dec(obs.get("wall_seconds")) or Decimal("0"))
+
+        in_tok = 0 if suppress_summary_tokens else int(obs.get("input_tokens") or 0)
+        out_tok = 0 if suppress_summary_tokens else int(obs.get("output_tokens") or 0)
+        wall = _dec(obs.get("wall_seconds")) or Decimal("0")
         b["input_tokens"], b["output_tokens"], b["wall_seconds"] = b["input_tokens"] + in_tok, b["output_tokens"] + out_tok, b["wall_seconds"] + wall
-        sig = _acceptance_signal(obs)
+
+        sig = obs.get("_merged_acceptance_signal") or _acceptance_signal(obs)
         if sig == "rejected":
             ts["rejected"], ts["accepted"] = True, False
         elif sig == "accepted" and not ts["rejected"]:
             ts["accepted"] = True
+
         tname = _extract_tool(obs)
         tool = b["tools"].setdefault(tname, {
             "tool": tname, "product": bkey, "observations": 0, "tasks": set(), "attempts": 0, "retries": 0,
@@ -459,25 +524,42 @@ def analyze_family_economics(
         tool["tasks"].add(eff_task)
         tool["attempts"], tool["retries"], tool["failures"] = tool["attempts"] + att, tool["retries"] + ret, tool["failures"] + fail
         tool["input_tokens"], tool["output_tokens"], tool["wall_seconds"] = tool["input_tokens"] + in_tok, tool["output_tokens"] + out_tok, tool["wall_seconds"] + wall
-        if cost_dec is not None and ccy in ("USD", ""):
+        if cost_dec is not None and not suppress_summary_cost and ccy in ("USD", ""):
             tool["estimated_spend_usd"] += cost_dec
 
-    for inv in verified_invoices:
-        if inv.get("financialized") is False:
+    # Classify and aggregate financial evidence records strictly by monetary concept (FIX-02)
+    classified_fin: List[Dict[str, Any]] = []
+    for idx_inv, raw_inv in enumerate(verified_invoices):
+        if not isinstance(raw_inv, dict):
             continue
-        amt = _dec(inv.get("amount") if inv.get("amount") is not None else inv.get("amount_usd"))
-        if amt is None or _text(inv.get("currency")).upper() != "USD":
+        if raw_inv.get("amount_category") in ("claimed", "verified", "disputed", "paid") and "verification_status" in raw_inv:
+            classified_fin.append(raw_inv)
+        else:
+            classified_fin.extend(_classify_financial_record(raw_inv, "invoice-%d" % idx_inv))
+
+    for fin_rec in classified_fin:
+        amt = _dec(fin_rec.get("amount") if fin_rec.get("amount") is not None else fin_rec.get("amount_usd"))
+        if amt is None or _text(fin_rec.get("currency")).upper() != "USD":
             continue
-        prod = _text(inv.get("product")).lower()
+        prod = _text(fin_rec.get("product")).lower()
         key = prod if prod in OVO_PRODUCTS else "unattributed"
-        buckets[key]["verified_spend_usd"] += amt
-        buckets[key]["verified_invoice_count"] += 1
-        if key == "unattributed" and amt > 0:
-            unattributed_rows.append({
-                "product": "unattributed", "task_id": _text(inv.get("task_id")) or None,
-                "source": "verified_invoice", "source_record_id": _text(inv.get("invoice_ref")),
-                "verified_spend_usd": _round4(amt),
-            })
+        cat = _text(fin_rec.get("amount_category")).lower()
+        if cat == "verified" and fin_rec.get("financialized") is True:
+            buckets[key]["verified_spend_usd"] += amt
+            buckets[key]["verified_invoice_count"] += 1
+            if key == "unattributed" and amt > 0:
+                unattributed_rows.append({
+                    "product": "unattributed", "task_id": _text(fin_rec.get("task_id")) or None,
+                    "source": "verified_invoice", "source_record_id": _text(fin_rec.get("invoice_ref")),
+                    "verified_spend_usd": _round4(amt),
+                })
+        elif cat == "claimed":
+            buckets[key]["claimed_spend_usd"] += amt
+            buckets[key]["claimed_invoice_count"] += 1
+        elif cat == "disputed":
+            buckets[key]["disputed_spend_usd"] += amt
+        elif cat == "paid":
+            buckets[key]["paid_spend_usd"] += amt
 
     by_product = {p: _summarize_bucket(p, buckets[p]) for p in OVO_PRODUCTS}
     unattr_summary = _summarize_bucket("unattributed", buckets["unattributed"])
@@ -490,23 +572,43 @@ def analyze_family_economics(
     fam_tools = [t for p in OVO_PRODUCTS for t in by_product[p]["tool_value_breakdown"]] + unattr_summary["tool_value_breakdown"]
 
     return {
-        "schema": SCHEMA, "generated_at": _now_iso(), "products": by_product, "unattributed": unattr_summary,
+        "schema": SCHEMA,
+        "generated_at": _now_iso(),
+        "products": by_product,
+        "unattributed": unattr_summary,
         "family": {
-            "total_tasks": fam_tasks, "accepted_tasks": fam_acc, "buyer_verified_tasks": 0,
-            "estimated_spend_usd": _round4(fam_est), "has_estimated_usd_cost": fam_has_usd,
+            "total_tasks": fam_tasks,
+            "accepted_tasks": fam_acc,
+            "buyer_verified_tasks": 0,
+            "estimated_spend_usd": _round4(fam_est),
+            "has_estimated_usd_cost": fam_has_usd,
+            "claimed_spend_usd": _round4(sum((b["claimed_spend_usd"] for b in all_b), Decimal("0"))),
+            "claimed_invoice_count": sum(b["claimed_invoice_count"] for b in all_b),
             "verified_spend_usd": _round4(sum((b["verified_spend_usd"] for b in all_b), Decimal("0"))),
             "verified_invoice_count": sum(b["verified_invoice_count"] for b in all_b),
+            "disputed_spend_usd": _round4(sum((b["disputed_spend_usd"] for b in all_b), Decimal("0"))),
+            "paid_spend_usd": _round4(sum((b["paid_spend_usd"] for b in all_b), Decimal("0"))),
             "cpao_estimated": _round4(fam_est / Decimal(fam_acc)) if fam_acc > 0 and fam_has_usd else None,
-            "total_attempts": fam_att, "total_retries": fam_ret, "total_failures": sum(b["failures"] for b in all_b),
+            "total_attempts": fam_att,
+            "total_retries": fam_ret,
+            "total_failures": sum(b["failures"] for b in all_b),
             "retry_waste_ratio": round(fam_ret / fam_att, 4) if fam_att > 0 else None,
             "human_minutes_total": _round4(sum((b["human_minutes"] for b in all_b), Decimal("0"))),
             "human_effort_phases": {p: _round4(sum((b["human_phases"][p] for b in all_b), Decimal("0"))) for p in HUMAN_PHASES},
             "tool_value_breakdown": fam_tools,
         },
+        "deduplication": dedup_stats,
         "anomalies": _detect_anomalies(buckets, unattributed_rows, cost_spike_usd),
         "local_runtime": (probe_local_runtime(since_days=local_runtime_days, explicit_dir=local_runtime_dir)
                           if include_local_runtime else None),
-        "grain_discipline": {"telemetry_financialized": False, "verified_invoices_separate": True, "buyer_acceptance_verified": False},
+        "grain_discipline": {
+            "telemetry_financialized": False,
+            "verified_invoices_separate": True,
+            "claimed_separate_from_verified": True,
+            "disputed_and_paid_separate": True,
+            "cross_source_dedup_enabled": True,
+            "buyer_acceptance_verified": False,
+        },
         "boundary": BOUNDARY,
     }
 
@@ -518,23 +620,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--local-runtime", action="store_true")
     parser.add_argument("--local-days", type=int, default=None)
     parser.add_argument("--local-dir", default=None)
-    parser.add_argument("--spike-usd", type=float, default=5.0)
-    parser.add_argument("--out", default="")
-    args = parser.parse_args(argv)
-    try:
-        loaded = [obs for p in args.inputs for obs in load_observations_from_path(p)]
-        invoices = load_verified_invoices(args.invoices) if args.invoices else []
-        report = analyze_family_economics(
-            loaded, verified_invoices=invoices, include_local_runtime=args.local_runtime,
-            local_runtime_days=args.local_days, local_runtime_dir=args.local_dir, cost_spike_usd=args.spike_usd)
-        encoded = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
-        if args.out:
-            Path(args.out).write_text(encoded, encoding="utf-8")
-        sys.stdout.write(encoded)
-        return 0
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        print("error: %s" % exc, file=sys.stderr)
-        return 2
+    parser.add_argument("--cost-spike-usd", type=float, default=5.0)
+    parser.add_argument("--out", default=None)
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    records: List[Dict[str, Any]] = []
+    for raw_in in args.inputs:
+        records.extend(load_observations_from_path(raw_in))
+    invoices = load_verified_invoices(args.invoices) if args.invoices else []
+    report = analyze_family_economics(
+        records, verified_invoices=invoices,
+        include_local_runtime=args.local_runtime,
+        local_runtime_days=args.local_days,
+        local_runtime_dir=args.local_dir,
+        cost_spike_usd=args.cost_spike_usd,
+    )
+    rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(rendered, encoding="utf-8")
+    sys.stdout.write(rendered)
+    return 0
 
 
 if __name__ == "__main__":

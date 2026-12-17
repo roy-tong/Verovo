@@ -240,9 +240,13 @@ class FamilyEconomicsAggregationTests(unittest.TestCase):
         records = self._build_all_five_products_records()
         verified = [
             {"product": "verovo", "amount_usd": "10.00", "currency": "USD",
-             "invoice_ref": "inv-ver-2026-12", "financialized": True},
+             "invoice_ref": "inv-ver-2026-12", "financialized": True,
+             "verification_status": "verified", "buyer_ledger_ref": "bl-ver-2026-12",
+             "verified_by": "buyer-audit"},
             {"product": "askovo", "amount_usd": "5.00", "currency": "USD",
-             "invoice_ref": "inv-ask-2026-12", "financialized": True},
+             "invoice_ref": "inv-ask-2026-12", "financialized": True,
+             "verification_status": "verified", "buyer_ledger_ref": "bl-ask-2026-12",
+             "verified_by": "buyer-audit"},
             # Non-financialized row MUST be ignored by verified_spend_usd
             {"product": "growovo", "amount_usd": "999.00", "currency": "USD",
              "invoice_ref": "fake", "financialized": False},
@@ -296,6 +300,111 @@ class FamilyEconomicsAggregationTests(unittest.TestCase):
         self.assertIn("cost_spike", codes)
         self.assertIn("high_retry_zero_acceptance_loop", codes)
         self.assertIn("unattributed_spend", codes)
+
+    def test_fix01_cross_source_deduplication_and_summary_detail_suppression(self):
+        # Same economic operation reported across 3 systems: execution-usage, telemetry, and task-result!
+        op_id = "econ-op-call-001"
+        exec_rec = _exec_usage(
+            product="askovo", task_id="task-dedup-1", run_id="run-dedup-1",
+            usage_id="u-dedup-1", attempts=2, retries=1, failures=0,
+            tokens_in=1000, tokens_out=250, acceptance_state="accepted",
+        )
+        exec_rec["economic_operation_id"] = op_id
+        exec_rec["cost_usd"] = "0.50"
+
+        tel_rec = telemetry_adapter._row(
+            "litellm", source_record_id="req-dedup-1",
+            economic_operation_id=op_id, task_id="task-dedup-1", run_id="run-dedup-1",
+            model="gpt-5", input_tokens=1000, output_tokens=250,
+            cost="0.50", currency="USD", grain="request",
+        )
+        task_res = {
+            "schema": "ovo.task-result/1", "product": "askovo", "task_id": "task-dedup-1",
+            "status": "completed", "economic_operation_id": op_id,
+            "cost_usd": "0.50",
+            "human_effort_minutes": {"supervision": 1, "confirmation": 1, "rework": 0, "acceptance": 1},
+        }
+        # Plus a separate task-level summary without op_id on the same task_id carrying task cost $0.50
+        task_summary_overlap = {
+            "schema": "ovo.task-result/1", "product": "askovo", "task_id": "task-dedup-1",
+            "status": "completed", "cost_usd": "0.50",
+        }
+        report = family_economics.analyze_family_economics(
+            [exec_rec, tel_rec, task_res, task_summary_overlap]
+        )
+        # Cost MUST be $0.50 (NOT $1.50 or $2.00!)
+        self.assertAlmostEqual(0.50, report["products"]["askovo"]["estimated_spend_usd"])
+        self.assertAlmostEqual(0.50, report["family"]["estimated_spend_usd"])
+        # Tokens & attempts & human minutes MUST NOT be double-counted
+        self.assertEqual(1000, report["products"]["askovo"]["input_tokens"])
+        self.assertEqual(250, report["products"]["askovo"]["output_tokens"])
+        self.assertEqual(2, report["products"]["askovo"]["total_attempts"])
+        self.assertEqual(1, report["products"]["askovo"]["total_retries"])
+        self.assertAlmostEqual(3.0, report["products"]["askovo"]["human_minutes_total"])
+        self.assertEqual(2, report["deduplication"]["duplicate_observations_merged"])
+        self.assertEqual(1, report["deduplication"]["summary_detail_overlaps_suppressed"])
+
+        # Conflicting cost on same economic_operation_id records attribution_conflict instead of summing
+        conflict_tel = telemetry_adapter._row(
+            "otel", source_record_id="span-conflict-1",
+            economic_operation_id="econ-op-conflict", task_id="task-conf-1",
+            cost="0.60", currency="USD", grain="span",
+        )
+        conflict_litellm = telemetry_adapter._row(
+            "litellm", source_record_id="req-conflict-1",
+            economic_operation_id="econ-op-conflict", task_id="task-conf-1",
+            cost="0.45", currency="USD", grain="request",
+        )
+        rep_conf = family_economics.analyze_family_economics([conflict_tel, conflict_litellm])
+        self.assertAlmostEqual(0.60, rep_conf["family"]["estimated_spend_usd"])
+        self.assertTrue(
+            any(c["code"] == "cost_revision_conflict" for c in rep_conf["deduplication"]["attribution_conflicts"])
+        )
+
+    def test_fix02_strict_five_bucket_financial_semantics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Plain JSON with amount+currency and NO verification proof -> CLAIMED, NEVER verified!
+            plain_json = root / "plain-invoice.json"
+            plain_json.write_text(json.dumps({
+                "product": "growovo", "amount": "120.00", "currency": "USD", "invoice_ref": "vendor-inv-1",
+            }), encoding="utf-8")
+            # 2. verovo.close-report/1 with invoice_total (claimed), verified_amount, disputed_amount, paid_amount
+            close_report = root / "close-report.json"
+            close_report.write_text(json.dumps({
+                "schema": "verovo.close-report/1",
+                "job_id": "close-2026-12",
+                "scope": {"product": "verovo"},
+                "verification_status": "reconciled",
+                "payment_ref": "wire-20261215-01",
+                "amounts": {
+                    "currency": "USD",
+                    "invoice_total": "100.00",
+                    "verified_amount": "85.00",
+                    "disputed_amount": "15.00",
+                    "paid_amount": "80.00",
+                },
+            }), encoding="utf-8")
+
+            loaded = family_economics.load_verified_invoices([plain_json, close_report])
+            report = family_economics.analyze_family_economics([], verified_invoices=loaded)
+
+            # Plain JSON goes strictly to claimed_spend_usd, NOT verified_spend_usd
+            self.assertAlmostEqual(120.00, report["products"]["growovo"]["claimed_spend_usd"])
+            self.assertAlmostEqual(0.00, report["products"]["growovo"]["verified_spend_usd"])
+
+            # close-report/1 separates invoice_total (claimed=100), verified=85, disputed=15, paid=80
+            v_prod = report["products"]["verovo"]
+            self.assertAlmostEqual(100.00, v_prod["claimed_spend_usd"])
+            self.assertAlmostEqual(85.00, v_prod["verified_spend_usd"])
+            self.assertAlmostEqual(15.00, v_prod["disputed_spend_usd"])
+            self.assertAlmostEqual(80.00, v_prod["paid_spend_usd"])
+
+            fam = report["family"]
+            self.assertAlmostEqual(220.00, fam["claimed_spend_usd"])
+            self.assertAlmostEqual(85.00, fam["verified_spend_usd"])
+            self.assertAlmostEqual(15.00, fam["disputed_spend_usd"])
+            self.assertAlmostEqual(80.00, fam["paid_spend_usd"])
 
     def test_local_runtime_probe_and_standalone_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
