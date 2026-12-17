@@ -1,3 +1,13 @@
+## 1.14.0 — 2026-12-17
+
+### Added
+
+- **Execution Usage Case Bridge** (`healthcheck/verovo_healthcheck/execution_usage.py`, `python -m verovo_healthcheck.execution_usage`): imports `ovo.execution-usage/1` resource records into Verovo task-economics cases with `financialized: false`, keeping physical resource quantities separated from vendor invoices and keeping product acceptance separated from buyer verification.
+
+### Verification
+
+- Full healthcheck and buyer-ledger test suites pass, including `test_execution_usage.py` and `FIX-01`/`FIX-02` family-economics regressions.
+
 ## 1.13.1 — 2026-12-15
 
 ### Fixed
