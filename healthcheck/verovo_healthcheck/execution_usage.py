@@ -16,9 +16,11 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from . import task_economics
 
@@ -33,6 +35,7 @@ RESOURCE_UNITS = (
     ("storage_bytes", "byte"),
 )
 PRODUCT_ACCEPTANCE_STATES = ("accepted", "accepted_with_gap", "rejected")
+TIMESTAMP_FIELDS = ("occurred_at", "timing.started_at", "timing.completed_at")
 
 
 class UsageBridgeError(ValueError):
@@ -44,6 +47,44 @@ def _text(value: Any, field: str) -> str:
     if not text:
         raise UsageBridgeError("%s must be a non-empty string" % field)
     return text
+
+
+def parse_timestamp(value: Any, field: str) -> datetime:
+    """Parse a timezone-aware ISO-8601 timestamp into UTC; naive stamps are refused.
+
+    An economics case attributes usage to a billing period. A stamp without a
+    zone could belong to two different days, so it fails closed instead of
+    being guessed into UTC.
+    """
+    text = _text(value, field)
+    raw = text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise UsageBridgeError("%s must be an ISO-8601 timestamp" % field) from exc
+    if parsed.tzinfo is None:
+        raise UsageBridgeError("%s must be timezone-aware (append Z or an offset)" % field)
+    return parsed.astimezone(timezone.utc)
+
+
+def _period_bounds(period: Dict[str, Any]) -> Tuple[datetime, datetime]:
+    """Return [start, end) in UTC. Date-only bounds cover the whole named day."""
+    def bound(value: Any, field: str, *, end: bool) -> datetime:
+        text = _text(value, field)
+        if len(text) == 10:
+            try:
+                day = datetime.strptime(text, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            except ValueError as exc:
+                raise UsageBridgeError("%s must be YYYY-MM-DD or an ISO-8601 timestamp" % field) from exc
+            return day + timedelta(days=1) if end else day
+        stamp = parse_timestamp(text, field)
+        return stamp
+
+    start = bound(period.get("start"), "period.start", end=False)
+    end = bound(period.get("end"), "period.end", end=True)
+    if end <= start:
+        raise UsageBridgeError("period.end must be after period.start")
+    return start, end
 
 
 def _records_from(path: str | Path) -> List[Any]:
@@ -68,6 +109,15 @@ def validate_record(record: Any, path: str = "record") -> Dict[str, Any]:
         raise UsageBridgeError("%s schema must be %s" % (path, EXECUTION_USAGE_SCHEMA))
     for field in ("usage_id", "task_id", "run_id", "step_id", "product", "occurred_at"):
         _text(record.get(field), "%s.%s" % (path, field))
+    # Every stamp must be a real timezone-aware instant: the case attributes
+    # usage to a billing period, so "not a date" or "no zone" is a defect.
+    parse_timestamp(record["occurred_at"], "%s.occurred_at" % path)
+    timing = record.get("timing")
+    if timing is not None and not isinstance(timing, dict):
+        raise UsageBridgeError("%s.timing must be an object" % path)
+    for key in ("started_at", "completed_at"):
+        if isinstance(timing, dict) and timing.get(key) is not None:
+            parse_timestamp(timing[key], "%s.timing.%s" % (path, key))
     provider = record.get("provider")
     if not isinstance(provider, dict):
         raise UsageBridgeError("%s.provider must be an object" % path)
@@ -80,8 +130,11 @@ def validate_record(record: Any, path: str = "record") -> Dict[str, Any]:
         value = resources.get(metric)
         if value is None:
             continue
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-            raise UsageBridgeError("%s.resources.%s must be a non-negative number"
+        # NaN compares false against 0 and Infinity is "non-negative"; neither
+        # is a quantity an economics case can total, so both are refused.
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value < 0):
+            raise UsageBridgeError("%s.resources.%s must be a finite non-negative number"
                                    % (path, metric))
     attempts = record.get("attempts")
     if not isinstance(attempts, dict):
@@ -102,22 +155,32 @@ def validate_record(record: Any, path: str = "record") -> Dict[str, Any]:
 
 
 def load_records(paths: Sequence[str | Path]) -> List[Dict[str, Any]]:
-    records: List[Dict[str, Any]] = []
+    return normalize_records(
+        record for path in paths for record in _records_from(path))
+
+
+def normalize_records(records: Any) -> List[Dict[str, Any]]:
+    """Validate and deduplicate records by ``usage_id``; identical repeats collapse.
+
+    Every entry point into a case (file import or an already-built list) goes
+    through here, so a caller cannot skip the record checks by handing
+    ``build_case_fragment`` pre-built dicts.
+    """
+    normalized: List[Dict[str, Any]] = []
     seen: Dict[str, Dict[str, Any]] = {}
-    for path in paths:
-        for index, raw in enumerate(_records_from(path)):
-            record = validate_record(raw, "%s[%d]" % (path, index))
-            usage_id = record["usage_id"]
-            if usage_id in seen:
-                if seen[usage_id] != record:
-                    raise UsageBridgeError(
-                        "usage_id %r appears with conflicting content" % usage_id)
-                continue
-            seen[usage_id] = record
-            records.append(record)
-    if not records:
+    for index, raw in enumerate(records or []):
+        record = validate_record(raw, "record[%d]" % index)
+        usage_id = record["usage_id"]
+        if usage_id in seen:
+            if seen[usage_id] != record:
+                raise UsageBridgeError(
+                    "usage_id %r appears with conflicting content" % usage_id)
+            continue
+        seen[usage_id] = record
+        normalized.append(record)
+    if not normalized:
         raise UsageBridgeError("no execution-usage records found")
-    return records
+    return normalized
 
 
 def _timing(record: Dict[str, Any]) -> Dict[str, Any]:
@@ -129,26 +192,43 @@ def build_case_fragment(records: Sequence[Dict[str, Any]], *, case_id: str,
                         currency: str, period_start: str, period_end: str
                         ) -> Dict[str, Any]:
     currency = _text(currency, "currency").upper()
+    period_start_text = _text(period_start, "period_start")
+    period_end_text = _text(period_end, "period_end")
+    period_start_at, period_end_at = _period_bounds(
+        {"start": period_start_text, "end": period_end_text})
     tasks: Dict[str, Dict[str, Any]] = {}
     runs: Dict[str, Dict[str, Any]] = {}
     usage: List[Dict[str, Any]] = []
     open_items: List[Dict[str, Any]] = []
-    for record in records:
+    for record in normalize_records(records):
         usage_id = record["usage_id"]
         task_id = record["task_id"]
         run_id = record["run_id"]
+        occurred_at = parse_timestamp(record["occurred_at"], "record.occurred_at")
+        if not (period_start_at <= occurred_at < period_end_at):
+            # Usage from another period would silently change this period's
+            # economics; it belongs to its own case, not to this one.
+            raise UsageBridgeError(
+                "usage %r occurred at %s, outside the case period %s..%s"
+                % (usage_id, record["occurred_at"], period_start_text, period_end_text))
         timing = _timing(record)
-        started_at = timing.get("started_at") or record.get("occurred_at")
-        ended_at = timing.get("completed_at") or record.get("occurred_at")
+        started_at = timing.get("started_at") or record["occurred_at"]
+        ended_at = timing.get("completed_at") or record["occurred_at"]
+        started_stamp = parse_timestamp(started_at, "record.timing.started_at")
+        ended_stamp = parse_timestamp(ended_at, "record.timing.completed_at")
+        if ended_stamp < started_stamp:
+            raise UsageBridgeError("usage %r completes before it starts" % usage_id)
+        # Task windows aggregate over every record: earliest start, latest end,
+        # independent of the order the records arrive in.
         task = tasks.setdefault(task_id, {
             "task_id": task_id,
             "type": "agent_execution",
             "started_at": started_at,
             "ended_at": ended_at,
         })
-        if not task.get("started_at") and started_at:
+        if started_stamp < parse_timestamp(task["started_at"], "task.started_at"):
             task["started_at"] = started_at
-        if ended_at:
+        if ended_stamp > parse_timestamp(task["ended_at"], "task.ended_at"):
             task["ended_at"] = ended_at
         existing_run = runs.setdefault(run_id, {
             "run_id": run_id,
@@ -159,6 +239,17 @@ def build_case_fragment(records: Sequence[Dict[str, Any]], *, case_id: str,
         })
         if existing_run["task_id"] != task_id:
             raise UsageBridgeError("run %r points to two tasks" % run_id)
+        # One run is one execution by one product on one provider. Keeping the
+        # first identity and silently dropping the others would attribute usage
+        # to a provider that did not produce it.
+        if (existing_run["agent"] != record["product"]
+                or existing_run["model"] != record["provider"]["provider_ref"]):
+            raise UsageBridgeError(
+                "run %r points to two products or providers (%s/%s vs %s/%s)"
+                % (run_id, existing_run["agent"], existing_run["model"],
+                   record["product"], record["provider"]["provider_ref"]))
+        if started_stamp < parse_timestamp(existing_run["started_at"], "run.started_at"):
+            existing_run["started_at"] = started_at
         resources = record["resources"]
         for metric, unit in RESOURCE_UNITS:
             value = resources.get(metric)

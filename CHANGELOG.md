@@ -1,3 +1,9 @@
+## 1.14.1 — 2026-12-18
+
+### Fixed
+
+- **Execution-usage import fails closed on audit-unsafe inputs (VER-171)**: resource quantities must be finite non-negative numbers (NaN and ±Infinity are refused), `occurred_at` and `timing.*` must be timezone-aware ISO-8601 stamps, usage outside the case period is refused, one `run_id` cannot point to two tasks, products or providers, task windows aggregate earliest start / latest end regardless of input order, and `build_case_fragment` / `merge_case` re-validate and deduplicate every record so an already-built list cannot skip the file-import checks.
+
 ## 1.14.0 — 2026-12-17
 
 ### Added

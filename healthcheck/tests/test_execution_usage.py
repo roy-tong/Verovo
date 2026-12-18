@@ -223,5 +223,85 @@ class ExecutionUsageBridgeTest(unittest.TestCase):
             self.assertEqual("cpao-1", json.loads(out_path.read_text())["case_id"])
 
 
+class ExecutionUsageIntegrityTest(unittest.TestCase):
+    """Economic audit inputs fail closed: no NaN, no naive stamps, no identity drift."""
+
+    def test_non_finite_quantities_are_refused(self):
+        for bad in (float("nan"), float("inf"), float("-inf"), True, "12"):
+            with self.subTest(value=bad):
+                record = usage_record()
+                record["resources"]["wall_seconds"] = bad
+                with self.assertRaises(execution_usage.UsageBridgeError) as ctx:
+                    execution_usage.validate_record(record)
+                self.assertIn("finite non-negative", str(ctx.exception))
+
+    def test_naive_or_unparseable_timestamps_are_refused(self):
+        for field_path, bad in (
+            (("occurred_at",), "2026-12-14 09:30:05"),
+            (("occurred_at",), "yesterday"),
+            (("timing", "started_at"), "2026-12-14T09:29:22"),
+            (("timing", "completed_at"), "not-a-date"),
+        ):
+            with self.subTest(field=field_path):
+                record = usage_record()
+                target = record
+                for key in field_path[:-1]:
+                    target = target[key]
+                target[field_path[-1]] = bad
+                with self.assertRaises(execution_usage.UsageBridgeError):
+                    execution_usage.validate_record(record)
+
+    def test_usage_outside_the_case_period_is_refused(self):
+        record = usage_record(occurred_at="2027-01-05T09:30:05Z",
+                              timing={"started_at": "2027-01-05T09:29:22Z",
+                                      "completed_at": "2027-01-05T09:30:05Z"})
+        with self.assertRaises(execution_usage.UsageBridgeError) as ctx:
+            execution_usage.merge_case(clean_case(), [record])
+        self.assertIn("outside the case period", str(ctx.exception))
+        # The last day of a date-only period is inclusive up to 23:59:59.
+        edge = usage_record(occurred_at="2026-12-31T23:59:59Z")
+        merged = execution_usage.merge_case(clean_case(), [edge])
+        self.assertEqual(7, len(merged["usage"]))
+
+    def test_task_window_ignores_input_order(self):
+        late = usage_record(usage_id="u-late", occurred_at="2026-12-14T10:00:00Z",
+                            timing={"started_at": "2026-12-14T09:58:00Z",
+                                    "completed_at": "2026-12-14T10:00:00Z"})
+        early = usage_record(usage_id="u-early", occurred_at="2026-12-14T09:30:05Z",
+                             timing={"started_at": "2026-12-14T09:29:22Z",
+                                     "completed_at": "2026-12-14T09:30:05Z"})
+        for order in ([late, early], [early, late]):
+            with self.subTest(order=[r["usage_id"] for r in order]):
+                fragment = execution_usage.build_case_fragment(
+                    order, case_id="c", currency="USD",
+                    period_start="2026-12-01", period_end="2026-12-31")
+                task = fragment["tasks"][0]
+                self.assertEqual("2026-12-14T09:29:22Z", task["started_at"])
+                self.assertEqual("2026-12-14T10:00:00Z", task["ended_at"])
+
+    def test_one_run_cannot_change_product_or_provider(self):
+        other = usage_record(usage_id="u-2", occurred_at="2026-12-14T09:40:00Z")
+        other["provider"]["provider_ref"] = "cloud-renderer"
+        with self.assertRaises(execution_usage.UsageBridgeError) as ctx:
+            execution_usage.merge_case(clean_case(), [usage_record(), other])
+        self.assertIn("two products or providers", str(ctx.exception))
+
+    def test_prebuilt_records_cannot_skip_validation_or_dedup(self):
+        broken = usage_record()
+        broken["resources"]["tokens_in"] = float("nan")
+        with self.assertRaises(execution_usage.UsageBridgeError):
+            execution_usage.build_case_fragment(
+                [broken], case_id="c", currency="USD",
+                period_start="2026-12-01", period_end="2026-12-31")
+        conflict = usage_record()
+        conflict["resources"]["wall_seconds"] = 1.0
+        with self.assertRaises(execution_usage.UsageBridgeError):
+            execution_usage.build_case_fragment(
+                [usage_record(), conflict], case_id="c", currency="USD",
+                period_start="2026-12-01", period_end="2026-12-31")
+        merged = execution_usage.merge_case(clean_case(), [usage_record(), usage_record()])
+        self.assertEqual(7, len(merged["usage"]))
+
+
 if __name__ == "__main__":
     unittest.main()
