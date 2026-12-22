@@ -6,6 +6,8 @@ drift, and bare Banker's-rounding `.quantize()` calls.
 from __future__ import annotations
 
 import ast
+import contextlib
+import io
 import unittest
 from pathlib import Path
 
@@ -28,8 +30,9 @@ class HealthcheckArchitectureInvariantsTest(unittest.TestCase):
         self.assertIn("usage", target_cmds)
 
     def test_ledger_bridge_usage_replay_alias_and_usage_both_work(self):
-        rc1 = ledger_bridge.maybe_dispatch(["usage-replay", "--help"])
-        rc2 = ledger_bridge.maybe_dispatch(["usage", "replay", "--help"])
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc1 = ledger_bridge.maybe_dispatch(["usage-replay", "--help"])
+            rc2 = ledger_bridge.maybe_dispatch(["usage", "replay", "--help"])
         self.assertEqual(0, rc1)
         self.assertEqual(0, rc2)
 
