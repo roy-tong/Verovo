@@ -56,8 +56,12 @@ class ProviderPresetTest(unittest.TestCase):
 
                 r1 = self._import_fixture(name)
                 self.assertFalse(r1["duplicate"])
-                self.assertEqual(r1["usage_events"], 2)
-                self.assertEqual(r1["charge_lines"], 0)
+                if preset["tier"] == "bill_fact":
+                    self.assertEqual(r1["charge_lines"], 2)
+                    self.assertEqual(r1["usage_events"], 0)
+                else:
+                    self.assertEqual(r1["usage_events"], 2)
+                    self.assertEqual(r1["charge_lines"], 0)
                 self.assertEqual(r1["spec_source"], "replay")
 
                 # 幂等：同内容重复导入不重复计费

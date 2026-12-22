@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -33,7 +33,7 @@ def _dec(value: Any) -> Optional[Decimal]:
 
 
 def _round4(value: Decimal) -> float:
-    return float(value.quantize(Decimal("0.0001")))
+    return float(value.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
 
 
 def _extract_product(obs: Dict[str, Any]) -> str:

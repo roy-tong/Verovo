@@ -25,7 +25,7 @@ import io
 import json
 import sys
 from datetime import date, datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -138,8 +138,7 @@ def _money(value: Optional[Decimal]) -> Optional[str]:
 def _ratio(numerator: Decimal, denominator: Decimal) -> Optional[str]:
     if denominator == 0:
         return None
-    return format((numerator / denominator).quantize(Decimal("0.0001")),
-                  "f")
+    return format((numerator / denominator).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), "f")
 
 
 def _csv_safe(value: Any, *, money: bool = False) -> str:

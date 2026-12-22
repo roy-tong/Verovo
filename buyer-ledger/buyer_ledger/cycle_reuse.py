@@ -15,7 +15,7 @@ import json
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -39,44 +39,10 @@ COMPARE_BOUNDARY = (
     "stand on their own rules and are not a like-for-like trend."
 )
 
+# Single source of truth lives in buyer_ledger.presets.PRESETS; keep a view for compatibility.
 _EXTRA_PRESETS: Dict[str, Dict[str, Any]] = {
-    "openrouter/usage_csv": {
-        "provider": "openrouter", "doc_type": "usage", "tier": "platform_usage", "live_bill_validated": 0,
-        "status": "template — header shape per OpenRouter activity export; live_bill_validated=0",
-        "file_name": "openrouter-usage.csv",
-        "header": ["Date", "Model", "Provider", "Prompt tokens", "Completion tokens", "Total tokens", "Cost (USD)"],
-        "spec": {"tier": "platform_usage", "delimiter": ",", "header_row": 0, "skip_rows_containing": [],
-                 "columns": {"occurred_at": {"col": "Date"}, "tool": {"col": "Model"}, "quantity": {"col": "Total tokens"},
-                             "unit": {"const": "token"}, "description": {"col": "Provider"}}},
-        "fixture": ("Date,Model,Provider,Prompt tokens,Completion tokens,Total tokens,Cost (USD)\n"
-                    "2026-11-02,anthropic/claude-sonnet-4.5,Anthropic,18000,4500,22500,0.12\n"
-                    "2026-11-03,openai/gpt-5,OpenAI,12000,3000,15000,0.09\n"),
-    },
-    "vertex_gcp/billing_csv": {
-        "provider": "vertex_gcp", "doc_type": "billing", "tier": "bill_fact", "live_bill_validated": 0,
-        "status": "template — header shape per GCP/Vertex Billing CSV export; live_bill_validated=0",
-        "file_name": "vertex-gcp-billing.csv",
-        "header": ["Usage start time", "Service description", "SKU description", "Usage amount", "Usage unit", "Cost", "Currency"],
-        "spec": {"tier": "bill_fact", "delimiter": ",", "header_row": 0, "skip_rows_containing": [],
-                 "columns": {"charged_at": {"col": "Usage start time"}, "description": {"col": "SKU description"},
-                             "quantity": {"col": "Usage amount"}, "unit": {"col": "Usage unit"},
-                             "amount": {"col": "Cost"}, "currency": {"col": "Currency"}}},
-        "fixture": ("Usage start time,Service description,SKU description,Usage amount,Usage unit,Cost,Currency\n"
-                    "2026-11-02,Vertex AI,Gemini 2.5 Pro Input Tokens,100000,token,0.125,USD\n"
-                    "2026-11-03,Vertex AI,Gemini 2.5 Pro Output Tokens,25000,token,0.250,USD\n"),
-    },
-    "local_runtime/codex_claude": {
-        "provider": "local_runtime", "doc_type": "usage", "tier": "platform_usage", "live_bill_validated": 0,
-        "status": "template — Verovo local Codex/Claude runtime rollup CSV; live_bill_validated=0",
-        "file_name": "local-runtime-usage.csv",
-        "header": ["date", "runtime", "session_id", "model", "input_tokens", "output_tokens", "total_tokens", "exec_count", "retry_count"],
-        "spec": {"tier": "platform_usage", "delimiter": ",", "header_row": 0, "skip_rows_containing": [],
-                 "columns": {"occurred_at": {"col": "date"}, "agent": {"col": "runtime"}, "tool": {"col": "model"},
-                             "quantity": {"col": "total_tokens"}, "unit": {"const": "token"}, "description": {"col": "session_id"}}},
-        "fixture": ("date,runtime,session_id,model,input_tokens,output_tokens,total_tokens,exec_count,retry_count\n"
-                    "2026-11-02,codex,ses-001,gpt-5,42000,9000,51000,14,1\n"
-                    "2026-11-03,claude,ses-002,claude-sonnet-4-5,31000,6200,37200,9,0\n"),
-    },
+    k: v for k, v in presets_mod.PRESETS.items()
+    if k in ("openrouter/usage_csv", "vertex_gcp/billing_csv", "local_runtime/codex_claude")
 }
 
 
@@ -103,7 +69,7 @@ def _dec(value: Any) -> Optional[Decimal]:
     return num if num.is_finite() else None
 
 def _money_str(value: Optional[Decimal]) -> Optional[str]:
-    return format(value.quantize(Decimal("0.01")), "f") if value is not None else None
+    return format(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f") if value is not None else None
 
 def _pct_change(prior: Optional[Decimal], current: Optional[Decimal]) -> Optional[float]:
     return round(float(((current - prior) / prior) * Decimal("100")), 2) if (prior is not None and current is not None and prior != 0) else None
@@ -348,7 +314,7 @@ def _unit_costs_from_report(report: Optional[Dict[str, Any]],
         if qty is not None and qty > 0 and amt is not None:
             amt_u[unit] += amt
             qty_u[unit] += qty
-    return {u: (amt_u[u] / qty_u[u]).quantize(Decimal("0.000001")) for u in sorted(qty_u) if qty_u[u] > 0}
+    return {u: (amt_u[u] / qty_u[u]).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP) for u in sorted(qty_u) if qty_u[u] > 0}
 
 
 def _diff_mappings(prior_conf: Optional[Dict[str, Any]],
@@ -472,14 +438,13 @@ def compare_period_cases(prior_case_dir: str | Path,
 
 
 def extended_presets() -> Dict[str, Dict[str, Any]]:
-    """Return existing OpenAI/Anthropic presets plus OpenRouter, Vertex/GCP & local runtime."""
+    """Return all canonical presets with live_bill_validated and computed fingerprint."""
     merged: Dict[str, Dict[str, Any]] = {}
-    for source_dict in (presets_mod.PRESETS, _EXTRA_PRESETS):
-        for name, item in source_dict.items():
-            copied = copy.deepcopy(item)
-            copied.setdefault("live_bill_validated", 0)
-            copied["fingerprint"] = format_fingerprint(copied["file_name"], copied["fixture"])
-            merged[name] = copied
+    for name, item in presets_mod.PRESETS.items():
+        copied = copy.deepcopy(item)
+        copied.setdefault("live_bill_validated", 0)
+        copied["fingerprint"] = format_fingerprint(copied["file_name"], copied["fixture"])
+        merged[name] = copied
     return merged
 
 

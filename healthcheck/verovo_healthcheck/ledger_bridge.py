@@ -14,6 +14,7 @@ LEDGER_COMMANDS = frozenset({
     "bill-candidate",
     "handoff",
     "close",
+    "usage",
     "usage-replay",
     "alloc",
     "acceptance",
@@ -41,7 +42,12 @@ def maybe_dispatch(argv: Sequence[str]) -> Optional[int]:
     """Dispatch ledger subcommands to `buyer_ledger.cli:main`, else return None."""
     if not argv or argv[0] not in LEDGER_COMMANDS:
         return None
-    forwarded = list(argv[1:]) if argv[0] == "ledger" else list(argv)
+    if argv[0] == "ledger":
+        forwarded = list(argv[1:])
+    elif argv[0] == "usage-replay":
+        forwarded = ["usage", "replay", *argv[1:]]
+    else:
+        forwarded = list(argv)
     cli_mod = _load_ledger_cli()
     if cli_mod is None:
         print(

@@ -30,7 +30,7 @@ import statistics
 import sys
 from collections import defaultdict
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -92,7 +92,7 @@ def _dec(value: Any) -> Optional[Decimal]:
 
 
 def _round4(value: Decimal) -> float:
-    return float(value.quantize(Decimal("0.0001")))
+    return float(value.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
 
 
 def _now_iso() -> str:
