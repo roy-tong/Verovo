@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import copy
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 from . import budget_control, monitor_state
@@ -12,7 +12,7 @@ RESULT_SCHEMA = "verovo.spend-forecast-result/1"
 
 
 def _money(value):
-    return format(value.quantize(Decimal("0.01")), "f")
+    return format(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")
 
 
 def _validate(spec):

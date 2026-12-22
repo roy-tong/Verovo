@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 from . import monitor_state
@@ -132,7 +132,7 @@ def evaluate(state_path, budget, *, now=None):
         "limit": _text(limit),
         "observed_spend": _text(spent),
         "remaining": _text(remaining),
-        "utilization": _text(utilization.quantize(Decimal("0.0001"))),
+        "utilization": _text(utilization.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)),
         "cost_state": "local_observed_not_final_bill",
         "coverage": {
             "matched_records": len(in_scope),

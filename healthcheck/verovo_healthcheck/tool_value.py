@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -32,7 +32,7 @@ def _dec(value) -> Optional[Decimal]:
 def _money(value) -> Optional[str]:
     if value is None:
         return None
-    return format(value.quantize(Decimal("0.01")), "f")
+    return format(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")
 
 
 def _bool(value) -> bool:

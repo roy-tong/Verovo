@@ -7,7 +7,7 @@ zero. Fully loaded cost is agent cost plus priced labor plus allocated overhead.
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Dict, Optional
 
 SCHEMA = "verovo.labor-rate-card/1"
@@ -87,14 +87,14 @@ def price_effort(effort_minutes: Any, role: str, rate_card: Any,
     hours = sum(minutes.values(), Decimal("0")) / Decimal(60)
     base = hours * rate["hourly_rate"]
     overhead = base * rate["overhead_rate"]
-    labor = (base + overhead).quantize(Decimal("0.01"))
+    labor = (base + overhead).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return {
         "status": "PRICED", "role": role, "currency": card["currency"],
-        "minutes": minutes, "hours": str(hours.quantize(Decimal("0.0001"))),
+        "minutes": minutes, "hours": str(hours.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)),
         "hourly_rate": str(rate["hourly_rate"]),
         "overhead_rate": str(rate["overhead_rate"]),
-        "base_labor_cost": str(base.quantize(Decimal("0.01"))),
-        "allocated_overhead": str(overhead.quantize(Decimal("0.01"))),
+        "base_labor_cost": str(base.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        "allocated_overhead": str(overhead.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
         "labor_cost": str(labor), "effective_date": effective,
         "source": rate["source"], "allocation_rule": rate["allocation_rule"],
     }
@@ -102,14 +102,14 @@ def price_effort(effort_minutes: Any, role: str, rate_card: Any,
 
 def fully_loaded_cost(agent_cost: Any, effort_minutes: Any, role: str,
                       rate_card: Any, on_date: Optional[str] = None) -> Dict[str, Any]:
-    agent = _dec(agent_cost, "agent_cost").quantize(Decimal("0.01"))
+    agent = _dec(agent_cost, "agent_cost").quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     priced = price_effort(effort_minutes, role, rate_card, on_date)
     if priced["status"] != "PRICED":
         return {"status": "UNKNOWN", "reason": priced["reason"],
                 "agent_cost": str(agent), "labor_cost": None,
                 "fully_loaded_cost": None}
     labor = Decimal(priced["labor_cost"])
-    total = (agent + labor).quantize(Decimal("0.01"))
+    total = (agent + labor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return {"status": "PRICED", "currency": priced["currency"],
             "agent_cost": str(agent), "labor_cost": str(labor),
             "fully_loaded_cost": str(total), "pricing": priced}

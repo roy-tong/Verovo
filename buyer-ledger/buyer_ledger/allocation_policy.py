@@ -111,7 +111,7 @@ def _dec(value: Any, field: str) -> Decimal:
 def _money(value: Optional[Decimal]) -> Optional[str]:
     if value is None:
         return None
-    return format(value.quantize(Decimal("0.0001")), "f")
+    return format(value.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), "f")
 
 
 def _csv_safe(value: Any) -> str:
@@ -492,19 +492,19 @@ def allocate(policy: Dict[str, Any], *, charges: Any, driver: Any,
     unallocated_items: List[Dict[str, Any]] = []
     for row in charge_rows:
         if row["category"] in excluded:
-            non_allocatable_items.append({
-                "charge_id": row["charge_id"], "category": row["category"],
-                "amount": _money(row["amount"]),
-                "reason": "EXCLUDED_CATEGORY"})
+            non_allocatable_items.append({"charge_id": row["charge_id"], "category": row["category"],
+                                          "amount": _money(row["amount"]), "reason": "EXCLUDED_CATEGORY"})
+            continue
+        if row["category"] == "overhead" and normalized["overhead_handling"] == "exclude":
+            non_allocatable_items.append({"charge_id": row["charge_id"], "category": row["category"],
+                                          "amount": _money(row["amount"]), "reason": "OVERHEAD_EXCLUDED"})
             continue
         if row["amount"] < 0 and normalized["negative_amount_handling"] == "reject":
-            raise AllocationError(
-                "negative charge %s rejected by policy" % row["charge_id"],
-                "NEGATIVE_AMOUNT_REJECTED")
+            raise AllocationError("negative charge %s rejected by policy" % row["charge_id"],
+                                  "NEGATIVE_AMOUNT_REJECTED")
         if row["amount"] < 0 and normalized["negative_amount_handling"] == "hold_unallocated":
-            non_allocatable_items.append({
-                "charge_id": row["charge_id"], "category": row["category"],
-                "amount": _money(row["amount"]), "reason": "NEGATIVE_HELD"})
+            non_allocatable_items.append({"charge_id": row["charge_id"], "category": row["category"],
+                                          "amount": _money(row["amount"]), "reason": "NEGATIVE_HELD"})
             continue
         allocatable.append(row)
 
@@ -544,14 +544,15 @@ def allocate(policy: Dict[str, Any], *, charges: Any, driver: Any,
     else:
         centers = sorted(driver_values)
         for row in allocatable:
+            if row["category"] == "idle" and normalized["idle_handling"] == "hold_unallocated":
+                unallocated_items.append({"charge_id": row["charge_id"], "cost_center": row["cost_center"] or None,
+                                          "amount": _money(row["amount"]), "reason": "IDLE_HELD_UNALLOCATED"})
+                continue
             if row["cost_center"]:
                 value = driver_values.get(row["cost_center"])
                 if not value:
-                    unallocated_items.append({
-                        "charge_id": row["charge_id"],
-                        "cost_center": row["cost_center"],
-                        "amount": _money(row["amount"]),
-                        "reason": "DRIVER_MISSING"})
+                    unallocated_items.append({"charge_id": row["charge_id"], "cost_center": row["cost_center"],
+                                              "amount": _money(row["amount"]), "reason": "DRIVER_MISSING"})
                     continue
                 _append_allocation(row, row["cost_center"], value,
                                    _round_amount(row["amount"], quantum, mode))
@@ -688,10 +689,8 @@ def _roi(policy: Dict[str, Any], economics: Optional[Dict[str, Any]],
     if cost == 0:
         return {"value": None, "reason": "ZERO_COST"}
     value = (benefit / cost).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-    return {"value": format(value, "f"),
-            "benefit_amount": _money(benefit),
-            "cost_amount": _money(cost),
-            "reason": None,
+    return {"value": format(value, "f"), "benefit_amount": _money(benefit),
+            "cost_amount": _money(cost), "reason": None,
             "note": "ROI 是可复核比值，不代表因果归因。"}
 
 

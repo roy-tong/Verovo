@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from . import tool_value
 
@@ -21,7 +21,7 @@ def _dec(value, label="value"):
 
 
 def _money(value):
-    return format(value.quantize(Decimal("0.01")), "f")
+    return format(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")
 
 
 def _instant(value):

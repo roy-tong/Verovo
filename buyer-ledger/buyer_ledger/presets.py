@@ -69,6 +69,89 @@ PRESETS = {
             "2026-10-03,claude-haiku-4-5,22000,3100,0,6000,0.12\n"
         ),
     },
+    "openrouter/usage_csv": {
+        "provider": "openrouter",
+        "doc_type": "usage",
+        "tier": "platform_usage",
+        "live_bill_validated": 0,
+        "status": "template — header shape per OpenRouter activity export; live_bill_validated=0",
+        "file_name": "openrouter-usage.csv",
+        "header": ["Date", "Model", "Provider", "Prompt tokens", "Completion tokens", "Total tokens", "Cost (USD)"],
+        "spec": {
+            "tier": "platform_usage",
+            "delimiter": ",",
+            "header_row": 0,
+            "skip_rows_containing": [],
+            "columns": {
+                "occurred_at": {"col": "Date"},
+                "tool": {"col": "Model"},
+                "quantity": {"col": "Total tokens"},
+                "unit": {"const": "token"},
+                "description": {"col": "Provider"},
+            },
+        },
+        "fixture": (
+            "Date,Model,Provider,Prompt tokens,Completion tokens,Total tokens,Cost (USD)\n"
+            "2026-11-02,anthropic/claude-sonnet-4.5,Anthropic,18000,4500,22500,0.12\n"
+            "2026-11-03,openai/gpt-5,OpenAI,12000,3000,15000,0.09\n"
+        ),
+    },
+    "vertex_gcp/billing_csv": {
+        "provider": "vertex_gcp",
+        "doc_type": "billing",
+        "tier": "bill_fact",
+        "live_bill_validated": 0,
+        "status": "template — header shape per GCP/Vertex Billing CSV export; live_bill_validated=0",
+        "file_name": "vertex-gcp-billing.csv",
+        "header": ["Usage start time", "Service description", "SKU description", "Usage amount", "Usage unit", "Cost", "Currency"],
+        "spec": {
+            "tier": "bill_fact",
+            "delimiter": ",",
+            "header_row": 0,
+            "skip_rows_containing": [],
+            "columns": {
+                "charged_at": {"col": "Usage start time"},
+                "description": {"col": "SKU description"},
+                "quantity": {"col": "Usage amount"},
+                "unit": {"col": "Usage unit"},
+                "amount": {"col": "Cost"},
+                "currency": {"col": "Currency"},
+            },
+        },
+        "fixture": (
+            "Usage start time,Service description,SKU description,Usage amount,Usage unit,Cost,Currency\n"
+            "2026-11-02,Vertex AI,Gemini 2.5 Pro Input Tokens,100000,token,0.125,USD\n"
+            "2026-11-03,Vertex AI,Gemini 2.5 Pro Output Tokens,25000,token,0.250,USD\n"
+        ),
+    },
+    "local_runtime/codex_claude": {
+        "provider": "local_runtime",
+        "doc_type": "usage",
+        "tier": "platform_usage",
+        "live_bill_validated": 0,
+        "status": "template — Verovo local Codex/Claude runtime rollup CSV; live_bill_validated=0",
+        "file_name": "local-runtime-usage.csv",
+        "header": ["date", "runtime", "session_id", "model", "input_tokens", "output_tokens", "total_tokens", "exec_count", "retry_count"],
+        "spec": {
+            "tier": "platform_usage",
+            "delimiter": ",",
+            "header_row": 0,
+            "skip_rows_containing": [],
+            "columns": {
+                "occurred_at": {"col": "date"},
+                "agent": {"col": "runtime"},
+                "tool": {"col": "model"},
+                "quantity": {"col": "total_tokens"},
+                "unit": {"const": "token"},
+                "description": {"col": "session_id"},
+            },
+        },
+        "fixture": (
+            "date,runtime,session_id,model,input_tokens,output_tokens,total_tokens,exec_count,retry_count\n"
+            "2026-11-02,codex,ses-001,gpt-5,42000,9000,51000,14,1\n"
+            "2026-11-03,claude,ses-002,claude-sonnet-4-5,31000,6200,37200,9,0\n"
+        ),
+    },
 }
 
 

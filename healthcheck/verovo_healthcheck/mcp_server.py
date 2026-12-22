@@ -32,7 +32,6 @@ from . import __version__
 from . import review
 from . import invoice_intake
 from . import period_intake
-from . import cost_drivers
 from . import optimization
 from . import budget_control
 from . import budget_recovery
@@ -100,11 +99,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "file": {"type": "string", "description": "local telemetry JSON, JSONL or CSV path"},
-                "source": {"type": "string", "enum": [
-                    "otel", "litellm", "ccusage", "ovo-eval", "ovo-task-result",
-                    "ovo-capability-usage", "ovo-result-receipt",
-                    "ovo-acceptance-record", "ovo-execution-usage",
-                ]},
+                "source": {"type": "string", "enum": list(telemetry_adapter.PARSERS.keys())},
                 "mappings": {"type": ["string", "object"],
                              "description": "explicit identity mapping object or local JSON path"},
             },
@@ -507,7 +502,7 @@ def handle(message):
         return {"jsonrpc": "2.0", "id": mid, "result": {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "verovo-mcp", "version": "0.1.0"},
+            "serverInfo": {"name": "verovo-mcp", "version": __version__},
         }}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": mid, "result": {}}
