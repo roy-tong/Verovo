@@ -286,6 +286,18 @@ class ExecutionUsageIntegrityTest(unittest.TestCase):
             execution_usage.merge_case(clean_case(), [usage_record(), other])
         self.assertIn("two products or providers", str(ctx.exception))
 
+    def test_split_batches_cannot_change_product_or_provider(self):
+        other = usage_record(usage_id="u-2", occurred_at="2026-12-14T09:40:00Z")
+        other["provider"]["provider_ref"] = "cloud-renderer"
+        for records in ((usage_record(), other), (other, usage_record())):
+            with self.subTest(order=[r["provider"]["provider_ref"] for r in records]):
+                first = execution_usage.merge_case(clean_case(), [records[0]])
+                snapshot = json.dumps(first, sort_keys=True)
+                with self.assertRaises(execution_usage.UsageBridgeError) as ctx:
+                    execution_usage.merge_case(first, [records[1]])
+                self.assertIn("two products or providers", str(ctx.exception))
+                self.assertEqual(snapshot, json.dumps(first, sort_keys=True))
+
     def test_prebuilt_records_cannot_skip_validation_or_dedup(self):
         broken = usage_record()
         broken["resources"]["tokens_in"] = float("nan")

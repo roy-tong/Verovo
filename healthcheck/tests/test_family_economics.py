@@ -301,6 +301,15 @@ class FamilyEconomicsAggregationTests(unittest.TestCase):
         self.assertIn("high_retry_zero_acceptance_loop", codes)
         self.assertIn("unattributed_spend", codes)
 
+    def test_resovo_usage_is_attributed_to_the_sixth_product(self):
+        record = _exec_usage(
+            product="resovo", task_id="task-res-1", run_id="run-res-1",
+            usage_id="u-res-1", capability_id="RES-ADVANCE", provider_ref="model-a",
+        )
+        report = family_economics.analyze_family_economics([record])
+        self.assertEqual(1, report["products"]["resovo"]["total_tasks"])
+        self.assertEqual(0, report["unattributed"]["total_tasks"])
+
     def test_fix01_cross_source_deduplication_and_summary_detail_suppression(self):
         # Same economic operation reported across 3 systems: execution-usage, telemetry, and task-result!
         op_id = "econ-op-call-001"

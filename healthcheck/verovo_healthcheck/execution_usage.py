@@ -315,6 +315,17 @@ def merge_case(base_case: Dict[str, Any], records: Sequence[Dict[str, Any]]) -> 
             continue
         for key, value in item.items():
             existing.setdefault(key, value)
+        for key, choose_earliest in (("started_at", True), ("ended_at", False)):
+            if not item.get(key):
+                continue
+            current = existing.get(key)
+            if not current:
+                existing[key] = item[key]
+                continue
+            item_stamp = parse_timestamp(item[key], "task.%s" % key)
+            current_stamp = parse_timestamp(current, "task.%s" % key)
+            if (item_stamp < current_stamp) if choose_earliest else (item_stamp > current_stamp):
+                existing[key] = item[key]
     runs = {item["run_id"]: item for item in merged.get("runs") or []}
     for item in fragment["runs"]:
         existing = runs.get(item["run_id"])
@@ -323,7 +334,18 @@ def merge_case(base_case: Dict[str, Any], records: Sequence[Dict[str, Any]]) -> 
             continue
         if existing.get("task_id") and existing["task_id"] != item["task_id"]:
             raise UsageBridgeError("run %r points to two tasks" % item["run_id"])
-        existing.setdefault("task_id", item["task_id"])
+        for field in ("agent", "model"):
+            if existing.get(field) and item.get(field) and existing[field] != item[field]:
+                raise UsageBridgeError(
+                    "run %r points to two products or providers (%s/%s vs %s/%s)"
+                    % (item["run_id"], existing.get("agent"), existing.get("model"),
+                       item.get("agent"), item.get("model")))
+        for key, value in item.items():
+            existing.setdefault(key, value)
+        if item.get("started_at"):
+            current_start = existing.get("started_at")
+            if not current_start or parse_timestamp(item["started_at"], "run.started_at") < parse_timestamp(current_start, "run.started_at"):
+                existing["started_at"] = item["started_at"]
     usage = {item["usage_id"]: item for item in merged.get("usage") or []}
     for item in fragment["usage"]:
         existing = usage.get(item["usage_id"])
