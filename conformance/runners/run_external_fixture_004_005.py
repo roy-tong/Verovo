@@ -6,15 +6,26 @@ Source: fixtures cut 2026-10-13 from the live Metrecept pipe by Ivan Karpusheff
 under the existing conformance collaboration. Claim boundary per each fixture's
 CLAIM_BOUNDARY.md: the boundary is theirs to state, the recomputation is ours.
 
-This runner INDEPENDENTLY recomputes every check from the raw fixture bytes and
-the fetched key directory. It never reads the fixture's embedded `guards` block
-for a verdict — that block is the contributor's own claim, not evidence here.
+This runner INDEPENDENTLY recomputes every check from the raw JWS bytes (signed
+protected header and payload segments). It never reads the fixture's embedded
+`guards` block for a verdict — that block is the contributor's own claim, not
+evidence here. `decoded_payload` and `jws_header` in the fixture are checked for
+equality with the decoded JWS segments before being used.
+
+Key resolution modes:
+  - default (offline): verifies against the pinned 2026-10-16 key directory copies
+    next to the fixtures. Deterministic and network-free; suitable for CI.
+  - --live: verifies strictly against the live key directory at
+    api.metrecept.co.uk/.well-known/http-message-signatures-directory. It fails
+    (exit 1) if the live fetch fails, if any fixture kid is missing from the live
+    directory, if a kid's key bytes differ from the pinned copy for that kid, or
+    if any key used fails RFC 7638 thumbprint binding. It never falls back to
+    pinned keys after a live failure or mismatch.
 
 Method notes:
-  - Signatures: Ed25519 (EdDSA) over the JWS signing input, public key from
-    api.metrecept.co.uk/.well-known/http-message-signatures-directory (pinned
-    copy next to each fixture; --live re-fetches and cross-checks).
-  - kid: RFC 7638 thumbprint of the Ed25519 JWK, recomputed here.
+  - Signatures: Ed25519 (EdDSA) over the JWS signing input; protected header must
+    carry alg="EdDSA" and kid equal to the key-directory kid and RFC 7638
+    thumbprint of the key used.
   - Money: Decimal, never float accumulation.
   - Canonical JSON (response_sha256 rule, from the -005 field semantics):
     sorted keys, no whitespace, UTF-8, non-ASCII unescaped.
@@ -28,9 +39,10 @@ certification of the live service, and says nothing about crossings outside
 this run. Per -005's stated boundary, a JSON-carriage digest and a streamed-
 carriage digest of one stored body MAY honestly differ; this runner compares
 JSON to JSON and stream to stream, and records the cross-carriage difference
-as a boundary, not a failure.
+as an informational boundary row ([INFO] BNDRY), never as a pass/fail guard.
 
-Exit 0 = all guards pass.
+Exit 0 iff every non-informational check passes (including negative controls
+M1–M4 and, under --live, LIVE1).
 """
 from __future__ import annotations
 
@@ -75,45 +87,159 @@ def rfc7638_thumbprint(jwk: dict) -> str:
 
 
 def check(gid: str, desc: str, ok: bool, detail: str = "") -> bool:
+    ok = bool(ok)
     RESULTS.append((gid, desc, ok, detail))
     print(f"[{'PASS' if ok else 'FAIL'}] {gid} {desc}" + (f" — {detail}" if detail else ""))
     return ok
 
 
+def info(gid: str, desc: str, detail: str = "") -> None:
+    print(f"[INFO] {gid} {desc}" + (f" — {detail}" if detail else ""))
+
+
+def jws_segments(raw_jws: str) -> tuple:
+    if not isinstance(raw_jws, str):
+        raise ValueError("raw_jws must be a string")
+    parts = raw_jws.split(".")
+    if len(parts) != 3 or any(not p for p in parts):
+        raise ValueError("compact JWS must have 3 non-empty segments")
+    return parts
+
+
+def protected_header(raw_jws: str) -> dict:
+    h_b64, _, _ = jws_segments(raw_jws)
+    hdr = json.loads(b64u_decode(h_b64))
+    if not isinstance(hdr, dict):
+        raise ValueError("JWS protected header is not an object")
+    return hdr
+
+
+def jws_payload(raw_jws: str) -> dict:
+    _, p_b64, _ = jws_segments(raw_jws)
+    payload = json.loads(b64u_decode(p_b64))
+    if not isinstance(payload, dict):
+        raise ValueError("JWS payload is not an object")
+    return payload
+
+
 def jws_verify(raw_jws: str, ed_pub, expected_kid: str) -> bool:
-    """Ed25519 detached-payload-free compact JWS: verify over 'h.p'."""
-    h_b64, p_b64, s_b64 = raw_jws.split(".")
-    signing_input = f"{h_b64}.{p_b64}".encode()
+    """Verify compact JWS signature, protected kid and alg=EdDSA."""
     try:
-        ed_pub.verify(b64u_decode(s_b64), signing_input)
+        h_b64, p_b64, s_b64 = jws_segments(raw_jws)
+        hdr = protected_header(raw_jws)
+        if hdr.get("kid") != expected_kid or hdr.get("alg") != "EdDSA":
+            return False
+        ed_pub.verify(b64u_decode(s_b64), f"{h_b64}.{p_b64}".encode("ascii"))
         return True
     except Exception:
         return False
 
 
-def load_keys(live: bool):
-    """Return (keys_by_kid, source_note). Pinned fallback; live cross-check."""
+def verify_record(rec: dict, keys: dict) -> bool:
+    """Verify a fixture receipt against `keys` with full JWS-to-JSON binding.
+
+    Resolves the key by the SIGNED protected header's kid, requires kid == RFC
+    7638 thumbprint, and requires the fixture's plain `decoded_payload` and
+    `jws_header` mirror fields to match the signed JWS segments.
+    """
+    try:
+        raw_jws = rec["raw_jws"]
+        hdr = protected_header(raw_jws)
+        kid = hdr.get("kid")
+        if not isinstance(kid, str) or kid not in keys:
+            return False
+        if keys[kid][1] != kid:
+            return False
+        mirror_hdr = rec.get("jws_header") or {}
+        if mirror_hdr.get("kid") != kid or mirror_hdr.get("alg") != hdr.get("alg"):
+            return False
+        if jws_payload(raw_jws) != rec.get("decoded_payload"):
+            return False
+        return jws_verify(raw_jws, keys[kid][0], kid)
+    except Exception:
+        return False
+
+
+def parse_key_directory(doc: dict) -> dict:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-    def parse(doc: dict) -> dict:
-        out = {}
-        for jwk in doc["keys"]:
-            key = Ed25519PublicKey.from_public_bytes(b64u_decode(jwk["x"]))
-            out[jwk["kid"]] = (key, rfc7638_thumbprint(jwk), jwk)
-        return out
+    if not isinstance(doc, dict) or not isinstance(doc.get("keys"), list):
+        raise ValueError("key directory JSON must contain a keys array")
+    out: dict = {}
+    for jwk in doc["keys"]:
+        if not isinstance(jwk, dict) or jwk.get("kty") != "OKP" or jwk.get("crv") != "Ed25519":
+            raise ValueError("only Ed25519 (OKP) keys are supported in the key directory")
+        kid = jwk["kid"]
+        key = Ed25519PublicKey.from_public_bytes(b64u_decode(jwk["x"]))
+        if kid in out and out[kid][2].get("x") != jwk["x"]:
+            raise ValueError(f"duplicate kid with conflicting key bytes: {kid}")
+        out[kid] = (key, rfc7638_thumbprint(jwk), jwk)
+    return out
 
-    pinned = parse(json.loads((V004 / "key-directory-fetched-20261016.json").read_text()))
-    note = f"pinned 2026-10-16 fetch ({len(pinned)} key)"
-    if live:
-        try:
-            with urllib.request.urlopen(KEY_DIR_URL, timeout=15) as r:
-                live_doc = json.loads(r.read())
-            live_keys = parse(live_doc)
-            same = {k: v[2] for k, v in pinned.items()} == {k: v[2] for k, v in live_keys.items()}
-            note = f"live fetch matches pinned copy: {same}"
-        except Exception as exc:
-            note = f"live fetch FAILED ({exc}); using pinned copy"
-    return pinned, note
+
+def load_pinned() -> dict:
+    """Load and cross-check both fixtures' pinned key-directory copies."""
+    merged: dict = {}
+    for vec_dir in (V004, V005):
+        part = parse_key_directory(
+            json.loads((vec_dir / "key-directory-fetched-20261016.json").read_text()))
+        for kid, entry in part.items():
+            if kid in merged and merged[kid][2].get("x") != entry[2].get("x"):
+                raise ValueError(f"V004 and V005 pinned key directories disagree on kid {kid}")
+            merged[kid] = entry
+    return merged
+
+
+def fixture_kids() -> set:
+    """All protected-header kids required by the -004 and -005 fixtures."""
+    kids: set = set()
+    fx4 = json.loads((V004 / "agentmeasure_iwasinnam_join_fixture_004.json").read_text())
+    for r in fx4["crossing_receipts"] + [fx4["session_receipt"]]:
+        kids.add(protected_header(r["raw_jws"])["kid"])
+    fx5 = json.loads((V005 / "agentmeasure_iwasinnam_replay_fixture_005.json").read_text())
+    for r in fx5["json_receipts"] + fx5["streamed_receipts"]:
+        kids.add(protected_header(r["raw_jws"])["kid"])
+    return kids
+
+
+def _default_fetch(url: str) -> dict:
+    with urllib.request.urlopen(url, timeout=15) as r:
+        return json.loads(r.read())
+
+
+def load_keys(live: bool, fetcher=None):
+    """Return (keys_by_kid, source_note, live_meta).
+
+    Offline returns pinned keys with live_meta=None. Live returns ONLY live keys
+    (never merged with pinned) and a live_meta dict for the LIVE1 check.
+    """
+    pinned = load_pinned()
+    if not live:
+        return pinned, f"pinned 2026-10-16 key directory (offline, {len(pinned)} key)", None
+
+    fetch = fetcher or _default_fetch
+    try:
+        live_keys = parse_key_directory(fetch(KEY_DIR_URL))
+    except Exception as exc:
+        return {}, f"live fetch FAILED ({exc})", {
+            "ok": False, "error": f"{type(exc).__name__}: {exc}",
+            "missing_kids": [], "mismatch_kids": [], "bad_thumbprint_kids": [],
+            "key_count": 0,
+        }
+
+    kids = fixture_kids()
+    missing = sorted(k for k in kids if k not in live_keys)
+    mismatch = sorted(k for k in kids if k in live_keys and k in pinned
+                      and live_keys[k][2].get("x") != pinned[k][2].get("x"))
+    bad_thumb = sorted(k for k in kids if k in live_keys and live_keys[k][1] != k)
+    ok = not (missing or mismatch or bad_thumb) and bool(kids)
+    note = f"live key directory ({len(live_keys)} keys, strict live-only)"
+    live_meta = {
+        "ok": ok, "error": None, "missing_kids": missing,
+        "mismatch_kids": mismatch, "bad_thumbprint_kids": bad_thumb,
+        "key_count": len(live_keys),
+    }
+    return live_keys, note, live_meta
 
 
 def money(v) -> Decimal:
@@ -129,10 +255,8 @@ def run_004(keys, note) -> bool:
     sp = session["decoded_payload"]
     ok = True
 
-    ok &= check("A1", f"all 5 JWS verify vs key directory ({note}); kid = RFC 7638 thumbprint",
-                all(jws_verify(r["raw_jws"], keys[r["jws_header"]["kid"]][0],
-                               r["jws_header"]["kid"]) for r in receipts + [session])
-                and all(keys[k][1] == k for k in keys))
+    ok &= check("A1", f"all 5 JWS verify vs key directory ({note}); signed kid/alg, payload bytes and RFC 7638 thumbprint bound",
+                all(verify_record(r, keys) for r in receipts + [session]))
 
     ok &= check("A2", "event_count == number of tagged member receipts",
                 sp["event_count"] == len(tagged),
@@ -174,8 +298,7 @@ def run_004(keys, note) -> bool:
         return (sp["event_count"] == len(members)
                 and money(sp["pipe_usd"]) == sum((money(m["pipe_usd"]) for m in members), Decimal(0)))
 
-    sig_still_ok = jws_verify(session["raw_jws"], keys[session["jws_header"]["kid"]][0],
-                              session["jws_header"]["kid"])
+    sig_still_ok = verify_record(session, keys)
     payloads = [r["decoded_payload"] for r in tagged]
     ok &= check("M1", "drop a member -> join fails, session signature still verifies",
                 sig_still_ok and not join_holds(payloads[:2]))
@@ -220,9 +343,8 @@ def run_005(keys, note) -> bool:
     jrs, srs = fx["json_receipts"], fx["streamed_receipts"]
     ok = True
 
-    ok &= check("B1", f"all 5 JWS verify vs key directory ({note})",
-                all(jws_verify(r["raw_jws"], keys[r["jws_header"]["kid"]][0],
-                               r["jws_header"]["kid"]) for r in jrs + srs))
+    ok &= check("B1", f"all 5 JWS verify vs key directory ({note}); signed kid/alg, payload bytes and RFC 7638 thumbprint bound",
+                all(verify_record(r, keys) for r in jrs + srs))
 
     def dig(r):
         return r["decoded_payload"]["request_sha256"], r["decoded_payload"]["response_sha256"]
@@ -254,28 +376,40 @@ def run_005(keys, note) -> bool:
     ok &= check("B8", "five crossings, five distinct meter_event_ids (a replay is summed, never merged)",
                 len(meters) == 5 and len(set(meters)) == 5)
 
-    # Cross-carriage boundary: NOT a claim. Record it explicitly.
+    # Cross-carriage boundary: informational only, never a pass/fail verdict row.
     differs = dig(fill)[1] != dig(s_fill)[1]
-    check("BNDRY", "JSON digest differs from streamed digest of the same body — expected per "
-          "claim boundary (stream drops provider extras); recorded, not failed", differs)
+    info("BNDRY", "JSON digest differs from streamed digest of the same body — expected per "
+         "claim boundary (stream drops provider extras); recorded, not gated",
+         f"digests_differ={differs}")
 
     mutated = {**fill["served_body"], "model": "mutated"}
-    check("M4", "one mutated served byte -> recomputed digest leaves the receipt",
-          sha256_hex(canonical(mutated)) != fill["decoded_payload"]["response_sha256"])
+    ok &= check("M4", "one mutated served byte -> recomputed digest leaves the receipt",
+                sha256_hex(canonical(mutated)) != fill["decoded_payload"]["response_sha256"])
     return ok
 
 
-def main() -> int:
+def main(argv=None, fetcher=None) -> int:
+    RESULTS.clear()
     ap = argparse.ArgumentParser()
-    ap.add_argument("--live", action="store_true", help="re-fetch the key directory live")
-    args = ap.parse_args()
-    keys, note = load_keys(args.live)
+    ap.add_argument("--live", action="store_true",
+                    help="verify strictly against the live key directory (no pinned fallback)")
+    args = ap.parse_args(argv)
+    keys, note, live_meta = load_keys(args.live, fetcher=fetcher)
     print(f"key directory: {note}")
-    ok = run_004(keys, note) & run_005(keys, note)
-    fails = [r for r in RESULTS if not r[2] and not r[0].startswith(("BNDRY", "M"))]
-    print(f"\n{len(RESULTS)} checks, {len(fails)} hard failures"
-          + (" — ALL PASS" if not fails else ""))
-    return 0 if ok and not fails else 1
+    ok = True
+    if live_meta is not None:
+        detail = (f"keys={live_meta['key_count']}, missing={live_meta['missing_kids']}, "
+                  f"mismatch_vs_pinned={live_meta['mismatch_kids']}, "
+                  f"thumbprint_mismatch={live_meta['bad_thumbprint_kids']}")
+        if live_meta["error"]:
+            detail += f", error={live_meta['error']}"
+        ok &= check("LIVE1", "live key directory alone resolves all fixture kids with matching pinned bytes and RFC 7638 kids",
+                    live_meta["ok"], detail)
+    ok = (run_004(keys, note) & run_005(keys, note) & ok)
+    fails = [r for r in RESULTS if not r[2]]
+    print(f"\n{len(RESULTS)} checks, {len(fails)} failures"
+          + (" — ALL PASS" if not fails and ok else " — FAILED"))
+    return 0 if (ok and not fails) else 1
 
 
 if __name__ == "__main__":

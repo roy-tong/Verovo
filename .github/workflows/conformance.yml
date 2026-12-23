@@ -144,6 +144,10 @@ jobs:
       - name: "SSE usage conformance (SSE-001: Anthropic message_start input bucket)"
         run: |
           python3 conformance/runners/run_sse_usage.py
+      - name: "External fixture conformance (iwasinnam-004/-005: offline pinned-key recomputation + runner regression tests)"
+        run: |
+          python3 -m pip install cryptography
+          python3 conformance/runners/run_external_fixture_004_005.py
       - name: "Aggregate-join conformance (VSS-1 S-9: an aggregate is evidence only if it reconciles to its members)"
         run: |
           python3 conformance/runners/run_aggregate_join.py
