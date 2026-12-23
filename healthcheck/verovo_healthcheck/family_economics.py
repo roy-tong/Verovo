@@ -1,4 +1,4 @@
-"""Cross-family task economics aggregator across all 5 OVO products (VER-01 / FIX-01 / FIX-02).
+"""Cross-family task economics aggregator across all 6 OVO products (VER-01 / FIX-01 / FIX-02).
 
 Aggregates execution usage, telemetry batches, task results, result receipts,
 acceptance records, optional local Codex/Claude runtime probes, and explicitly
@@ -40,7 +40,7 @@ from . import discover as discover_mod
 from . import telemetry_adapter
 
 SCHEMA = "verovo.family-task-economics/1"
-OVO_PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo")
+OVO_PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo")
 HUMAN_PHASES = ("supervision", "confirmation", "rework", "acceptance")
 BOUNDARY = (
     "estimated_spend_usd derives from non-financialized telemetry/usage "

@@ -1,3 +1,15 @@
+## 1.14.2 — 2026-12-23
+
+### Fixed
+
+- Execution-usage `merge_case` now enforces the same task/product/provider identity across batches as within one batch, independent of import order, and merges task/run windows chronologically.
+- Allocation charge inputs normalize category case, count exact repeated charge-line identities once, reject changed content at one identity, and support explicit supplier `line_id`/`bill_line_id` values for legitimate multi-line charges.
+- Resovo execution usage joins the six-product family economics projection instead of falling into unattributed tasks.
+
+### Verification
+
+- 951 healthcheck tests, selftest, 464 buyer-ledger tests and all metric/conformance vectors pass; Python 3.12 standalone and family wheel installation checks pass.
+
 ## 1.14.1 — 2026-12-18
 
 ### Fixed

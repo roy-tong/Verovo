@@ -235,6 +235,25 @@ class AllocationPolicyTest(unittest.TestCase):
         self.assertEqual(caught.exception.code, "NEGATIVE_AMOUNT_REJECTED")
 
     # -- VN2-09 ----------------------------------------------------------
+    def test_vn2_08b_duplicate_charge_identity_and_category_normalization(self):
+        row = {"charge_id": "line-1", "amount": "100.00", "category": "usage"}
+        duplicate = _run(_approved(), charges={"currency": "USD", "charges": [row, dict(row)]})
+        self.assertEqual("100.0000", duplicate["totals"]["allocated"])
+        self.assertTrue(duplicate["identity"]["holds"])
+
+        with self.assertRaises(ap.AllocationError) as caught:
+            _run(_approved(), charges={"currency": "USD", "charges": [row, dict(row, amount="120.00")]})
+        self.assertEqual("CHARGE_ID_CONFLICT", caught.exception.code)
+
+        separate = _run(_approved(), charges={"currency": "USD", "charges": [
+            dict(row, line_id="1"), dict(row, line_id="2", amount="120.00"),
+        ]})
+        self.assertEqual("220.0000", separate["totals"]["allocated"])
+
+        overhead = _run(_approved(), charges={"currency": "USD", "charges": [dict(row, category="Overhead")]})
+        self.assertEqual("0.0000", overhead["totals"]["allocated"])
+        self.assertEqual("100.0000", overhead["totals"]["non_allocatable"])
+
     def test_vn2_09_unapproved_draft_only(self):
         result = _run(_policy())
         self.assertEqual(result["status"], "draft_only")
