@@ -78,6 +78,31 @@ Runner: `conformance/runners/run_external_fixture_004_005.py` (exit 0).
 
 ## Reproduce
 
+Offline pinned-key mode (network-free, CI-gated, verifies against the pinned
+2026-10-16 key-directory copies next to the fixtures):
+
+```bash
+python3 conformance/runners/run_external_fixture_004_005.py
+```
+
+Strict live mode (verifies against live keys only — fails with exit 1 if the
+live fetch fails, a fixture `kid` is absent from the live directory, a `kid`'s
+key bytes differ from the pinned copy, or any JWS fails live-key verification):
+
 ```bash
 python3 conformance/runners/run_external_fixture_004_005.py --live
 ```
+
+2026-12-24 runner fix note (leaves the 2026-10-16 receipt above unchanged):
+- Fixed three false-green / binding defects in the runner: `--live` previously
+  printed `live fetch matches pinned copy: False` and still exited 0 on the
+  pinned keys; `M4` failures were ignored by both `ok` and the `fails` filter;
+  `jws_verify` ignored `expected_kid` and never decoded the signed protected
+  header or bound `decoded_payload` to the JWS payload segment. BNDRY is now an
+  explicit `[INFO]` boundary row, never printed as a non-gating `[FAIL]`.
+- Verified against the live key directory on 2026-12-24 after Metrecept
+  re-published October's retired key: live directory serves three Ed25519 keys
+  (active `M-PUkBdc…`, retired `MQjBIJb…`, retired `M7sdUOF3…`), all with
+  `kid == RFC 7638 thumbprint`. Strict `--live` (live keys only, no pinned
+  fallback for verification) passes all checks; `conformance.yml` now runs the
+  offline mode in `spec-conformance`.
