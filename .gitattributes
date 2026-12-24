@@ -1,0 +1,2 @@
+# Hash-pinned frozen fixtures must keep exact bytes on all platforms (no CRLF conversion).
+healthcheck/verovo_healthcheck/fixtures/fiqa-frozen-144/* -text

@@ -15,7 +15,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Dict, List
 
-from .telemetry_adapter import BATCH_SCHEMA, _row, _text
+from .telemetry_adapter import BATCH_SCHEMA, _candidate_fields, _row, _text
 
 SCHEMA = "verovo.telemetry-observation/1"
 BOUNDARY = ("OVO 运行事件是 Provider-side Evidence，不是买方核验；"
@@ -116,6 +116,7 @@ def from_capability_usage(row: Dict[str, Any]) -> Dict[str, Any]:
             "buyer_acceptance_verified": False,
             "financialized": False,
         },
+        candidate=_candidate_fields(row),
     )
     observed["candidate_kind"] = _candidate_kind(event_type)
     observed["duration_ms"] = execution.get("duration_ms")

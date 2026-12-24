@@ -1,6 +1,6 @@
-conversation_id,human_agent_participated,issue_addressed,customer_recontacted_within_window,vendor_billed
-c-101,N,Y,N,Y
-c-102,N,Y,Y,Y
-c-103,Y,Y,N,Y
-c-104,N,Y,N,N
-c-105,N,N,N,N
+conversation_id,human_agent_participated,handoff_type,issue_addressed,customer_recontacted_within_window,vendor_billed
+c-101,N,,Y,N,Y
+c-102,N,,Y,Y,Y
+c-103,Y,default_escalation,Y,N,Y
+c-104,N,,Y,N,N
+c-105,N,,N,N,N

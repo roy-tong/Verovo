@@ -103,10 +103,10 @@ class TestRecountParity(unittest.TestCase):
         import tempfile
         tmp = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False,
                                           encoding="utf-8", newline="")
-        tmp.write("conversation_id,human_agent_participated,issue_addressed,"
+        tmp.write("conversation_id,human_agent_participated,handoff_type,issue_addressed,"
                   "customer_recontacted_within_window,vendor_billed\n")
-        tmp.write("demo-1,Y,Y,N,Y\n")
-        tmp.write("demo-1,Y,Y,N,Y\n")
+        tmp.write("demo-1,Y,default_escalation,Y,N,Y\n")
+        tmp.write("demo-1,Y,default_escalation,Y,N,Y\n")
         tmp.close()
         self.addCleanup(lambda: os.path.exists(tmp.name) and os.unlink(tmp.name))
         self._assert_parity(tmp.name, "intercom")

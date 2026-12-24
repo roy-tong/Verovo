@@ -1,0 +1,28 @@
+{
+  "schema": "verovo.fiqa-frozen-source-manifest/1",
+  "dataset": "BEIR FiQA test split with frozen local replay (arm=ALL)",
+  "source_files": {
+    "replication_sha256": "383f8574b2c7ee361cfcf641ffb3136ba13d3d36330216b996da3eb60165516f",
+    "qrels_sha256": "32c7df99ed21252fdfb2cf3f5673502a8d245ee0c44c4a133570d92ce2b3ad02",
+    "model": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+    "plan_arms": [
+      "ALL",
+      "KEEP_A",
+      "KEEP_B"
+    ]
+  },
+  "task_count": 144,
+  "expected": {
+    "first_page_hits": 42,
+    "all_candidates_hits": 49,
+    "retained_top5_hits": 41,
+    "added_hits": 4,
+    "merge_displaced_hits": 5,
+    "slot_1_selection_rate": "141/144"
+  },
+  "fixture_sha256": {
+    "fiqa-all-decisions.jsonl": "0b8a6578172632227052910cd1c9b57964e060d08d71dcff19022f57859c2ccb",
+    "fiqa-qrels-all.tsv": "0a401411476fd4d3799314887d00e60733a3f57e680252192e7cea2a489378ff"
+  },
+  "boundary": "Observed frozen research replay; it is not a live buyer period and does not establish buyer acceptance."
+}

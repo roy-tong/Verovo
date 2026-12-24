@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -19,6 +20,59 @@ def _now():
 def _hash(value):
     canonical = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def permute_presented_candidates(row):
+    if not isinstance(row, dict):
+        raise ValueError("decision must be an object")
+    presented = row.get("presented_candidate_ids")
+    order = row.get("presentation_order")
+    if not isinstance(presented, list) or not presented or not isinstance(order, dict) or not order:
+        raise ValueError("slot permutation requires presented candidates and presentation_order")
+    ranked = sorted(presented, key=lambda candidate: order.get(candidate, len(order) + 1))
+    count = len(ranked)
+    permuted = dict(row)
+    permuted["presented_candidate_ids"] = list(reversed(ranked))
+    permuted["presentation_order"] = {
+        candidate: count - index for index, candidate in enumerate(ranked)
+    }
+    identifiers = row.get("option_identifiers")
+    if isinstance(identifiers, dict):
+        permuted["option_identifiers"] = {
+            candidate: "option_%d" % (count - index)
+            for index, candidate in enumerate(ranked)
+        }
+    permuted["intervention"] = "slot_permutation"
+    permuted["source_decision_id"] = row.get("decision_id")
+    return permuted
+
+
+def plan_slot_permutations(decisions, *, sample_rate=0.15, seed=20261223):
+    if isinstance(sample_rate, bool) or not isinstance(sample_rate, (int, float)) \
+            or not 0.15 <= sample_rate <= 0.20:
+        raise ValueError("slot permutation sample_rate must be between 0.15 and 0.20")
+    rows = list(decisions or [])
+    if not rows:
+        raise ValueError("slot permutation requires decisions")
+    sample_count = max(1, int(round(len(rows) * sample_rate)))
+    rng = random.Random(seed)
+    selected = set(rng.sample(range(len(rows)), sample_count))
+    interventions = []
+    controls = []
+    for index, row in enumerate(rows):
+        if index in selected:
+            interventions.append(permute_presented_candidates(row))
+        else:
+            controls.append(row)
+    return {
+        "sample_rate": sample_rate,
+        "sample_count": sample_count,
+        "population_count": len(rows),
+        "seed": seed,
+        "interventions": interventions,
+        "controls": controls,
+        "mode": "pre_registered_protocol",
+    }
 
 
 def _validate(spec):

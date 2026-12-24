@@ -16,6 +16,7 @@ Three entry points:
 
 import datetime
 import json
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 # ---------------------------------------------------------------------------
@@ -498,3 +499,17 @@ def to_json_export(report: Dict[str, Any]) -> Dict[str, Any]:
     exported["recommendations"] = recommendations
 
     return exported
+
+def write_distribution_diagnostic(document, json_path, html_path=None):
+    if document.get("schema") != "verovo.provider-distribution-diagnostic/1":
+        raise ValueError("invalid provider distribution diagnostic")
+    json_target = Path(json_path)
+    html_target = Path(html_path) if html_path else None
+    if json_target.exists() or (html_target and html_target.exists()):
+        raise FileExistsError("diagnostic outputs are never overwritten")
+    rendered = json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    json_target.write_text(rendered, encoding="utf-8")
+    if html_target:
+        from . import report_html
+        html_target.write_text(report_html.provider_diagnostic_html(document), encoding="utf-8")
+    return {"json": str(json_target), "html": str(html_target) if html_target else None}

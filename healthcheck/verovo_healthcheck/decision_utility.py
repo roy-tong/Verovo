@@ -15,6 +15,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import experiment_runner
+
 SCHEMA = "verovo.decision-utility/1"
 
 
@@ -181,3 +183,179 @@ def render(payload: Dict[str, Any]) -> str:
         payload["boundary"],
     ])
     return "\n".join(lines) + "\n"
+
+
+SAMPLING_DIAGNOSIS_SCHEMA = "verovo.sampling-diagnosis/1"
+
+
+def _selected_slot(row):
+    selected = str(row.get("selected_candidate_id") or "").strip()
+    order = row.get("presentation_order")
+    if not selected or not isinstance(order, dict) or selected not in order:
+        return None
+    slot = order[selected]
+    if isinstance(slot, bool) or not isinstance(slot, int) or slot < 1:
+        raise DecisionUtilityError("presentation_order must contain 1-based integer slots")
+    return slot
+
+
+def _returned_candidates(row):
+    raw = row.get("returned_candidates")
+    if raw is None:
+        raw = row.get("retrieved_candidate_ids")
+    if not isinstance(raw, list):
+        raise DecisionUtilityError("merge ablation requires returned_candidates or retrieved_candidate_ids")
+    result = []
+    for index, item in enumerate(raw):
+        if isinstance(item, str) and item.strip():
+            result.append({"candidate_id": item.strip(), "_input_index": index})
+        elif isinstance(item, dict) and str(item.get("candidate_id") or "").strip():
+            result.append({**item, "_input_index": index})
+        else:
+            raise DecisionUtilityError("returned candidates need stable candidate_id values")
+    return result
+
+
+def _merge_retained(row, quota, dedup_strategy):
+    candidates = _returned_candidates(row)
+    merged_order = row.get("merged_context_order") or row.get("presentation_order") or {}
+    ordered = sorted(candidates, key=lambda item: (
+        merged_order.get(item["candidate_id"], len(candidates) + 1), item["_input_index"]))
+    retained = []
+    seen = set()
+    for item in ordered:
+        key = item.get(dedup_strategy)
+        if dedup_strategy != "candidate_id" and not key:
+            key = "unobservable:%s" % item["candidate_id"]
+        if key in seen:
+            continue
+        seen.add(key)
+        retained.append(item["candidate_id"])
+        if len(retained) >= quota:
+            break
+    return retained
+
+
+def sampling_diagnosis(decisions, *, slot_sample_rate=0.15, merge_quotas=(1, 3, 5),
+                       dedup_strategies=("candidate_id", "content_fingerprint", "same_origin_cluster"),
+                       seed=20261223):
+    rows = list(decisions or [])
+    if not rows:
+        raise DecisionUtilityError("sampling diagnosis requires decisions")
+    slot_rows = [
+        row for row in rows
+        if isinstance(row.get("presented_candidate_ids"), list)
+        and row["presented_candidate_ids"]
+        and isinstance(row.get("presentation_order"), dict)
+        and row["presentation_order"]
+    ]
+    plan = (experiment_runner.plan_slot_permutations(
+        slot_rows, sample_rate=slot_sample_rate, seed=seed) if slot_rows else {
+            "sample_rate": slot_sample_rate, "sample_count": 0,
+            "population_count": 0, "seed": seed, "interventions": [], "controls": [],
+        })
+    original_by_id = {
+        str(row.get("decision_id")): row for row in rows
+    }
+    baseline_first = 0
+    baseline_observed = 0
+    permuted_first = 0
+    permuted_observed = 0
+    same_candidate = 0
+    candidate_observed = 0
+    for intervention in plan["interventions"]:
+        original = original_by_id[str(intervention.get("source_decision_id"))]
+        baseline_slot = _selected_slot(original)
+        if baseline_slot is not None:
+            baseline_observed += 1
+            baseline_first += int(baseline_slot == 1)
+        observed = original.get("permutation_observation")
+        if not isinstance(observed, dict):
+            continue
+        permuted_slot = _selected_slot(observed)
+        if permuted_slot is not None:
+            permuted_observed += 1
+            permuted_first += int(permuted_slot == 1)
+        if observed.get("selected_candidate_id") and original.get("selected_candidate_id"):
+            candidate_observed += 1
+            same_candidate += int(observed["selected_candidate_id"] == original["selected_candidate_id"])
+    sample_count = plan["sample_count"]
+    protocol_complete = permuted_observed == sample_count
+    position_bias = (
+        baseline_first / baseline_observed - permuted_first / permuted_observed
+        if protocol_complete and baseline_observed == sample_count else None
+    )
+    protocol = {
+        "mode": "pre_registered_protocol_observation" if protocol_complete else "pre_registration_required",
+        "sample_rate": plan["sample_rate"],
+        "sample_count": sample_count,
+        "population_count": plan["population_count"],
+        "seed": seed,
+        "interventions": plan["interventions"],
+        "baseline_slot_1_selection_rate": (
+            baseline_first / baseline_observed if baseline_observed == sample_count and baseline_observed else None
+        ),
+        "permuted_slot_1_selection_rate": (
+            permuted_first / permuted_observed if protocol_complete else None
+        ),
+        "position_bias_coefficient": position_bias,
+        "same_candidate_retention_rate": (
+            same_candidate / candidate_observed if candidate_observed == sample_count and candidate_observed else None
+        ),
+        "status": "OBSERVED" if position_bias is not None else "UNOBSERVABLE",
+    }
+
+    if (not isinstance(merge_quotas, (list, tuple)) or not merge_quotas
+            or any(isinstance(quota, bool) or not isinstance(quota, int) or quota < 1
+                   for quota in merge_quotas)):
+        raise DecisionUtilityError("merge_quotas must contain positive integers")
+    scenarios = []
+    for dedup_strategy in dedup_strategies:
+        if dedup_strategy not in ("candidate_id", "content_fingerprint", "same_origin_cluster"):
+            raise DecisionUtilityError("unsupported merge dedup strategy %s" % dedup_strategy)
+        for quota in merge_quotas:
+            retained_hits = 0
+            displaced_hits = 0
+            quality_failures = 0
+            merge_truncation = 0
+            unlabelled = 0
+            for row in rows:
+                returned = _returned_candidates(row)
+                returned_ids = {item["candidate_id"] for item in returned}
+                hits = set(row.get("hit_candidate_ids") or [])
+                if not hits:
+                    unlabelled += 1
+                    continue
+                if not hits & returned_ids:
+                    quality_failures += 1
+                retained = set(_merge_retained(row, quota, dedup_strategy))
+                if hits & retained:
+                    retained_hits += 1
+                if hits & returned_ids and not hits & retained:
+                    merge_truncation += 1
+                displaced_hits += len(hits & returned_ids - retained)
+            scenarios.append({
+                "quota": quota,
+                "dedup_strategy": dedup_strategy,
+                "tasks": len(rows),
+                "retained_hit_tasks": retained_hits,
+                "merge_truncation_tasks": merge_truncation,
+                "merge_displaced_hits": displaced_hits,
+                "quality_or_retrieval_failure_tasks": quality_failures,
+                "unlabelled_tasks": unlabelled,
+            })
+    post_hoc = {
+        "mode": "post_hoc_fixed_return_exploration",
+        "additional_api_cost": 0,
+        "external_api_calls": 0,
+        "exploratory_holdout_required": True,
+        "scenarios": scenarios,
+        "boundary": "Fixed returned results are replayed locally. No new API call, causal conclusion or production routing is performed.",
+    }
+    return {
+        "schema": SAMPLING_DIAGNOSIS_SCHEMA,
+        "protocol_observation": protocol,
+        "post_hoc_exploration": post_hoc,
+        "exploratory_holdout_required": True,
+        "boundary": "Protocol observations and post-hoc exploration are reported separately; exploratory rules require a fresh holdout before activation.",
+    }

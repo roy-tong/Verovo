@@ -122,6 +122,23 @@ def semantic_fingerprint(result):
     return _hash_bytes(payload)
 
 
+def family_semantic_fingerprint(result):
+    normalized = copy.deepcopy(result)
+
+    def strip_clock(node):
+        if isinstance(node, dict):
+            node.pop("generated_at", None)
+            for value in node.values():
+                strip_clock(value)
+        elif isinstance(node, list):
+            for value in node:
+                strip_clock(value)
+
+    strip_clock(normalized)
+    payload = json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return _hash_bytes(payload)
+
+
 def _mapped_status(value: str) -> str:
     if value in ("PASS", "FAIL"):
         return value
@@ -360,6 +377,200 @@ def export_proof(bundle_dir: str | Path, out_dir: str | Path, *, by: str,
         raise
 
 
+def export_first_party_proof(case: Dict[str, Any], out_dir: str | Path, *, by: str,
+                             classification: str = "private") -> Dict[str, Any]:
+    if not by.strip():
+        raise ProofExportError("REVIEW_REQUIRED: named proof reviewer is required")
+    if classification not in ("private", "synthetic"):
+        raise ProofExportError("INPUT_REQUIRED: unknown classification")
+    if bool(case.get("synthetic")) and classification != "synthetic":
+        raise ProofExportError("INPUT_REQUIRED: synthetic first-party inputs require synthetic classification")
+    from . import family_economics
+    report = family_economics.analyze_first_party_period(case)
+    out_dir = Path(out_dir).resolve()
+    if out_dir.exists():
+        raise ProofExportError("OUTPUT_EXISTS: choose a new output directory")
+    generated_at = _now()
+    safe_case = _safe_id(report["case_id"])
+    contract_id = "verovo-%s-first-party-proof" % safe_case
+    trace_id = "trace-%s-first-party-proof" % safe_case
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=out_dir.name + ".tmp-", dir=str(out_dir.parent)))
+    try:
+        input_bytes = _bytes(case)
+        _write_json(temp / "artifacts" / "first-party-period.json", report)
+        (temp / "inputs").mkdir(parents=True, exist_ok=True)
+        (temp / "inputs" / "first-party-period.json").write_bytes(input_bytes)
+        artifact_hash = _hash_file(temp / "artifacts" / "first-party-period.json")
+        criterion = "第一方账期输入、投影、来源哈希与关系标记可读取"
+        contract = {
+            "schema": "ovo.task-contract/1",
+            "contract_id": contract_id,
+            "version": "1",
+            "created_at": generated_at,
+            "owner": "first_party_operated",
+            "product": "verovo",
+            "goal": "复核 Askovo、Folovo、Adovo 与 Verovo 的第一方实盘账期投影",
+            "inputs": [{"ref": "inputs/first-party-period.json", "kind": "first_party_period"}],
+            "deliverables": [{
+                "id": "first-party-period-proof",
+                "description": "第一方账期结果、证据哈希和分层检查",
+                "acceptance_criteria": [criterion],
+                "out_of_scope": ["独立审计声明", "自动付款或清算", "把 Tier-3 结果当买方独立验收"],
+            }],
+            "approved_by": by,
+        }
+        steps = [{
+            "step_id": "first-party-period",
+            "action": "family_economics.analyze_first_party_period",
+            "started_at": generated_at,
+            "ended_at": generated_at,
+            "status": "ok",
+            "tool": "verovo family-period",
+            "output_ref": "artifacts/first-party-period.json",
+        }]
+        trace = {
+            "schema": "ovo.execution-trace/1",
+            "trace_id": trace_id,
+            "contract_id": contract_id,
+            "started_at": generated_at,
+            "finished_at": generated_at,
+            "actor": "verovo first-party proof export",
+            "steps": steps,
+        }
+        entries = [{
+            "evidence_id": "first-party-input",
+            "kind": "source_document",
+            "source_ref": "inputs/first-party-period.json",
+            "source_hash": _hash_bytes(input_bytes),
+            "observed_at": generated_at,
+            "collected_by": "first_party_operated",
+            "trust": "observed",
+        }, {
+            "evidence_id": "first-party-artifact",
+            "kind": "source_document",
+            "source_ref": "artifacts/first-party-period.json",
+            "source_hash": artifact_hash,
+            "observed_at": generated_at,
+            "collected_by": "verovo proof export",
+            "trust": "derived",
+        }]
+        checks = [
+            _check("first-party-artifact", "P1", "PASS", criterion,
+                   "executor_observed", ["first-party-artifact"], "仅当前第一方输入与算法版本"),
+            _check("relationship:first-party", "P1", "PASS",
+                   "账期关系显式标记为 first_party_operated", "executor_observed",
+                   ["first-party-input"], "第一方运营证据不升级为独立审计"),
+            _check("coverage:first-party", "P1",
+                   "INDETERMINATE" if report["open_items"] else "PASS",
+                   "第一方账期未决项覆盖状态", "executor_observed",
+                   ["first-party-artifact"], "仅当前输入声明的覆盖范围",
+                   "%d 个未决项" % len(report["open_items"]) if report["open_items"] else ""),
+            _check("independent-review:first-party", "P3", "UNCHECKED",
+                   "独立专业复核第一方账期", "independent_validator", [],
+                   "第一方运营方不能替代独立复核", "没有随包提供独立专业复核记录"),
+        ]
+        bundle = {
+            "schema": "ovo.acceptance-bundle/1",
+            "task_contract": contract,
+            "execution_trace": trace,
+            "evidence_ledger": {
+                "schema": "ovo.evidence-ledger/1",
+                "ledger_id": "ledger-%s-first-party" % safe_case,
+                "contract_id": contract_id,
+                "entries": entries,
+            },
+            "acceptances": [{
+                "schema": "ovo.acceptance-record/1",
+                "acceptance_id": "accept-first-party-proof",
+                "contract_id": contract_id,
+                "trace_id": trace_id,
+                "deliverable_id": "first-party-period-proof",
+                "criterion": criterion,
+                "verdict": "PASS",
+                "evidence_refs": ["first-party-artifact"],
+                "checked_by": by,
+                "checked_at": generated_at,
+                "notes": "只验收结构、哈希和第一方关系投影，不替代独立业务验收",
+            }],
+            "escalations": [],
+        }
+        proof_env = {
+            "product_version": __version__,
+            "runtime": "Python " + sys.version.split()[0],
+            "platform": sys.platform,
+        }
+        proof_env.update(_git_provenance())
+        proof = {
+            "schema": PROOF_SCHEMA,
+            "proof_id": "proof-%s-first-party" % safe_case,
+            "contract_id": contract_id,
+            "product": "verovo",
+            "generated_at": generated_at,
+            "environment": proof_env,
+            "relationship": "first_party_operated",
+            "independent_audit": False,
+            "artifacts": [{
+                "artifact_id": "first-party-period",
+                "path": "artifacts/first-party-period.json",
+                "sha256": artifact_hash,
+                "classification": classification,
+            }],
+            "replay": {
+                "manifest": "replay/manifest.json",
+                "status": "AVAILABLE",
+                "missing": [],
+            },
+            "limitations": [
+                "first_party_operated 不是独立审计关系",
+                "Tier-3 实收净毛利不等于买方独立业务验收",
+                "结构校验通过不等于商业结果通过",
+                "不执行付款、退款、投放或资金清算",
+            ],
+        }
+        replay = {
+            "schema": REPLAY_SCHEMA,
+            "contract_id": contract_id,
+            "status": "AVAILABLE",
+            "commands": [
+                {"name": "replay-first-party", "argv": ["verovo", "proof", "replay", "${PROOF_DIR}"]},
+                {"name": "validate-proof", "argv": ["python3", "-m", "ovo_acceptance", "proof", "${PROOF_DIR}"]},
+            ],
+            "inputs": [{"ref": "inputs/first-party-period.json", "sha256": _hash_bytes(input_bytes)}],
+            "expected_output": {
+                "artifact_id": "first-party-period",
+                "semantic_sha256": family_semantic_fingerprint(report),
+                "excluded": ["generated_at"],
+            },
+            "missing": [],
+        }
+        _write_json(temp / "bundle.json", bundle)
+        _write_json(temp / "contract.json", contract)
+        with (temp / "trace.jsonl").open("w", encoding="utf-8") as handle:
+            for step in steps:
+                handle.write(json.dumps(step, ensure_ascii=False) + "\n")
+        _write_json(temp / "checks.json", {
+            "schema": CHECKS_SCHEMA, "contract_id": contract_id, "checks": checks,
+        })
+        _write_json(temp / "proof.json", proof)
+        _write_json(temp / "replay" / "manifest.json", replay)
+        temp.rename(out_dir)
+        return {
+            "status": "exported",
+            "schema": "verovo.proof-export/1",
+            "out": str(out_dir),
+            "proof_status": _status(checks),
+            "case_id": report["case_id"],
+            "relationship": "first_party_operated",
+            "independent_audit": False,
+            "source_inputs_mutated": False,
+            "causality": "not_claimed",
+        }
+    except Exception:
+        shutil.rmtree(temp, ignore_errors=True)
+        raise
+
+
 def _proof_structure_errors(proof_dir: Path) -> List[Dict[str, str]]:
     errors = []
     try:
@@ -387,10 +598,13 @@ def _proof_structure_errors(proof_dir: Path) -> List[Dict[str, str]]:
     expected = replay.get("expected_output") or {}
     if not model_hash(expected.get("semantic_sha256")):
         errors.append({"reason": "expected_output", "detail": "missing semantic_sha256"})
-    if expected.get("excluded") != ["intake_report.generated_at"]:
+    allowed_exclusions = (["generated_at"] if proof.get("relationship") == "first_party_operated"
+                          else ["intake_report.generated_at"])
+    if expected.get("excluded") != allowed_exclusions:
         errors.append({"reason": "semantic_exclusions", "detail": "unexpected fingerprint exclusions"})
     artifacts = proof.get("artifacts") or []
-    canonical = next((item for item in artifacts if item.get("artifact_id") == "canonical"), None)
+    artifact_id = str(expected.get("artifact_id") or "canonical")
+    canonical = next((item for item in artifacts if item.get("artifact_id") == artifact_id), None)
     if canonical is None:
         errors.append({"reason": "artifact", "detail": "canonical artifact missing from proof"})
     else:
@@ -447,3 +661,46 @@ def replay_proof(proof_dir: str | Path, bundle_dir: str | Path) -> Dict[str, Any
             "semantic_exclusions": expected.get("excluded") or [],
             "mismatches": [] if matches else [{"ref": "artifacts/canonical.json", "reason": "output_changed"}],
             "proof_mutated": False, "causality": "not_claimed"}
+
+
+def replay_first_party_proof(proof_dir: str | Path) -> Dict[str, Any]:
+    proof_dir = Path(proof_dir).resolve()
+    structure_errors = _proof_structure_errors(proof_dir)
+    if structure_errors:
+        return {"status": "INDETERMINATE", "output_match": False,
+                "mismatches": structure_errors, "proof_mutated": False}
+    replay = json.loads((proof_dir / "replay" / "manifest.json").read_text(encoding="utf-8"))
+    mismatches = []
+    for item in replay.get("inputs") or []:
+        relative = str(item.get("ref") or "")
+        path = (proof_dir / relative).resolve()
+        try:
+            path.relative_to(proof_dir)
+        except ValueError:
+            mismatches.append({"ref": relative, "reason": "unsafe_path"})
+            continue
+        if not path.is_file():
+            mismatches.append({"ref": relative, "reason": "missing"})
+        elif _hash_file(path) != item.get("sha256"):
+            mismatches.append({"ref": relative, "reason": "hash_changed"})
+    if mismatches:
+        return {"status": "EXPIRED", "output_match": False,
+                "mismatches": mismatches, "proof_mutated": False}
+    from . import family_economics
+    case = json.loads((proof_dir / "inputs" / "first-party-period.json").read_text(encoding="utf-8"))
+    result = family_economics.analyze_first_party_period(case)
+    actual_hash = family_semantic_fingerprint(result)
+    expected_hash = replay["expected_output"]["semantic_sha256"]
+    matches = actual_hash == expected_hash
+    return {
+        "status": "PASS" if matches else "FAIL",
+        "output_match": matches,
+        "expected_sha256": expected_hash,
+        "actual_sha256": actual_hash,
+        "semantic_exclusions": replay["expected_output"].get("excluded") or [],
+        "mismatches": [] if matches else [{"ref": "first-party-period", "reason": "semantic_output_changed"}],
+        "proof_mutated": False,
+        "relationship": result["relationship"],
+        "business_verdict": "blocked" if result["open_items"] else "evidence_complete",
+        "causality": "not_claimed",
+    }
