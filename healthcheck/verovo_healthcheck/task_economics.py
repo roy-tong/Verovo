@@ -26,7 +26,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_DOWN
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import labor_cost, money
+from . import labor_cost, money, tool_metrics
 
 
 class EconomicsError(ValueError):
@@ -435,6 +435,9 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
     cost_items = _list(case, "cost_items")
     outcomes = _list(case, "outcomes")
     loss_events = _list(case, "loss_events")
+    decision_opportunities = _list(case, "decision_opportunities")
+    slot_decision_opportunities = _list(case, "slot_decision_opportunities")
+    candidate_funnel = tool_metrics.candidate_funnel(decision_opportunities, slot_decisions=slot_decision_opportunities or None)
     rules_raw = _list(case, "allocation_rules")
     rules: Dict[str, Dict[str, Any]] = {}
     for index, rule in enumerate(rules_raw):
@@ -872,25 +875,22 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
         "open_items": len(unallocated) + (1 if case_cost_open else 0),
         "identity": "allocatable = allocated + unallocated + non_allocatable",
     }]
-    reported_success_count: Optional[int] = (
-        None if denominator_unknown and not success_count else success_count)
+    reported_success_count: Optional[int] = None if denominator_unknown and not success_count else success_count
     coverage = {
-        "tasks": len(tasks), "runs": len(runs), "usage": len(usage),
-        "financial_documents": len(documents), "cost_items": len(cost_items),
-        "outcomes": len(outcomes),
-        "verified_success_tasks": reported_success_count,
-        "outcome_unknown_tasks": len(denominator_unknown),
-        "unallocated_items": len(unallocated),
+        "tasks": len(tasks), "runs": len(runs), "usage": len(usage), "financial_documents": len(documents),
+        "cost_items": len(cost_items), "outcomes": len(outcomes), "unallocated_items": len(unallocated),
+        "decision_opportunities": len(decision_opportunities), "slot_decision_opportunities": len(slot_decision_opportunities),
+        "verified_success_tasks": reported_success_count, "outcome_unknown_tasks": len(denominator_unknown),
     }
     result = {
         "schema_version": "1.0", "kind": "verovo.task-economics",
         "case_id": case_id, "currency": currency, "period": period,
         "coverage": coverage,
+        "candidate_funnel": candidate_funnel,
         "totals": {
             "cost_status": "complete" if cost_complete else "unknown",
             "attributed_cost_subtotal": str(_money(total_cost)),
-            "fully_loaded_cost": str(_money(total_cost)) if cost_complete else None,
-            "human_labor_cost": str(_money(labor_total)) if labor_complete else None,
+            "fully_loaded_cost": str(_money(total_cost)) if cost_complete else None, "human_labor_cost": str(_money(labor_total)) if labor_complete else None,
             "fully_loaded_cost_with_labor": str(fully_loaded_with_labor)
             if fully_loaded_with_labor is not None else None,
             "verified_success_tasks": reported_success_count,

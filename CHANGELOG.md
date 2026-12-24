@@ -1,3 +1,25 @@
+## 2.0.0 — 2026-12-24
+
+### Added
+
+- Candidate funnel metrics separate document-retrieval candidates from tool-slot decisions, accept ordered presentation slots (`presentation_order`) and explicit `merged_context_retained` results, and replay a hash-pinned BEIR FiQA 144-question frozen sample packaged with the wheel.
+- `route-bench` prices versioned search/scrape tiers from `search-scrape-tariffs.json`, separating Perplexity Search API, current Sonar model tokens/tool calls, legacy Sonar `actual_cost`-only handling, official Jina ReaderLM token pricing and secondary-corroborated URL Reader tariffs.
+- Sampling diagnostics rotate pre-registered presentation slots to estimate position bias and replay merge-quota ablations on fixed returned sets without extra API calls.
+- `verovo route-compile` and MCP draft via `verovo_optimize` (`policy` parameter; `call_tool` also accepts `verovo_compile_routing_profile` for compatibility) compile `verovo.routing-profile/1` candidates with budget, retry and fallback gates; only a named CLI activator writes an active profile and existing files are never overwritten.
+- Zero-dependency OpenAI/Anthropic Tool Search reference adapters replay top-3 tool presentation logs; provider distribution diagnostics export five-stage aggregate counts only.
+- `verovo content-audit` computes stratified inverse-probability removal estimates and can execute authorized local `removal_jobs` (`--run-removals`) with command/output hash receipts and `UNCHECKED` failure handling.
+- `verovo pool-settle` allocates a fixed pool across decision impact, original retention, distribution reach and dispute escrow in integer minor units with language-neutral vectors and Rust/WASM parity.
+- Intercom Fin recount separates `procedure_handoff` from `default_escalation` and flags undisclosed handoff types as `cannot_settle` / `review_required`.
+
+### Verification
+
+- `cd healthcheck && python3 -m unittest discover -s tests` — 1002 tests pass, 1 conditional skip.
+- `cd buyer-ledger && PYTHONPATH=. python3 -m unittest discover -s tests` — 464 tests pass.
+- Root tests (71), schema registry tests (11), metric/outcome/delegation/SSE conformance vectors, Rust `cargo test --workspace` and `wasm32-unknown-unknown` release build pass.
+- Wheel build and isolated install smoke pass, including packaged FiQA fixtures and Sonar/ReaderLM tariff calculation.
+
+V-NEXT-03 bridge validation and semantic replay pass on local evidence; first-party business proof remains `BLOCKED` until real Adovo media-spend, Tier-3 order margin and complete research cost records exist. `pool-settle` computes trial allocations only and never executes payment.
+
 ## 1.14.2 — 2026-12-23
 
 ### Fixed

@@ -70,13 +70,109 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _json_container(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if not text:
+        return None
+    if text[0] not in "[{":
+        return value
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError("candidate observation contains invalid JSON") from exc
+
+
+def _candidate_id_list(value: Any, field: str):
+    value = _json_container(value)
+    if value is None:
+        return None
+    if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+        raise ValueError("%s must be an array of non-empty candidate IDs" % field)
+    result = [item.strip() for item in value]
+    if len(set(result)) != len(result):
+        raise ValueError("%s must not contain duplicate candidate IDs" % field)
+    return result
+
+
+def _candidate_slots(value: Any, field: str):
+    value = _json_container(value)
+    if value is None:
+        return None
+    if isinstance(value, int) and not isinstance(value, bool):
+        if value < 1:
+            raise ValueError("%s slots must be 1-based integers" % field)
+        return value
+    if not isinstance(value, dict):
+        raise ValueError("%s must be a candidate-to-slot object" % field)
+    result = {}
+    for candidate, slot in value.items():
+        if not isinstance(candidate, str) or not candidate.strip():
+            raise ValueError("%s contains an empty candidate ID" % field)
+        if isinstance(slot, bool) or not isinstance(slot, int) or slot < 1:
+            raise ValueError("%s slots must be 1-based integers" % field)
+        result[candidate.strip()] = slot
+    return result
+
+
+def _survival(value: Any, field: str):
+    value = _json_container(value)
+    if isinstance(value, dict):
+        return {str(candidate): _survival(item, field) for candidate, item in value.items()}
+    if value is None or isinstance(value, bool):
+        return value
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError("%s must be a boolean or a ratio between 0 and 1" % field) from exc
+    if not number.is_finite() or number < 0 or number > 1:
+        raise ValueError("%s must be a boolean or a ratio between 0 and 1" % field)
+    return int(number) if number == number.to_integral_value() else float(number)
+
+
+def _cited(value: Any):
+    value = _json_container(value)
+    if isinstance(value, dict):
+        return {str(candidate): _cited(item) for candidate, item in value.items()}
+    if value is None or isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in ("true", "yes", "1"):
+        return True
+    if text in ("false", "no", "0"):
+        return False
+    raise ValueError("cited_in_output must be a boolean or candidate-to-boolean object")
+
+
+def _candidate_fields(source: Dict[str, Any], prefix: str = "") -> Dict[str, Any]:
+    def get(field):
+        return source.get(prefix + field)
+
+    selection_source = _text(get("selection_source")).lower() or None
+    if selection_source and selection_source not in ("agent", "router", "forced", "user"):
+        raise ValueError("selection_source must be agent, router, forced or user")
+    return {
+        "candidate_id": _text(get("candidate_id")) or None,
+        "retrieved_candidate_ids": _candidate_id_list(get("retrieved_candidate_ids"), "retrieved_candidate_ids"),
+        "presented_candidate_ids": _candidate_id_list(get("presented_candidate_ids"), "presented_candidate_ids"),
+        "presentation_order": _candidate_slots(get("presentation_order"), "presentation_order"),
+        "selection_source": selection_source,
+        "selected_candidate_id": _text(get("selected_candidate_id")) or None,
+        "merged_context_retained": _survival(get("merged_context_retained"), "merged_context_retained"),
+        "merged_context_order": _candidate_slots(get("merged_context_order"), "merged_context_order"),
+        "cited_in_output": _cited(get("cited_in_output")),
+        "hit_candidate_ids": _candidate_id_list(get("hit_candidate_ids"), "hit_candidate_ids"),
+    }
+
+
 def _row(source: str, *, operation_id: Any = "", model: Any = "",
          input_tokens=None, output_tokens=None, cost: Any = None,
          currency: Any = "", observed_at: Any = "", provenance=None,
          grain: str = "event", external_ids=None,
          source_record_id: Any = "", trace_id: Any = "", span_id: Any = "",
          request_id: Any = "", attempt_id: Any = "", economic_operation_id: Any = "",
-         task_id: Any = "", run_id: Any = "") -> Dict[str, Any]:
+         task_id: Any = "", run_id: Any = "", candidate=None) -> Dict[str, Any]:
     amount = _cost(cost)
     identifiers = external_ids or {}
     economic = _text(economic_operation_id) or _text(operation_id)
@@ -105,6 +201,7 @@ def _row(source: str, *, operation_id: Any = "", model: Any = "",
             "economic_operation" if economic else
             "source_candidate" if source_record else "missing"),
         "provenance": provenance or {}, "boundary": BOUNDARY,
+        **(candidate or _candidate_fields({})),
     }
 
 
@@ -159,12 +256,15 @@ def from_otel_span(span: Dict[str, Any]) -> Dict[str, Any]:
             "span_id": _text(span_id), "trace_id": _text(trace_id),
             "charge_id": _text(_first(attrs, "verovo.charge_id", "charge_id")),
         },
+        candidate=_candidate_fields(attrs, "verovo."),
     )
 
 
 def from_litellm(row: Dict[str, Any]) -> Dict[str, Any]:
     usage = row.get("usage") if isinstance(row.get("usage"), dict) else {}
     request_id = _first(row, "request_id", "requestId", "id") or ""
+    candidate_source = dict(row.get("metadata") or {}) if isinstance(row.get("metadata"), dict) else {}
+    candidate_source.update(row)
     return _row(
         "litellm", source_record_id=request_id, request_id=request_id,
         economic_operation_id=row.get("economic_operation_id"),
@@ -178,6 +278,7 @@ def from_litellm(row: Dict[str, Any]) -> Dict[str, Any]:
         observed_at=_first(row, "startTime", "start_time", "timestamp"),
         provenance={"source": "litellm-usage"}, grain="request",
         external_ids={"request_id": _text(request_id), "charge_id": _text(row.get("charge_id"))},
+        candidate=_candidate_fields(candidate_source),
     )
 
 
@@ -212,6 +313,7 @@ def from_ccusage(row: Dict[str, Any]) -> Dict[str, Any]:
         provenance={"source": "ccusage"}, grain=grain,
         external_ids={"session_id": _text(session), "message_id": _text(external_id),
                       "charge_id": _text(row.get("charge_id"))},
+        candidate=_candidate_fields(row),
     )
 
 
@@ -221,7 +323,7 @@ def from_ovo_eval(row: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("expected an OVO evaluation run")
     product = row.get("product")
     product = product.get("name") if isinstance(product, dict) else None
-    if product not in {"askovo", "growovo", "verovo", "folovo", "vidovo"}:
+    if product not in {"askovo", "growovo", "verovo", "folovo", "vidovo", "adovo"}:
         raise ValueError("expected a named OVO product")
     run_id = _text(row.get("run_id"))
     case_id = _text(row.get("case_id"))
@@ -275,7 +377,7 @@ def from_ovo_task_result(row: Dict[str, Any]) -> Dict[str, Any]:
     if row.get("schema") != "ovo.task-result/1":
         raise ValueError("expected an OVO task result")
     product, task_id, status = (_text(row.get(key)) for key in ("product", "task_id", "status"))
-    if product not in {"askovo", "growovo", "verovo", "folovo", "vidovo"} or not task_id:
+    if product not in {"askovo", "growovo", "verovo", "folovo", "vidovo", "adovo"} or not task_id:
         raise ValueError("task result requires a named OVO product and task ID")
     if status not in {"running", "waiting_external", "needs_decision", "partial_result",
                       "completed", "unable_to_complete"}:
@@ -396,6 +498,7 @@ def from_ovo_execution_usage(row: Dict[str, Any]) -> Dict[str, Any]:
             "financialized": False,
             "buyer_acceptance_verified": False,
         },
+        candidate=_candidate_fields(record),
     )
     observed["wall_seconds"] = _cost(resources.get("wall_seconds"))
     observed["resources"] = {

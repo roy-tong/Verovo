@@ -56,11 +56,15 @@ verovo_local_runner = "healthcheck/verovo_local_runner"
 verovo_healthcheck = [
     "fixtures/*.jsonl",
     "fixtures/*.csv",
+    "fixtures/fiqa-frozen-144/*.jsonl",
+    "fixtures/fiqa-frozen-144/*.tsv",
+    "fixtures/fiqa-frozen-144/*.json",
     "demo/*.jsonl",
     "demo/*.csv",
     "demo/*.json",
     "pack_invariants.json",
     "vendor-rules.json",
+    "search-scrape-tariffs.json",
 ]
 buyer_ledger = [
     "data/tools.json",

@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import period_intake, task_economics
+from . import period_intake, pool_settle, task_economics
 
 SCHEMA_VERSION = "1.0"
 SOURCE_NAMES = {"tasks", "runs", "usage", "bills", "outcomes", "invoices"}
@@ -723,3 +723,7 @@ def run(bundle: Path) -> Dict[str, Any]:
             "qualifies. ROI is separate from Cost per Verified Success."
         ),
     }
+
+
+def run_pool_settlement(case: Dict[str, Any]) -> Dict[str, Any]:
+    return pool_settle.settle(case)

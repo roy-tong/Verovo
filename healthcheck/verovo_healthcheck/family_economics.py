@@ -37,10 +37,13 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from . import claude as claude_mod
 from . import codex as codex_mod
 from . import discover as discover_mod
+from . import execution_usage as execution_usage_bridge
+from . import money
+from . import task_economics
 from . import telemetry_adapter
 
 SCHEMA = "verovo.family-task-economics/1"
-OVO_PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo")
+OVO_PRODUCTS = ("askovo", "growovo", "verovo", "folovo", "vidovo", "resovo", "adovo")
 HUMAN_PHASES = ("supervision", "confirmation", "rework", "acceptance")
 BOUNDARY = (
     "estimated_spend_usd derives from non-financialized telemetry/usage "
@@ -613,8 +616,15 @@ def analyze_family_economics(
     }
 
 
+from .first_party_period import analyze_first_party_period  # noqa: F401,E402
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="verovo family-economics")
+    parser.add_argument("--first-party-case", default=None)
+    parser.add_argument("--proof-out", default=None)
+    parser.add_argument("--by", default=None)
+    parser.add_argument("--classification", choices=("private", "synthetic"), default="private")
     parser.add_argument("--input", dest="inputs", action="append", default=[])
     parser.add_argument("--verified-invoice", dest="invoices", action="append", default=[])
     parser.add_argument("--local-runtime", action="store_true")
@@ -623,6 +633,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--cost-spike-usd", type=float, default=5.0)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.first_party_case:
+        case = json.loads(Path(args.first_party_case).read_text(encoding="utf-8"))
+        report = analyze_first_party_period(case)
+        proof = None
+        if args.proof_out:
+            from . import proof_export
+            proof = proof_export.export_first_party_proof(
+                case, args.proof_out, by=args.by or "", classification=args.classification)
+        payload = {"report": report, "proof": proof} if proof else report
+        rendered = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+        if args.out:
+            out_path = Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(rendered, encoding="utf-8")
+        sys.stdout.write(rendered)
+        return 0
     records: List[Dict[str, Any]] = []
     for raw_in in args.inputs:
         records.extend(load_observations_from_path(raw_in))

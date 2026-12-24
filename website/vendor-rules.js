@@ -18,6 +18,7 @@
     "opened_at",
     "closed_at",
     "human_agent_participated",
+    "handoff_type",
     "issue_addressed",
     "customer_recontacted_within_window",
     "vendor_billed"
@@ -55,6 +56,12 @@
       "reopened",
       "recontacted_within_window"
     ],
+    "handoff_type": [
+      "handoff_type",
+      "handoff type",
+      "human_handoff_type",
+      "escalation_type"
+    ],
     "human_agent_participated": [
       "human_agent_participated",
       "human_agent_stepped_in",
@@ -85,7 +92,8 @@
     ]
   },
   "optional_columns": [
-    "customer_recontacted_at"
+    "customer_recontacted_at",
+    "handoff_type"
   ],
   "prepare_hints": {
     "_comment": "Native-export preparation hints for `verovo prepare`. signal_columns maps a lowercase native header to the canonical column it can INFORM. A hint is a lead for human review, never a verdict: the judgement columns stay empty until a person fills them, and prov_ columns record where every value came from.",
@@ -170,6 +178,15 @@
       },
       "confidence": "P",
       "currency": "USD",
+      "human_handoff_policy": {
+        "billable": [
+          "procedure_handoff"
+        ],
+        "not_billable": [
+          "default_escalation"
+        ],
+        "undisclosed": "review_required"
+      },
       "name": "Intercom Fin",
       "notes": [
         "confirmed resolution rate and assumed resolution rate are separate published metrics, so a buyer can at least see the split",
@@ -220,6 +237,6 @@
       "unit_price": 2.0
     }
   },
-  "version": "0.5.0"
+  "version": "0.6.0"
 };
 });

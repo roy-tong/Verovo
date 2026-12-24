@@ -186,7 +186,7 @@ class TestPrepareCLI(unittest.TestCase):
         with open(out, encoding="utf-8") as fh:
             header = fh.readline().strip()
         self.assertTrue(header.startswith(
-            "conversation_id,opened_at,closed_at,human_agent_participated,"
+            "conversation_id,opened_at,closed_at,human_agent_participated,handoff_type,"
             "issue_addressed,customer_recontacted_within_window,vendor_billed"))
         self.assertIn("prov_", header)
 

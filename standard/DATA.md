@@ -112,7 +112,7 @@ into either state.
 { "decision_id": "d1", "selection_id": "s1", "rank": 1,
   "decision_authority": "model",        // Core §2.5
   "selection_constraint": "autonomous", // Core §2.6
-  "selection_source": "model",          // OPTIONAL: model | user | router | forced
+  "selection_source": "agent",          // OPTIONAL: agent | user | router | forced
   "abstained": false,                   // OPTIONAL; abstention is a result
   "selection_reason_observable": false }
 ```

@@ -246,3 +246,30 @@ def render(payload: Dict[str, Any]) -> str:
             lines.append("- **%s**: %s" % (request["code"], request["description"]))
     lines.extend(["", "## Boundary", "", payload["boundary"]])
     return "\n".join(lines) + "\n"
+
+
+CONTENT_ORIGINALITY = ("original", "licensed", "third_party", "unknown", "suspected_geo")
+
+
+def content_declaration(row):
+    if not isinstance(row, dict):
+        raise EvidenceReviewError("content document must be an object")
+    document_id = _text(row.get("document_id"), "document_id")
+    fingerprint = _text(row.get("content_fingerprint"), "content_fingerprint")
+    cluster = _text(row.get("same_origin_cluster"), "same_origin_cluster")
+    originality = _text(row.get("originality"), "originality").lower()
+    if originality not in CONTENT_ORIGINALITY:
+        raise EvidenceReviewError("originality must be original, licensed, third_party, unknown or suspected_geo")
+    if row.get("in_window") is not True:
+        raise EvidenceReviewError("content census rows must explicitly have in_window=true")
+    weight = row.get("inclusion_weight")
+    if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not 0 <= weight <= 1:
+        raise EvidenceReviewError("inclusion_weight must be between 0 and 1")
+    return {
+        "document_id": document_id,
+        "content_fingerprint": fingerprint,
+        "same_origin_cluster": cluster,
+        "originality": originality,
+        "in_window": True,
+        "inclusion_weight": float(weight),
+    }
