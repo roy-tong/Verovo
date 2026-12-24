@@ -2,7 +2,7 @@
 
 <img src="assets/verovo-logo-card.png" alt="Verovo" width="300">
 
-**知道 Agent 花了多少，也知道哪些工具与信源配得上进上下文。**
+**知道 Agent 花了多少，也知道它们交付了什么。更要知道哪些工具与信源配得上进上下文。**
 
 开源 AI 经济核验、商业搜索/抓取 API 淘汰漏斗基准与 `Z_safe` 预授权路由编译器。把 AI 支出核到实际任务，量化外部工具在槽位偏见与上下文合并中的真实流失，并一键导出可接入 OpenAI / Anthropic `Tool Search` 与 LiteLLM 的预授权路由配置单。
 
@@ -22,10 +22,8 @@ Verovo 是面向 AI Agent 的独立经济度量与选型基础设施，帮助研
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.0.0
-verovo review --sample                                       # 1. 本地 AI 账单与支出核验
-verovo route-bench --case route-bench.json --html bench.html # 2. 商业搜索/抓取 API 淘汰漏斗基准
-verovo route-compile --case route-bench.json --policy routing-policy.json --out profile.json  # 3. 编译 Z_safe 预授权路由表
+pipx install verovo==2.0.1
+verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
 
@@ -34,7 +32,7 @@ verovo route-compile --case route-bench.json --policy routing-policy.json --out 
 > - **多搜一页反而丢答案**：多花钱做第二页检索把候选命中从 `42` 提到 `49`（新增 `4` 条独有证据），但 Top-5 上下文合并**挤掉了 `5` 条原有命中**（仅留 `41` 条，净收益为负）。
 > - **不换网关直接落盘**：本地零上传运行 `verovo route-bench` 与 `verovo route-compile`，生成 `verovo.routing-profile/1`（`Z_safe`），通过 [`extensions/tool_search_adapter/`](extensions/tool_search_adapter/) 直接喂给 OpenAI `tool_search`、Anthropic `tool_search_tool` 或 LiteLLM。
 >
-> **30 秒浏览器零上传工具：** **[AI 账单体检与分享卡](https://roy-tong.github.io/ovo/checkup/)** · **[110+ AI 计费工具精度基准](https://roy-tong.github.io/ovo/benchmark/)**（17 个上游 PR 已合并，25+ 修复/采纳） · **[WASM Proof Bundle 离线核验器](https://roy-tong.github.io/ovo/verify/)**。
+> **30 秒浏览器零上传工具：** **[AI 账单体检与分享卡](https://roy-tong.github.io/ovo/checkup/)** · **[110+ AI 计费工具精度基准](https://roy-tong.github.io/ovo/benchmark/)**（`27` 个 PR 已合入 `26` 个外部开源仓，合计覆盖 `71,541★`） · **[WASM Proof Bundle 离线核验器](https://roy-tong.github.io/ovo/verify/)**。
 
 ## 包边界（2026-12-11）
 
@@ -50,9 +48,14 @@ Agent 正在开始代表我们消费。它们选择模型、调用 MCP 工具、
 
 但监督与度量并没有同步跟上。大多数用户无法回答 Agent 实际花了多少钱、这些费用是否真实且经过授权、哪些工具创造了价值，以及哪些支出来自失败重试和冗余操作。这是一个**经济监督缺口**——自主经济行为与核验能力之间的缺口。Verovo 的存在就是为了补上它。
 
-## 问题所在：平台能告诉你收了多少钱，Verovo 核验这些钱值不值
+## 问题所在：两笔账、内容四步分离与零买榜冲突
 
-Agent 平台、网关和可观测工具已经能展示用量与价格。但买方仍需要一个独立答案：哪次重试没有创造价值，哪条账单需要补证，哪个工具能以合理成本交付合格任务。
+Agent 平台、网关和可观测工具已经能展示用量与价格，但它们本身靠流量和执行赚钱，无法既当裁判又当运动员。一次自治调用背后其实是**两笔完全不同的账**：
+
+1. **第一笔账（费用账：钱有没有多收？）**：按供应商合同与计费规则独立重算收费、去重日志，查不清的金额保持未知而不是补零。
+2. **第二笔账（价值账：花得值不值、下一次把预算分给谁？）**：用 `verovo route-bench` 在真实验收任务上实测候选工具（BEIR FiQA 144 任务实测 `97.9%` 默认首位偏置；`3,120` 次位置×话术实验使误选率偏移 `+45.0pp`），并把内容贡献拆分为**读取 → 引用 → 影响判断 → 促成下单**四步分别记账。
+
+Verovo 坚守**零利益冲突底线**：绝不向工具或内容供应商收取买榜回扣，收入只来自买方路由订阅、供应商盲测诊断报告与中立固定资金池清算费。
 
 Verovo 把 Agent 日志、供应商记录和独立验收的业务结果关联起来，不把财务正确性、控制、交付和价值压成一个不透明的分数。
 
@@ -73,11 +76,11 @@ Verovo 把 Agent 日志、供应商记录和独立验收的业务结果关联起
 
 有用的首个结果很直接：**“我发现了一个之前看不见的经济问题。”** 没有异常时，一次可靠的、有边界的核验同样是有效交付。
 
-## 公开源码审计实绩：110+ 个 AI 计费工具核查，14+ 个上游 PR 已合并
+## 公开源码审计实绩：401★，110+ 个 AI 计费工具核查，27 个 PR 合入 26 个外部开源仓（71,541★）
 
 常见 AI 计费与用量统计误差藏在最基础的数据口径里：Claude 多内容块 JSONL 重复计费 3×、Codex 压缩后重发事件重复累加、1 小时缓存写入按 1.25× 而非 2× 错算、内置价表偏离官方价 1.2×–5×。
 
-我们公开审计了 **110+ 个开源仓库**，提交 **65+ 项有代码证据的缺陷报告（覆盖 5 类系统性计费问题）**，已有 **14+ 个上游修复被合并**，包括 [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117)（34k★）、[`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758)（27.9k★）、[`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360)、[`openlit #1543`](https://github.com/openlit/openlit/pull/1543)、[`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264) 与 [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37)。
+我们公开审计了 **110+ 个开源仓库**，提交 **65+ 项有代码证据的缺陷报告（覆盖 5 类系统性计费问题）**，已有 **27 个 PR 被外部维护者正式合并到 26 个仓库（合计覆盖 71,541★，含 10 个千星项目）**，包括 [`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758)（29.4k★）、[`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264)（12.2k★）、[`cost-xray #20`](https://github.com/tigerless-labs/cost-xray/pull/20)（4.3k★）、[`openlit #1543 / #1476`](https://github.com/openlit/openlit/pull/1543)（3.2k★）、[`claude-usage #181`](https://github.com/phuryn/claude-usage/pull/181)（2.4k★）与 [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37)。另在 [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117)（38.9k★）与 [`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360) 留有公开议题讨论，未计入合并 PR 数。
 
 <p align="center">
   <img src="assets/launch/hero.png" alt="Verovo 买方账单核验报告截图" width="760">
@@ -110,12 +113,10 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 
 30 秒安装并运行本地零上传离线样例：
 
-<!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.0.0
+pipx install verovo==2.0.1
 verovo review --sample
 ```
-<!--/OVO:verovo-stable-->
 
 生成 HTML + JSON 核验报告，或直接扫描你本机的 Claude Code / Codex 运行时日志：
 

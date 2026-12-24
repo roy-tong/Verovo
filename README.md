@@ -2,7 +2,7 @@
 
 <img src="assets/verovo-logo-card.png" alt="Verovo" width="300">
 
-**Know what your agents cost. Know which tools & sources earn their slot.**
+**Know what your agents cost. Know what they deliver. Know which tools & sources earn their slot.**
 
 Open-source AI economics verification, commercial search/scrape API elimination-funnel benchmarking, and pre-authorized `Z_safe` Tool Search routing. Audit AI spend back to actual tasks, measure where candidates get dropped (slot bias & context merge truncation), and compile budget-bounded routing profiles for OpenAI, Anthropic, and LiteLLM.
 
@@ -22,10 +22,8 @@ Verovo is independent economic intelligence for AI agents. It helps AI applicati
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.0.0
-verovo review --sample                                       # 1. Local AI spend & invoice audit
-verovo route-bench --case route-bench.json --html bench.html # 2. Search/scrape API elimination-funnel benchmark
-verovo route-compile --case route-bench.json --policy routing-policy.json --out profile.json  # 3. Compile Z_safe routing profile
+pipx install verovo==2.0.1
+verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
 
@@ -34,7 +32,7 @@ verovo route-compile --case route-bench.json --policy routing-policy.json --out 
 > - **More search can drop the right answer:** paying for page-2 retrieval raised candidate recall from `42` → `49` hits (`+4` unique finds), yet top-5 context merging **displaced `5` existing hits** (`41` retained — net negative vs. page 1).
 > - **Fix without switching gateways:** run `verovo route-bench` locally (zero upload), export a `verovo.routing-profile/1` (`Z_safe`), and plug it into OpenAI `tool_search`, Anthropic `tool_search_tool`, or LiteLLM with [`extensions/tool_search_adapter/`](extensions/tool_search_adapter/).
 >
-> **30-second zero-upload browser tools:** **[AI Bill Health Check &amp; Shareable Card](https://roy-tong.github.io/ovo/checkup/en.html)** (drop local Claude Code / Codex / OTel JSONL, runs 100% in-browser) · **[110+ AI Cost Tracker Accuracy Benchmark](https://roy-tong.github.io/ovo/benchmark/en.html)** (17 merged upstream PRs, 25+ fixes/adoptions, plus clean passes) · **[WASM Proof Bundle Verifier](https://roy-tong.github.io/ovo/verify/en.html)**.
+> **30-second zero-upload browser tools:** **[AI Bill Health Check &amp; Shareable Card](https://roy-tong.github.io/ovo/checkup/en.html)** (drop local Claude Code / Codex / OTel JSONL, runs 100% in-browser) · **[110+ AI Cost Tracker Accuracy Benchmark](https://roy-tong.github.io/ovo/benchmark/en.html)** (`27` merged PRs across `26` external repos totaling `71,541★`) · **[WASM Proof Bundle Verifier](https://roy-tong.github.io/ovo/verify/en.html)**.
 
 ## Package boundaries (2026-12-11)
 
@@ -50,9 +48,14 @@ Agents are starting to spend on our behalf. They choose models, call MCP tools, 
 
 But supervision and measurement have not kept up. Most users cannot answer how much their agents actually spent, whether those charges were real and authorized, which tools created value, or which spend came from failed retries and redundant work. This is an **accountability gap** between autonomous economic behavior and the ability to verify it. Verovo exists to close that gap.
 
-## The problem: a platform can tell you what it charged. Verovo checks what the work was worth.
+## The problem: two books, four content steps, and zero pay-to-rank conflicts
 
-Agent platforms, gateways and observability tools already show usage and prices. The buyer still needs an independent answer: which retry created no value, which invoice line needs evidence, and which tool delivers an accepted task at a defensible cost.
+Agent platforms, gateways and observability tools already show usage and prices — yet they monetize execution volume and cannot grade their own homework. One autonomous call opens **two separate books**:
+
+1. **The Cost Book (Was the bill accurate?):** Recalculate charges against contract rules, deduplicate logs, and keep unresolved amounts explicitly unknown instead of zero.
+2. **The Value Book (Which tool or content actually drove the outcome?):** Benchmark candidate tools on accepted tasks (`verovo route-bench`), measure slot-1 position bias (`97.9%` on 144 BEIR FiQA tasks; `+45.0pp` error shift across `3,120` position×rhetoric trials), and separate content attribution into four distinct steps (**Read → Cited → Influenced Judgment → Purchase**).
+
+Verovo is built to remain structurally conflict-free: **zero pay-to-rank supplier kickbacks**. Monetization aligns strictly with buyers (routing subscriptions, supplier blind diagnostic reports, and unbiased fixed-pool clearing).
 
 Verovo connects agent logs, supplier records and independently accepted business outcomes without turning financial correctness, control, delivery and value into one opaque score.
 
@@ -73,11 +76,11 @@ Verovo connects agent logs, supplier records and independently accepted business
 
 A useful first result is direct: **“I found an economic problem I could not see before.”** When no anomaly exists, a reliable bounded review is also a valid delivery.
 
-## Proof from public audits: 110+ AI cost tools checked, 14+ upstream PRs merged
+## Proof from public audits: 401★, 110+ AI cost tools checked, 27 PRs merged across 26 external repos (71,541★)
 
 Most AI billing bugs hide in plain sight: multi-block Claude JSONL rows counted 3x, Codex token counters double-counted after compaction, 1-hour cache writes priced at 1.25x instead of 2x, and vendored price tables drifting 1.2x–5x from published rates.
 
-Our public audit of **110+ repositories** produced **65+ evidence-backed findings across 5 recurring accounting bug classes** and **14+ merged upstream fixes**, including [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117) (34k★), [`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758) (27.9k★), [`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360), [`openlit #1543`](https://github.com/openlit/openlit/pull/1543), [`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264), and [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37).
+Our public audit of **110+ repositories** produced **65+ evidence-backed findings across 5 recurring accounting bug classes** and **27 merged PRs across 26 external repos (71,541★ combined, including 10 repos above 1k★)** — such as [`claude-hud #758`](https://github.com/jarrodwatts/claude-hud/pull/758) (29.4k★), [`codeburn #1264`](https://github.com/getagentseal/codeburn/pull/1264) (12.2k★), [`cost-xray #20`](https://github.com/tigerless-labs/cost-xray/pull/20) (4.3k★), [`openlit #1543 / #1476`](https://github.com/openlit/openlit/pull/1543) (3.2k★), [`claude-usage #181`](https://github.com/phuryn/claude-usage/pull/181) (2.4k★), and [`tokendash #37`](https://github.com/zhangferry/tokendash/pull/37). Public issue discussions in [`langfuse #17117`](https://github.com/langfuse/langfuse/issues/17117) (38.9k★) and [`litellm #40360`](https://github.com/BerriAI/litellm/issues/40360) are tracked separately and excluded from the merged PR count.
 
 <p align="center">
   <img src="assets/launch/hero.png" alt="Verovo buyer review output separating confirmed charges, differences, and unprovable items" width="760">
