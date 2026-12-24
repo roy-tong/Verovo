@@ -102,8 +102,8 @@ This case study exercises three core conformance primitives:
 
 | Primitive | File / Reference | Role in This Case |
 |---|---|
-| **Outcome Class Taxonomy** | [Registry: vocabularies.yaml](/registry/vocabularies.yaml) | Defines `resolved`, `assumed_resolved`, `escalated`, `abandoned` as distinct, non-mergeable classes |
-| **Effect-Confirmed Schema** | [Schema: effect-confirmed.schema.json](/schemas/payloads/effect-confirmed.schema.json) | Validates every record in the bundle: required fields, observer_grade constraints, timestamp ordering |
+| **Outcome Class Taxonomy** | [Registry: vocabularies.yaml](../../../registry/vocabularies.yaml) | Defines `resolved`, `assumed_resolved`, `escalated`, `abandoned` as distinct, non-mergeable classes |
+| **Effect-Confirmed Schema** | [Schema: effect-confirmed.schema.json](../../../schemas/payloads/effect-confirmed.schema.json) | Validates every record in the bundle: required fields, observer_grade constraints, timestamp ordering |
 | **Operation Records** | `OUT-001`, `OUT O2` | Track the lifecycle of each ticket from creation through outcome determination |
 
 ### What the Bundle Prevents
@@ -118,8 +118,8 @@ This case study exercises three core conformance primitives:
 
 - Intercom Help: [Fin AI Agent outcomes](https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-outcomes) (defines resolution = confirmed + assumed)
 - DragApp Blog: [AI Support Agent Resolution Rates](https://www.dragapp.com/blog/ai-support-agent-resolution-rates/) (independent audit of vendor claims)
-- Verovo Registry: [vocabularies.yaml](/registry/vocabularies.yaml)
-- Verovo Schema: [effect-confirmed.schema.json](/schemas/payloads/effect-confirmed.schema.json)
+- Verovo Registry: [vocabularies.yaml](../../../registry/vocabularies.yaml)
+- Verovo Schema: [effect-confirmed.schema.json](../../../schemas/payloads/effect-confirmed.schema.json)
 - Operation Records: `OUT-001`, `OUT-002`
 
 ---

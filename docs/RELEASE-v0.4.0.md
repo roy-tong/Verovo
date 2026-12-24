@@ -12,7 +12,7 @@ no upload, no account.
   consecutive tool failures, operation-resolution coverage, cache accounting,
   token stability). Missing evidence is **UNPROVABLE**, never silently zero.
 - **Embedded conformance pack** (`verovo conformance`, also a
-  [GitHub Action](../../action.yml)): run the fixture suite against your own
+  [GitHub Action](../action.yml)): run the fixture suite against your own
   parser — plain JSONL + expected totals, no runtime install.
 - **OTel / Prometheus exports** and run trends (`verovo trend`).
 - **Settlement bundle drafts** for outcome-based billing

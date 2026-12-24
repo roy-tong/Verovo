@@ -198,9 +198,20 @@ class FirstPartyPeriodTest(unittest.TestCase):
             expired = proof_export.replay_first_party_proof(proof_dir)
             self.assertEqual(expired["status"], "EXPIRED")
 
-            ovo_lab = Path(_support.REPO_ROOT).parents[2] / "ovo-lab"
+            ovo_lab_candidates = [
+                Path(os.environ[var]) for var in ("OVO_LAB_HOME", "OVO_ACCEPTANCE_HOME")
+                if os.environ.get(var)
+            ]
+            ovo_lab_candidates.extend(parent / "ovo-lab" for parent in list(Path(_support.REPO_ROOT).parents)[:3])
+            ovo_lab = next((p for p in ovo_lab_candidates if (p / "ovo_acceptance").is_dir()), None)
             env = dict(os.environ)
-            env["PYTHONPATH"] = str(ovo_lab) + os.pathsep + env.get("PYTHONPATH", "")
+            if ovo_lab is not None:
+                env["PYTHONPATH"] = str(ovo_lab) + os.pathsep + env.get("PYTHONPATH", "")
+            probe = subprocess.run([
+                sys.executable, "-c", "import ovo_acceptance",
+            ], capture_output=True, text=True, env=env, timeout=30)
+            if probe.returncode != 0:
+                self.skipTest("ovo_acceptance not available in standalone Verovo checkout")
             completed = subprocess.run([
                 sys.executable, "-m", "ovo_acceptance", "bundle",
                 str(proof_dir / "bundle.json"), "--json",

@@ -94,7 +94,7 @@ and `results.json`; the numbers above are regenerated verbatim by
 
 ## Related
 
-- [`conformance/vectors/external/urusilla-001/`](../vectors/external/urusilla-001/) —
+- [`conformance/vectors/external/urusilla-001/`](../../vectors/external/urusilla-001/) —
   first external conformance vector (metric-reproduction guards)
 - [The spec](../../../standard/CORE.md) — operation/attempt/charge, the
   three-tier model behind the grouping rules above

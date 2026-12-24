@@ -15,7 +15,14 @@ Buyer-first independent measurement and audit for the agent economy. Start with 
 - Comparable tool/task analysis, controlled local experiments, descriptive incrementality statistics and optimization review.
 - Local developer diagnostics, conformance and free measurement runs.
 
-**Implementation status (2026-12-12, v1.12.0):** the M0–M5 projections are implemented as local read-only commands (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) with CLI and MCP coverage. v1.12.0 adds top-level telemetry identity fields and C-01 contract builders for buyer tasks. Current verification: 919 healthcheck tests (4 skipped), 453 Buyer Ledger tests and 71 root tests pass. M6 remains blocked on a real supplier period and buyer disposition; synthetic fixtures do not substitute for it. Provider-side Tool Adoption Analytics remains a future hypothesis and is not a current product line.
+**Implementation status (2026-12-24, v2.0.0):** the M0–M5 projections (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) plus the v1.15–v2.0 iteration train (`V-NEXT-01..10`) are merged and released on `main` (`ovo-lab==1.9.0`, `verovo==2.0.0`, `verovo-buyer-ledger==2.0.0`):
+
+- **Candidate funnel & real FiQA replay (`V-NEXT-02`):** `presentation_order` and `merged_context_retained` flow through `telemetry_adapter`, `execution_usage`, and `economics`, backed by the hash-pinned BEIR FiQA 144-question fixture (`42/49/41`, `+4` gained, `5` displaced, `141/144` slot-1).
+- **Tariff-priced routing & Tool Search (`V-NEXT-04..07`):** `route-bench`, slot-bias permutation, zero-API merge-quota ablation, `route-compile` (`verovo.routing-profile/1`), and offline OpenAI/Anthropic/LiteLLM Tool Search adapters (`extensions/tool_search_adapter/`).
+- **Diagnostics, removal accounting & pool settlement (`V-NEXT-08..10`):** `provider diagnostic`, `content-audit` (with authorized local `--run-removals`), and `pool-settle` integer-minor trial allocation with Python/Rust/WASM byte-identical conformance vectors.
+- **Outcome clauses & first-party bridge (`V-NEXT-01`, `V-NEXT-03`):** Intercom Fin `procedure_handoff` vs `default_escalation` separation, plus `family-period` and `proof replay`.
+
+Current verification on `main`: 1002 healthcheck tests (with `ovo-lab` on `PYTHONPATH`; standalone checkouts skip cross-repo proof-bundle validation), 464 Buyer Ledger tests, 71 root tests, 11 schema-registry tests, and Rust/WASM `pool-settlement` parity PASS. External gates remain open: real closed-period Adovo `adovo.media-spend/1` + Tier-3 net-margin + research collection cost evidence (first-party business proof stays `BLOCKED`), authorized live Tool Search host smoke, bilateral partner settlement acceptance, and an external supplier period with a recorded buyer disposition. See [RELEASE-v2.0.0.md](docs/RELEASE-v2.0.0.md).
 
 ## 16-week R&D plan
 

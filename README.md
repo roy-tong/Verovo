@@ -2,15 +2,15 @@
 
 <img src="assets/verovo-logo-card.png" alt="Verovo" width="300">
 
-**Know what your agents cost. Know what they deliver.**
+**Know what your agents cost. Know which tools & sources earn their slot.**
 
-Open-source AI economics and financial verification. Audit AI spend back to actual tasks, measure task economics, and evaluate agent and tool value.
+Open-source AI economics verification, commercial search/scrape API elimination-funnel benchmarking, and pre-authorized `Z_safe` Tool Search routing. Audit AI spend back to actual tasks, measure where candidates get dropped (slot bias & context merge truncation), and compile budget-bounded routing profiles for OpenAI, Anthropic, and LiteLLM.
 
-*Scope: AI spend verification and task economics, not a model leaderboard or a generic observability dashboard.*
+*Scope: Independent spend verification, external tool/source selection economics, and replayable proof bundles — not a model leaderboard or a generic observability proxy.*
 
-Verovo is independent economic intelligence for AI agents. It helps developers, AI teams, finance and procurement discover abnormal spend, audit supplier charges and compare the real cost of accepted outcomes across tools, models and workflows. The first engagement covers one supplier and one billing period.
+Verovo is independent economic intelligence for AI agents. It helps AI application leaders, developers, tool providers, and finance teams discover abnormal spend, audit supplier charges, benchmark commercial search/scrape APIs (`verovo route-bench`), and compare the real cost of accepted outcomes (`cost_per_verified_success`) across tools, tiers, and workflows.
 
-[OVO Lab unified website](https://roy-tong.github.io/ovo/en.html) · [中文](README.zh-CN.md) · [Buyer guide](docs/buyer-review.md) · [Replay example](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
+[OVO Lab unified website](https://roy-tong.github.io/ovo/en.html) · [中文](README.zh-CN.md) · [Tool Search routing guide](docs/tool-search-routing.md) · [Buyer guide](docs/buyer-review.md) · [Replay example](https://roy-tong.github.io/Verovo/examples/replayable-period.html)
 
 **Follow the build:** [X @elliwoodtong](https://x.com/elliwoodtong) · [Join the OVO Lab Discord](https://discord.gg/UqrM8MCXb)
 
@@ -23,13 +23,18 @@ Verovo is independent economic intelligence for AI agents. It helps developers, 
 <!--OVO:verovo-stable-->
 ```bash
 pipx install verovo==2.0.0
-verovo review --sample
+verovo review --sample                                       # 1. Local AI spend & invoice audit
+verovo route-bench --case route-bench.json --html bench.html # 2. Search/scrape API elimination-funnel benchmark
+verovo route-compile --case route-bench.json --policy routing-policy.json --out profile.json  # 3. Compile Z_safe routing profile
 ```
 <!--/OVO:verovo-stable-->
 
-> **30-second zero-upload browser tools:** **[AI Bill Health Check &amp; Shareable Card](https://roy-tong.github.io/ovo/checkup/en.html)** (drop local Claude Code / Codex / OTel JSONL, runs 100% in-browser) · **[110+ AI Cost Tracker Accuracy Benchmark](https://roy-tong.github.io/ovo/benchmark/en.html)** (17 merged upstream PRs, 25+ fixes/adoptions, plus clean passes) · **[WASM Proof Bundle Verifier](https://roy-tong.github.io/ovo/verify/en.html)**.
+> **Why external tool/source selection breaks silently (real hash-pinned BEIR FiQA 144-task replay in `v2.0.0`):**
+> - **Slot-1 position bias:** `141/144` (**97.9%**) of agent decisions picked slot 1 by default — gateways log the call, not the menu presented.
+> - **More search can drop the right answer:** paying for page-2 retrieval raised candidate recall from `42` → `49` hits (`+4` unique finds), yet top-5 context merging **displaced `5` existing hits** (`41` retained — net negative vs. page 1).
+> - **Fix without switching gateways:** run `verovo route-bench` locally (zero upload), export a `verovo.routing-profile/1` (`Z_safe`), and plug it into OpenAI `tool_search`, Anthropic `tool_search_tool`, or LiteLLM with [`extensions/tool_search_adapter/`](extensions/tool_search_adapter/).
 >
-> **Hit a billing or prompt-cache discrepancy?** OpenAI inclusive `cached_tokens` double-counting (up to 8.5x cost inflation), dropped usage on context overflow, or multi-currency invoice drift? **[Open an issue](https://github.com/roy-tong/Verovo/issues/new)** with a redacted JSONL/invoice snippet for a free conformance check, or **⭐ Star** this repo to bookmark the audit fixtures.
+> **30-second zero-upload browser tools:** **[AI Bill Health Check &amp; Shareable Card](https://roy-tong.github.io/ovo/checkup/en.html)** (drop local Claude Code / Codex / OTel JSONL, runs 100% in-browser) · **[110+ AI Cost Tracker Accuracy Benchmark](https://roy-tong.github.io/ovo/benchmark/en.html)** (17 merged upstream PRs, 25+ fixes/adoptions, plus clean passes) · **[WASM Proof Bundle Verifier](https://roy-tong.github.io/ovo/verify/en.html)**.
 
 ## Package boundaries (2026-12-11)
 
@@ -122,26 +127,39 @@ python3 healthcheck/verovo economics \
 
 The terminal report leads with confirmed economics, open business items and the next step; add `--details` for calculation rows and audit detail. Unknown costs, outcomes and ROI stay unknown instead of becoming zero.
 
-## New economic workflows
+## New economic workflows (v2.0.0)
 
 ```bash
-# Evidence-tiered payable range and evidence requests
+# Priced search/scrape API tier benchmark with candidate funnel & paired intervals
+verovo route-bench --case route-bench.json --json bench.json --html bench.html
+
+# Compile a draft pre-authorized routing profile (pass --activate-by NAME to activate)
+verovo route-compile --case route-bench.json --policy routing-policy.json --out profile.json
+
+# Blinded aggregate five-stage distribution diagnostic for tool providers
+verovo provider diagnostic --case diag-input.json --provider tavily --authorized-by NAME --json diag.json --html diag.html
+
+# Content census and stratified same-origin removal accounting (--run-removals for local jobs)
+verovo content-audit --case content.json --json
+
+# Fixed-pool three-ledger trial settlement in integer minor units (no payment executed)
+verovo pool-settle --case pool.json --out settlement.json
+
+# First-party growth period bridge and offline proof replay (unobserved costs stay unknown)
+verovo family-period --case period.json --json period-report.json --proof-out proof-dir --by NAME
+verovo proof replay proof-dir
+
+# Evidence-tiered payable range, review priority, control coverage and paired experiments
 verovo evidence-review --case evidence.json --json
-
-# Tool review priority under participation, final-round presence and calls
 verovo review-queue --file requests.jsonl --json
-
-# Control-path coverage, stop receipt and post-stop spend
 verovo control-coverage --case control.json --json
-
-# Paired tool experiment: McNemar, paired intervals and proxy disagreement
 verovo experiment-pairs --case experiment.json --json
-
-# Held-out strategy comparison; no production routing
 verovo decision-utility --case decision.json --json
 ```
 
-These commands read local records and emit replayable projections. Missing event evidence produces a payable range, not a point estimate; no direction produces `INCONCLUSIVE` or `cannot_estimate`, never 0%.
+These commands read local records and emit replayable projections. Missing event or cost evidence stays `UNOBSERVABLE` or unknown (producing ranges or `cannot_estimate`), never 0%. See [`docs/tool-search-routing.md`](docs/tool-search-routing.md) and [`extensions/tool_search_adapter/`](extensions/tool_search_adapter/) for offline OpenAI, Anthropic and LiteLLM Tool Search adapters, and `healthcheck/verovo_healthcheck/fixtures/fiqa-frozen-144/` for the real hash-pinned BEIR FiQA replay fixture.
+
+*Boundaries:* `pool-settle` computes trial allocations only and never moves money. Offline Tool Search adapters make no paid model calls. First-party `family-period` business proof stays `BLOCKED` until a closed period supplies real Adovo `adovo.media-spend/1`, Tier-3 net-margin orders and complete research collection costs.
 
 ## Quality and trust
 
@@ -180,8 +198,8 @@ The long-term vision has two layers: a user-facing **AI spend audit and optimiza
 
 ## Roadmap
 
-- **Available now:** local runtime discovery, persistent spend monitoring, anomaly records, advisory budgets and control receipts, independent buyer review, line-level spend actions, task economics, controlled local experiments, evidence-tiered charge review, review queues, control coverage, paired experiments, decision utility and proof replay.
-- **Next to build and validate:** eligible, retrieved, presented, ordered and selected records in one real harness, evidence-tiered charge conclusions, metric-sensitivity review queues, blinded tool replacement and a real supplier period with a recorded buyer disposition.
+- **Available now (v2.0.0):** local runtime discovery, persistent spend monitoring, anomaly records, advisory budgets and control receipts, independent buyer review, line-level spend actions, task economics, controlled local experiments, evidence-tiered charge review, review queues, control coverage, paired experiments, decision utility, candidate-funnel tracking with real BEIR FiQA 144-question replay, priced search/scrape `route-bench`, slot-bias & merge-quota diagnostics, pre-authorized `verovo.routing-profile/1` compilation (`route-compile`) with offline OpenAI/Anthropic/LiteLLM Tool Search adapters, blinded `provider diagnostic`, stratified `content-audit` (`--run-removals`), integer-minor `pool-settle` trial allocation (Python/Rust/WASM parity), `family-period` bridge and `proof replay`.
+- **Next to validate with external records/hosts:** a closed first-party commercial period supplying Adovo `adovo.media-spend/1`, Tier-3 net-margin order evidence and complete research collection costs; authorized live OpenAI/Anthropic Tool Search host smoke; bilateral trial-settlement acceptance from funder and supply partners; and one external supplier period with a recorded buyer disposition.
 - **Research direction:** calibrated incremental value, measurement-driven tool selection, and longitudinal portfolio measures across periods: reuse, replacement, task expansion and supplier concentration.
 - **Adoption goal:** repeated independent use by developers, technical owners and professional reviewers, rather than more cost charts.
 
