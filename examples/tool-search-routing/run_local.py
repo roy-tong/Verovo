@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "extensions" / "tool_search_adapter"))
 sys.path.insert(0, str(ROOT / "healthcheck"))
 
 import verovo_tool_search
+import verovo_litellm_adapter
 from verovo_healthcheck import task_economics
 
 
@@ -26,8 +27,10 @@ def main():
     selected = verovo_tool_search.candidates(args.profile, args.configuration, args.task_type)
     openai = verovo_tool_search.openai_tool_search(args.profile, args.configuration, args.task_type)
     anthropic = verovo_tool_search.anthropic_tool_search(args.profile, args.configuration, args.task_type)
+    litellm = verovo_litellm_adapter.litellm_tool_search(args.profile, args.configuration, args.task_type)
     (out / "openai-tools.json").write_text(json.dumps(openai, indent=2) + "\n", encoding="utf-8")
     (out / "anthropic-tool-search.json").write_text(json.dumps(anthropic, indent=2) + "\n", encoding="utf-8")
+    (out / "litellm-tools.json").write_text(json.dumps(litellm, indent=2) + "\n", encoding="utf-8")
 
     observations = []
     for index in range(3):

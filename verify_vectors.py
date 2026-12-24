@@ -162,6 +162,52 @@ def run_operation_vectors() -> int:
     return failed
 
 
+def run_pool_settlement_vectors() -> int:
+    """v2.0: Fixed-pool three-ledger settlement vectors (Python + optional ovo-lab byte parity)."""
+    repo_root = Path(__file__).resolve().parent
+    healthcheck_dir = str(repo_root / "healthcheck")
+    conformance_dir = str(repo_root / "conformance")
+    if healthcheck_dir not in sys.path:
+        sys.path.insert(0, healthcheck_dir)
+    if conformance_dir not in sys.path:
+        sys.path.insert(0, conformance_dir)
+    from verovo_healthcheck import pool_settle
+    import generate_pool_settlement
+
+    failed = 0
+    for name, case in generate_pool_settlement.cases():
+        res = pool_settle.settle(case)
+        reversed_case = dict(case, participants=list(reversed(case["participants"])))
+        res_rev = pool_settle.settle(reversed_case)
+        ok = (
+            res["invariants"]["pool_conserved"] is True
+            and res["invariants"]["integer_minor_units"] is True
+            and res["invariants"]["payment_executed"] is False
+            and pool_settle.canonical(res) == pool_settle.canonical(res_rev)
+        )
+        if not ok:
+            print(f"  ✗ {name}")
+            failed += 1
+        else:
+            print(f"  ✓ {name}")
+    try:
+        target = generate_pool_settlement.vector_path()
+    except RuntimeError:
+        print("  - cross-repo parity skipped (ovo-lab vectors not present)")
+        return failed
+    if target.is_file():
+        actual = target.read_text(encoding="utf-8")
+        expected = generate_pool_settlement.rendered()
+        if actual == expected:
+            print(f"  ✓ cross-repo-byte-parity ({target.name})")
+        else:
+            print(f"  ✗ cross-repo-byte-parity ({target} is stale)")
+            failed += 1
+    else:
+        print(f"  - cross-repo parity skipped ({target} not found)")
+    return failed
+
+
 def main() -> int:
     failed = 0
     print("receipt vectors:")
@@ -170,6 +216,8 @@ def main() -> int:
     failed += run_correlation_vectors()
     print("operation/attempt vectors:")
     failed += run_operation_vectors()
+    print("pool-settlement vectors:")
+    failed += run_pool_settlement_vectors()
     print(f"\n{'ALL VECTORS PASS' if failed == 0 else f'{failed} VECTORS FAILED'}")
     return 0 if failed == 0 else 1
 

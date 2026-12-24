@@ -16,7 +16,7 @@
 | [fmt002-input-and-mapping.md](fmt002-input-and-mapping.md) | Turning your arbitrary event stream into FMT-002 JSONL: the three intake verdicts, the mapping table format, known boundaries |
 | [report-template-healthcheck.md](report-template-healthcheck.md) | Report template for one local-log anomaly review |
 | [report-template-metering-qa.md](report-template-metering-qa.md) | Report template for one metering sample / ruleset / question |
-| [`scripts/map_to_fmt002.py`](../scripts/map_to_fmt002.py) | The mapper itself — field moves and enum translation only, refuses whole-input on any defect (`scripts/test_map_to_fmt002.py`) |
+| [`scripts/map_to_fmt002.py`](../../scripts/map_to_fmt002.py) | The mapper itself — field moves and enum translation only, refuses whole-input on any defect (`scripts/test_map_to_fmt002.py`) |
 
 ## The discipline, in one paragraph
 
@@ -31,9 +31,9 @@ never required, never a condition.
 ## Related
 
 - Provider-facing runs (MCP/API providers, canonical observations):
-  [provider-onboarding.md](provider-onboarding.md) and
-  [registry/provider-mapping.md](../registry/provider-mapping.md)
+  [../provider-onboarding.md](../provider-onboarding.md) and
+  [registry/provider-mapping.md](../../registry/provider-mapping.md)
 - The public claims index these verdicts share vocabulary with:
   [claims.html](https://roy-tong.github.io/Verovo/claims.html)
-- Historical scope notes: [paid-review-scope.md](paid-review-scope.md)
+- Historical scope notes: [../paid-review-scope.md](../paid-review-scope.md)
   (superseded — kept for the record)

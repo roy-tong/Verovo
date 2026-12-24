@@ -26,7 +26,7 @@ Verovo is buyer-first. Financial correctness, control, delivery and economic val
 
 ```bash
 # Stable
-<!--OVO:verovo-stable-->pipx install verovo==2.0.0
+<!--OVO:verovo-stable-->pipx install verovo==2.0.1
 verovo review --sample<!--/OVO:verovo-stable-->
 verovo review --sample --html buyer-review.html --json buyer-review.json
 
@@ -45,6 +45,15 @@ verovo budget verify --state STATE --decision DECISION --receipt RECEIPT
 verovo experiment run --contract CONTROLLED_TASK_RUN --out NEW_DIR
 verovo optimize-verify --baseline BASE --final FINAL --contract REVIEW_JSON
 
+# Routing benchmark, pre-authorized profiles, diagnostics, content audit & pool settlement (v2.0.0)
+verovo route-bench --case ROUTE_BENCH_JSON --json BENCH_JSON --html BENCH_HTML
+verovo route-compile --case ROUTE_BENCH_JSON --policy POLICY_JSON --out PROFILE_JSON
+verovo provider diagnostic --case DIAG_JSON --provider PROVIDER --authorized-by NAME --json DIAG_OUT --html DIAG_HTML
+verovo content-audit --case CONTENT_JSON --json
+verovo pool-settle --case POOL_JSON --out SETTLEMENT_JSON
+verovo family-period --case PERIOD_JSON --json PERIOD_OUT --proof-out PROOF_DIR --by NAME
+verovo proof replay PROOF_DIR
+
 # Evidence, review-priority, control and decision projections
 verovo evidence-review --case EVIDENCE_CASE --json
 verovo review-queue --file REQUESTS --json
@@ -61,7 +70,8 @@ Local samples are synthetic. Real production control needs an authorized externa
 - [Metrics](standard/METRICS.md): metric contracts.
 - [Quality](standard/QUALITY.md): evidence and claim discipline.
 - [Provider contract](docs/provider-contract.md): local adapter admission and coverage.
-- [Conformance](conformance/README.md): protocol vectors and reproduction.
+- [Tool Search adapters](docs/tool-search-routing.md): offline OpenAI, Anthropic and LiteLLM adapters consuming `verovo.routing-profile/1`.
+- [Conformance](conformance/README.md): protocol vectors and reproduction (`verify_vectors.py` covers receipt, correlation, operation and pool-settlement vectors).
 - [Roadmap](ROADMAP.md): current focus and deferred work.
 - [AGENTS.md](AGENTS.md): invariants and required checks.
 

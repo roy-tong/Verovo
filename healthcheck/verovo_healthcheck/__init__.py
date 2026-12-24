@@ -14,6 +14,6 @@ Honesty rules inherited from the conformance pack:
 Python 3.9+ standard library only.
 """
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 RUNTIME_NAME = "codex-rollout"

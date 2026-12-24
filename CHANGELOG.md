@@ -1,3 +1,18 @@
+## 2.0.1 — 2026-12-24
+
+### Added
+
+- **LiteLLM presented-candidates adapter** (`extensions/tool_search_adapter/verovo_litellm_adapter.py`) plus LiteLLM and Langfuse upstream RFC packs (`extensions/tool_search_adapter/upstream-prs/`, `UPSTREAM_PR_PACK.md`) for submitting `route-bench` / `Z_safe` presented-candidate diagnostics upstream.
+- `verify_vectors.py` extended checks and first-party period / tool-search adapter regression coverage; README Hero updated for `route-bench` / `Z_safe` (27 merged PRs across 26 external repos) and buyer-facing two-book narrative.
+
+### Fixed
+
+- **External fixture iwasinnam-004/-005 runner fails closed under `--live`** (PR #152): `--live` verifies strictly against freshly fetched live keys and exits non-zero on fetch failure, missing `kid` or key substitution (never falling back to pinned keys); `kid` is bound to signed JWS protected header and RFC 7638 thumbprint; `decoded_payload` and `jws_header` mirror fields are checked against signed segments; negative controls `M*` gate the exit code and `BNDRY` is reported as `[INFO]`.
+
+### Verification
+
+- Healthcheck, buyer-ledger, root conformance/vector suites, offline pinned and mocked-live external fixture tests, and Python 3.9 compatibility pass.
+
 ## 2.0.0 — 2026-12-24
 
 ### Added
