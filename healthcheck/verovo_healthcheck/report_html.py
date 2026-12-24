@@ -280,3 +280,81 @@ Deterministic metrics: same logs + same version → same counts and findings.</f
         overview=_overview_grid(ov), top3=top3_html, checks=checks_html,
         coverage=coverage_html, features=_e(feature_line),
         share_md=_e(share_markdown(share_summary)), command=_e(command))
+
+
+def route_bench_html(payload: dict) -> str:
+    rows = []
+    for arm in payload.get("arms") or []:
+        rows.append(
+            "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+                _e(arm["arm_id"]), _e(arm["attempts"]),
+                _e(arm["attempt_cost"] or "cannot_estimate"),
+                _e(arm["context_survival_rate"] if arm["context_survival_rate"] is not None else "UNOBSERVABLE"),
+                _e(arm["verified_pass_rate"] if arm["verified_pass_rate"] is not None else "cannot_estimate"),
+                _e(arm["cost_per_verified_success"] or "cannot_estimate")))
+    comparisons = []
+    for item in payload.get("comparisons") or []:
+        metrics = item.get("metrics") or {}
+        if metrics:
+            detail = "; ".join("%s=%s (%s)" % (
+                name, _e(row["ci95"] or "cannot_estimate"), _e(row["status"]))
+                for name, row in metrics.items())
+        else:
+            detail = "%s: %s" % (_e(item.get("status")), _e(item.get("reason") or ""))
+        comparisons.append("<li><strong>%s vs %s</strong><br>%s</li>" % (
+            _e(item["candidate"]), _e(item["baseline"]), detail))
+    diagnosis_html = ""
+    diagnosis = payload.get("sampling_diagnosis")
+    if diagnosis:
+        scenarios = "".join(
+            "<li>quota=%s · %s · retained hits=%s · merge truncation=%s · quality/retrieval failures=%s</li>" % (
+                _e(row["quota"]), _e(row["dedup_strategy"]), _e(row["retained_hit_tasks"]),
+                _e(row["merge_truncation_tasks"]), _e(row["quality_or_retrieval_failure_tasks"]))
+            for row in diagnosis["post_hoc_exploration"]["scenarios"])
+        diagnosis_html = (
+            "<h2>Slot and merge diagnostics</h2><p>Position bias coefficient: %s</p>"
+            "<p><strong>Post-hoc exploration: exploratory_holdout_required=true; "
+            "additional API calls=0; additional API cost=0.</strong></p><ul>%s</ul>" % (
+                _e(diagnosis["protocol_observation"]["position_bias_coefficient"]
+                   if diagnosis["protocol_observation"]["position_bias_coefficient"] is not None
+                   else "UNOBSERVABLE"), scenarios))
+    return """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verovo Route Benchmark</title><style>
+body{{font:15px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;max-width:1120px;margin:36px auto;padding:0 18px;color:#17221a}}
+table{{border-collapse:collapse;width:100%%}}th,td{{border:1px solid #ccd5ca;padding:8px;text-align:left}}th{{background:#eef3eb}}
+code,td:nth-child(n+2){{font-variant-numeric:tabular-nums}}.note{{color:#566257}}.boundary{{border-top:1px solid #ccd5ca;margin-top:28px;padding-top:14px;color:#566257}}
+</style></head><body><h1>Route benchmark — %s</h1>
+<p class="note">Tariff version %s · %s · %s · local only, no upload · synthetic=%s</p>
+<table><thead><tr><th>Provider / tier</th><th>Attempts</th><th>Attempt cost (%s)</th><th>Context survival</th><th>Verified pass rate</th><th>Cost / verified success</th></tr></thead>
+<tbody>%s</tbody></table><h2>Paired intervals</h2><ul>%s</ul>%s
+<p class="boundary">%s</p></body></html>""" % (
+        _e(payload.get("experiment_id")), _e(payload.get("tariff_version")),
+        _e(payload.get("task_type")), _e(payload.get("comparable_group")),
+        _e(payload.get("synthetic")), _e(payload.get("currency")),
+        "".join(rows), "".join(comparisons), diagnosis_html, _e(payload.get("boundary")))
+
+
+def provider_diagnostic_html(payload: dict) -> str:
+    rows = "".join(
+        "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+            _e(row["label"]), _e(row["tasks"]),
+            _e(row["share_of_comparable_tasks"]),
+            _e(row["loss_from_previous_stage"] if row["loss_from_previous_stage"] is not None else "UNOBSERVABLE"),
+            _e(row["unobservable_tasks"]))
+        for row in payload["stages"])
+    recommendations = "".join(
+        "<li>%s: <code>%s</code> — %s</li>" % (
+            _e(row["stage"]), _e(row["retest_parameter"]), _e(row["action"]))
+        for row in payload["retest_recommendations"])
+    return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Distribution Diagnostic</title>
+<style>body{{font:15px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;max-width:980px;margin:36px auto;padding:0 18px;color:#17221a}}
+table{{border-collapse:collapse;width:100%%}}th,td{{border:1px solid #ccd5ca;padding:8px;text-align:left}}th{{background:#eef3eb}}
+.note{{color:#566257;border-top:1px solid #ccd5ca;margin-top:24px;padding-top:14px}}</style></head><body>
+<h1>Agent Distribution Diagnostic — %s</h1><p>%s 个可比任务 · 任务集 %s</p>
+<table><thead><tr><th>阶段</th><th>任务数</th><th>份额</th><th>上段流失</th><th>不可观察</th></tr></thead><tbody>%s</tbody></table>
+<h2>复测建议</h2><ul>%s</ul><p>付费展示=false · 付费不改变自然排序=true</p>
+<p class="note">%s</p></body></html>""" % (
+        _e(payload["provider_id"]), _e(payload["comparable_tasks"]),
+        _e(payload["task_set_sha256"]), rows, recommendations, _e(payload["boundary"]))

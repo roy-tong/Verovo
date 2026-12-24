@@ -86,6 +86,7 @@ from . import optimization_review as optimization_review_mod
 from . import optimization_loop as optimization_loop_mod
 from . import human_baseline as human_baseline_mod
 from . import proof_export as proof_mod
+from . import next_cli as next_cli_mod
 from . import spend_action as spend_action_mod
 from . import provider_contract as provider_contract_mod
 from . import telemetry_adapter as telemetry_adapter_mod
@@ -2246,7 +2247,7 @@ def cmd_proof(args) -> int:
                 args.bundle, args.out, by=args.by or "", classification=args.classification)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
-        result = proof_mod.replay_proof(args.proof_dir, args.bundle)
+        result = proof_mod.replay_first_party_proof(args.proof_dir) if not args.bundle else proof_mod.replay_proof(args.proof_dir, args.bundle)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["status"] == "PASS" else 1
     except (proof_mod.ProofExportError, ValueError, OSError, json.JSONDecodeError) as exc:
@@ -2314,7 +2315,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_provider_check.add_argument("--manifest", required=True, help="Provider Manifest JSON")
     p_provider_check.add_argument("--json", metavar="PATH", help="write the admission result")
     p_provider_check.set_defaults(func=cmd_provider_check)
-
     p_spend = sub.add_parser(
         "spend-actions",
         help="project an existing Audit Case into a line-level buyer worklist; never executes payment")
@@ -2334,7 +2334,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_proof_export.set_defaults(func=cmd_proof)
     p_proof_replay = proof_sub.add_parser("replay", help="recompute inputs and canonical output without modifying proof")
     p_proof_replay.add_argument("proof_dir")
-    p_proof_replay.add_argument("--bundle", required=True, help="current period bundle to reconcile against proof")
+    p_proof_replay.add_argument("--bundle", required=False, help="canonical period bundle; omitted for self-contained first-party proofs")
     p_proof_replay.set_defaults(func=cmd_proof)
 
     p_review = sub.add_parser("review", help="review buyer charges and delivery as separate conclusions")
@@ -3161,6 +3161,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_self = sub.add_parser("selftest", help="verify adapters/checks on bundled fixtures")
     p_self.set_defaults(func=cmd_selftest)
+    next_cli_mod.register(sub, provider_sub)
     return parser
 
 

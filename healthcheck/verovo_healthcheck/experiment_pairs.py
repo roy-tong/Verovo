@@ -115,6 +115,84 @@ def _bootstrap(pairs: List[Dict[str, Any]], iterations: int, seed: int) -> Dict[
     }
 
 
+def route_bootstrap(pairs: List[Dict[str, Any]], *, iterations: int = 10000,
+                    seed: int = 20261129) -> Dict[str, Any]:
+    if not pairs:
+        raise PairedExperimentError("route comparison requires at least one pair")
+    if iterations < 100 or iterations > 50000:
+        raise PairedExperimentError("iterations must be between 100 and 50000")
+    rng = random.Random(seed)
+    metrics = ("verified_pass_rate", "context_survival_rate", "cost_per_task", "cost_per_verified_success")
+    samples = {metric: [] for metric in metrics}
+    for _ in range(iterations):
+        sample = [pairs[rng.randrange(len(pairs))] for _ in pairs]
+        for metric in metrics:
+            differences = []
+            for pair in sample:
+                control = pair["control"]
+                treatment = pair["treatment"]
+                if metric == "cost_per_verified_success":
+                    if not control["successes"] or not treatment["successes"]:
+                        continue
+                    left = control["cost"] / control["successes"]
+                    right = treatment["cost"] / treatment["successes"]
+                elif metric == "context_survival_rate":
+                    if control["survival"] is None or treatment["survival"] is None:
+                        continue
+                    left = Decimal(str(control["survival"]))
+                    right = Decimal(str(treatment["survival"]))
+                else:
+                    left = {
+                        "verified_pass_rate": Decimal(control["successes"]) / Decimal(control["n"]),
+                        "cost_per_task": control["cost"] / Decimal(control["n"]),
+                    }[metric]
+                    right = {
+                        "verified_pass_rate": Decimal(treatment["successes"]) / Decimal(treatment["n"]),
+                        "cost_per_task": treatment["cost"] / Decimal(treatment["n"]),
+                    }[metric]
+                differences.append(float(right - left))
+            if differences:
+                samples[metric].append(sum(differences) / len(differences))
+
+    result = {}
+    for metric in metrics:
+        control_n = sum(pair["control"]["n"] for pair in pairs)
+        treatment_n = sum(pair["treatment"]["n"] for pair in pairs)
+        if metric == "cost_per_verified_success":
+            control_successes = sum(pair["control"]["successes"] for pair in pairs)
+            treatment_successes = sum(pair["treatment"]["successes"] for pair in pairs)
+            control_cost = sum((pair["control"]["cost"] for pair in pairs), Decimal("0"))
+            treatment_cost = sum((pair["treatment"]["cost"] for pair in pairs), Decimal("0"))
+            point = (float(treatment_cost / treatment_successes - control_cost / control_successes)
+                     if control_successes and treatment_successes else None)
+        elif metric == "context_survival_rate":
+            eligible = [pair for pair in pairs
+                        if pair["control"]["survival"] is not None and pair["treatment"]["survival"] is not None]
+            point = (sum(float(pair["treatment"]["survival"] - pair["control"]["survival"])
+                         for pair in eligible) / len(eligible)) if eligible else None
+        else:
+            control_successes = sum(pair["control"]["successes"] for pair in pairs)
+            treatment_successes = sum(pair["treatment"]["successes"] for pair in pairs)
+            control_cost = sum((pair["control"]["cost"] for pair in pairs), Decimal("0"))
+            treatment_cost = sum((pair["treatment"]["cost"] for pair in pairs), Decimal("0"))
+            point = {
+                "verified_pass_rate": treatment_successes / treatment_n - control_successes / control_n,
+                "cost_per_task": float(treatment_cost / treatment_n - control_cost / control_n),
+            }[metric]
+        values = samples[metric]
+        interval = ([round(_percentile(values, 0.025), 6), round(_percentile(values, 0.975), 6)]
+                    if values else None)
+        status = ("cannot_estimate" if point is None or interval is None else
+                  "INCONCLUSIVE" if len(pairs) < 30 or interval[0] <= 0 <= interval[1] else
+                  "treatment_higher" if point > 0 else "control_higher" if point < 0 else "INCONCLUSIVE")
+        result[metric] = {
+            "difference": round(point, 6) if point is not None else None,
+            "ci95": interval,
+            "status": status,
+        }
+    return {"n_pairs": len(pairs), "iterations": iterations, "seed": seed, "metrics": result}
+
+
 def evaluate(case: Dict[str, Any], *, iterations: int = 10000, seed: int = 20261129) -> Dict[str, Any]:
     if not isinstance(case, dict) or case.get("schema") != SCHEMA:
         raise PairedExperimentError("case schema must be %s" % SCHEMA)

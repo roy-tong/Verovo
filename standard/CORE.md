@@ -101,6 +101,23 @@ Task ──▶ Decision Opportunity ──▶ Selection
                                   Outcome
 ```
 
+**Candidate Presentation / Context Survival 字段（Draft 0.4.6）**：
+
+这些字段挂在既有 Decision Opportunity、Tool Presentation、Selection 与 Result / Effect 的观察记录上，不新建平行对象。数组只表达集合成份；实际槽位必须由 `presentation_order` 显式给出，不得从调用日志或数组位置倒推。
+
+| 字段 | 观察含义 | 缺失时 |
+| --- | --- | --- |
+| `retrieved_candidate_ids` | 本次决策实际检索到的候选 ID；不代表已呈现 | `UNOBSERVABLE` |
+| `presented_candidate_ids` | 实际进入模型或用户候选菜单的 ID；不代表模型已注意 | `UNOBSERVABLE` |
+| `presentation_order` | candidate ID → 1-based 呈现槽位；单候选记录可用正整数 | `UNOBSERVABLE` |
+| `selection_source` | 选择来源：`agent · router · forced · user`；与 Decision Authority 分轴保留 | `UNOBSERVABLE` |
+| `selected_candidate_id` | 本次 Selection 对应的候选 ID | 不进入选择率分母 |
+| `merged_context_retained` | 合并后上下文是否保留该候选内容，或存活 token/claim 比例 `[0,1]`；可按候选 ID 分映射 | `UNOBSERVABLE`，不得记为 false |
+| `merged_context_order` | 可选：合并后上下文的 1-based 候选槽位；用于识别原首屏之外新增保留与原首屏被挤占 | 回退到已观察的 `presentation_order`，没有顺序则无法计算 top-k |
+| `cited_in_output` | 最终输出是否引用该候选，可按候选 ID 分映射 | `UNOBSERVABLE` |
+
+`hit_candidate_ids` 仅用于带冻结答案标签的研究基准，不是 buyer-verified outcome。任务级命中、决策级选择率与 buyer acceptance 必须分别报告。合并后内容存活不能证明内容被模型使用，引用也不能单独证明业务验收。
+
 **Operation / Attempt 拆分**（Draft 0.4.3 最终形态）：
 - **Operation** = 逻辑使用（"为任务 T 使用能力 C"），是 M3.1 的计数对象；
   **M3.1 只计已解析的 operation，无回退**（不变量 25）

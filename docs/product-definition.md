@@ -146,3 +146,10 @@ The candidate preserves the source bytes and SHA-256, the exact OCR text, line c
 This bridge neither verifies OCR accuracy nor upgrades vendor evidence into Buyer Verified. The generic counts-only `recount` adapter is not a universal invoice target, and `review` still needs its own explicit criteria and local observations. Booking, close review and signoff do not execute or authorize payment or refunds. See [the OCR command contract](../buyer-ledger/docs/ocr-golden-chain.md).
 
 The complex fixture covers shared API keys, seat fees, buyer-accepted and rejected delivery, and vendor-claimed value. It verifies fully loaded cost and Cost per Verified Success while leaving ROI unknown. This fixture is synthetic, not a production customer result. Real supplier data, FX, general contract parsing, arbitrary invoice formats, external identity/signature verification and OCR accuracy remain unverified.
+
+## Trial routing and clearing scope (2026-12-23)
+
+- **Changed layer:** measurement-driven decision outputs and trial settlement, added to the existing behavior/economics views. The previous scope did not include candidate-slot/context-survival projections, machine-readable routing menus or fixed-pool trial clearing.
+- **Scope now:** local candidate and content audits, priced route benchmarks, draft or named-active routing profiles, provider-blinded aggregate diagnostics and integer-minor trial settlement. These outputs reuse existing task economics and evidence contracts rather than introducing a production gateway, second financial ledger or automatic router.
+- **Reason:** make measurement actionable for the next comparable task while keeping charges, context survival, buyer acceptance and commercial outcomes separately reviewable.
+- **Review condition:** production routing, payment, realized savings and independent-audit claims require separate host authorization, real task evidence and business acceptance. A routing JSON, `TRIAL` settlement or first-party Proof Bundle does not establish any of them.

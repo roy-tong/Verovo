@@ -13,6 +13,9 @@ Two things, kept deliberately separate:
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional
 
@@ -294,3 +297,173 @@ def markdown(payload: Dict[str, Any]) -> str:
         lines.append("")
     lines.extend(["## 边界", "", payload["boundary"], ""])
     return "\n".join(lines)
+
+
+ROUTING_PROFILE_SCHEMA = "verovo.routing-profile/1"
+
+
+def validate_routing_profile(profile: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(profile, dict) or profile.get("schema") != ROUTING_PROFILE_SCHEMA:
+        raise ValueError("routing profile schema must be verovo.routing-profile/1")
+    if not profile.get("profile_id") or not profile.get("currency"):
+        raise ValueError("routing profile requires profile_id and currency")
+    configurations = profile.get("configurations")
+    if not isinstance(configurations, list) or not 2 <= len(configurations) <= 3:
+        raise ValueError("routing profile requires 2-3 configurations")
+    identifiers = set()
+    for config in configurations:
+        identifier = config.get("configuration_id")
+        if not identifier or identifier in identifiers:
+            raise ValueError("configuration_id values must be unique and non-empty")
+        identifiers.add(identifier)
+        if isinstance(config.get("max_cost_per_task_minor"), bool) \
+                or not isinstance(config.get("max_cost_per_task_minor"), int) \
+                or config["max_cost_per_task_minor"] <= 0:
+            raise ValueError("max_cost_per_task_minor must be a positive integer")
+        if isinstance(config.get("max_retries"), bool) \
+                or not isinstance(config.get("max_retries"), int) or config["max_retries"] < 0:
+            raise ValueError("max_retries must be a non-negative integer")
+        if isinstance(config.get("max_latency_ms"), bool) \
+                or not isinstance(config.get("max_latency_ms"), int) \
+                or config["max_latency_ms"] <= 0:
+            raise ValueError("max_latency_ms must be a positive integer")
+        candidates = config.get("candidates")
+        if not isinstance(candidates, list) or not candidates:
+            raise ValueError("every routing configuration needs certified candidates")
+        for candidate in candidates:
+            if candidate.get("certified") is not True or not candidate.get("candidate_id"):
+                raise ValueError("routing candidates must be explicitly certified")
+        fallback = config.get("fallback_configuration_id")
+        if fallback is not None and fallback not in {row.get("configuration_id") for row in configurations}:
+            raise ValueError("fallback_configuration_id must reference a compiled configuration")
+    activation = profile.get("activation") or {}
+    if profile.get("status") == "active":
+        if not str(activation.get("activated_by") or "").strip() \
+                or not str(activation.get("activated_at") or "").strip():
+            raise ValueError("active routing profiles require a named activator and timestamp")
+    elif profile.get("status") != "draft":
+        raise ValueError("routing profile status must be draft or active")
+    return profile
+
+
+def compile_routing_profile(benchmark: Dict[str, Any], policy: Dict[str, Any] = None,
+                            *, activate_by: str = "", now: str = "") -> Dict[str, Any]:
+    if not isinstance(benchmark, dict) or benchmark.get("schema") != "verovo.route-bench/1":
+        raise ValueError("route-compile requires verovo.route-bench/1")
+    policy = policy or {}
+    if not isinstance(policy, dict):
+        raise ValueError("routing policy must be an object")
+    max_cost = policy.get("max_cost_per_task_minor")
+    if isinstance(max_cost, bool) or not isinstance(max_cost, int) or max_cost <= 0:
+        raise ValueError("max_cost_per_task_minor must be a positive integer")
+    max_retries = policy.get("max_retries", 0)
+    if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
+        raise ValueError("max_retries must be a non-negative integer")
+    max_latency = policy.get("max_latency_ms", 30000)
+    if isinstance(max_latency, bool) or not isinstance(max_latency, int) or max_latency <= 0:
+        raise ValueError("max_latency_ms must be a positive integer")
+    min_pairs = policy.get("min_pairs", 30)
+    if isinstance(min_pairs, bool) or not isinstance(min_pairs, int) or min_pairs < 1:
+        raise ValueError("min_pairs must be a positive integer")
+    min_pass = _dec(policy.get("min_verified_pass_rate", "0"))
+    if min_pass < 0 or min_pass > 1:
+        raise ValueError("min_verified_pass_rate must be between 0 and 1")
+
+    eligible = []
+    for arm in benchmark.get("arms") or []:
+        if arm.get("tasks", 0) < min_pairs or arm.get("cost_per_verified_success") is None:
+            continue
+        if arm.get("verified_pass_rate") is None or _dec(arm["verified_pass_rate"]) < min_pass:
+            continue
+        if arm.get("attempt_cost") is None:
+            continue
+        per_task = _dec(arm["attempt_cost"]) / Decimal(arm["tasks"])
+        minor_per_task = per_task * (Decimal(10) ** money.minor_units(benchmark["currency"]))
+        if minor_per_task > Decimal(max_cost):
+            continue
+        eligible.append(arm)
+    if not eligible:
+        raise ValueError("no benchmark arm meets the routing certification and budget gates")
+
+    def candidate(arm):
+        return {
+            "candidate_id": arm["arm_id"],
+            "provider": arm["provider"],
+            "tier": arm["tier"],
+            "certified": True,
+            "certification": "local_benchmark_certified",
+            "evidence_ref": "route-bench:%s#%s" % (benchmark["experiment_id"], arm["arm_id"]),
+            "cost_per_verified_success": arm["cost_per_verified_success"],
+            "verified_pass_rate": arm["verified_pass_rate"],
+        }
+
+    low_cost = sorted(eligible, key=lambda row: (
+        _dec(row["cost_per_verified_success"]), -float(row["verified_pass_rate"]), row["arm_id"]))
+    expansion = sorted(eligible, key=lambda row: (
+        -float(row["verified_pass_rate"]), _dec(row["cost_per_verified_success"]), row["arm_id"]))
+    groups = [
+        ("restricted_low_cost", low_cost[:1]),
+        ("verified_expansion", expansion[:2]),
+    ]
+    distinct = []
+    providers = set()
+    for arm in low_cost:
+        if arm["provider"] in providers:
+            continue
+        providers.add(arm["provider"])
+        distinct.append(arm)
+    if len(distinct) >= 2:
+        groups.append(("cross_source_verify", distinct[:3]))
+
+    configurations = []
+    for configuration_id, rows in groups:
+        configurations.append({
+            "configuration_id": configuration_id,
+            "task_categories": policy.get("task_categories") or [benchmark["task_type"]],
+            "candidates": [candidate(row) for row in rows],
+            "top_k": len(rows),
+            "max_cost_per_task_minor": max_cost,
+            "max_retries": max_retries,
+            "max_latency_ms": max_latency,
+            "fallback_configuration_id": (
+                None if configuration_id == "restricted_low_cost" else "restricted_low_cost"
+            ),
+            "control_receipt_required": True,
+        })
+    created_at = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    activated = bool(activate_by.strip())
+    source = json.dumps(benchmark, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    profile = {
+        "schema": ROUTING_PROFILE_SCHEMA,
+        "profile_id": str(policy.get("profile_id") or "route-%s" % benchmark["experiment_id"]),
+        "version": str(policy.get("version") or "1"),
+        "status": "active" if activated else "draft",
+        "created_at": created_at,
+        "currency": benchmark["currency"],
+        "source_benchmark": {
+            "experiment_id": benchmark["experiment_id"],
+            "tariff_version": benchmark["tariff_version"],
+            "source_sha256": "sha256:" + hashlib.sha256(source).hexdigest(),
+            "minimum_pairs": min_pairs,
+            "minimum_verified_pass_rate": str(min_pass),
+        },
+        "configurations": configurations,
+        "fallback": {
+            "configuration_id": "restricted_low_cost",
+            "terminal_action": "safe_reject",
+            "triggers": ["cost_overrun", "timeout", "retry_exhausted", "uncertified_tool"],
+            "control_receipt_required": True,
+        },
+        "activation": {
+            "require_named_human": True,
+            "activated_by": activate_by.strip() if activated else None,
+            "activated_at": created_at if activated else None,
+            "production_config_overwritten": False,
+        },
+        "boundary": (
+            "A compiled menu from one local priced and accepted benchmark. Draft or active JSON does not "
+            "contact a gateway, change production routing or prove future performance. Budget, timeout, "
+            "retry and certification breaches require a deterministic fallback receipt."
+        ),
+    }
+    return validate_routing_profile(profile)

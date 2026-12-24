@@ -1,17 +1,19 @@
 {
   "_comment": "Verovo vendor billing rules — SINGLE SOURCE OF TRUTH. Read by the Python CLI (healthcheck/verovo_healthcheck/vendors.py) and by the browser-local recount (website/recount.js). A parity test in CI fails if the two disagree on the same fixture. Do not edit a consumer; edit this file.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "canonical_columns": [
     "conversation_id",
     "opened_at",
     "closed_at",
     "human_agent_participated",
+    "handoff_type",
     "issue_addressed",
     "customer_recontacted_within_window",
     "vendor_billed"
   ],
   "optional_columns": [
-    "customer_recontacted_at"
+    "customer_recontacted_at",
+    "handoff_type"
   ],
   "required_columns": [
     "conversation_id",
@@ -56,6 +58,12 @@
       "human_agent",
       "teammate_replied",
       "agent_stepped_in"
+    ],
+    "handoff_type": [
+      "handoff_type",
+      "handoff type",
+      "human_handoff_type",
+      "escalation_type"
     ],
     "issue_addressed": [
       "issue_addressed",
@@ -110,6 +118,11 @@
       "silence_bills": true,
       "silence_window_hours": 24,
       "reopen_deduction": "documented_including_cross_period",
+      "human_handoff_policy": {
+        "billable": ["procedure_handoff"],
+        "not_billable": ["default_escalation"],
+        "undisclosed": "review_required"
+      },
       "closure_timers_hours": {
         "messaging": 24,
         "email": 72

@@ -23,6 +23,8 @@ class McpServerTests(unittest.TestCase):
                           "verovo_optimize", "verovo_economics_ops", "verovo_review",
                           "verovo_review_template", "verovo_recount"],
                          [t["name"] for t in tools["result"]["tools"]])
+        optimize = next(item for item in tools["result"]["tools"] if item["name"] == "verovo_optimize")
+        self.assertIn("policy", optimize["inputSchema"]["properties"])
 
     def test_review_sample_returns_lanes_levels_and_boundary(self):
         payload = call("verovo_review", {"sample": True})

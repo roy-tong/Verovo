@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "verovo.routing-profile/1",
+  "title": "Verovo pre-authorized routing profile",
+  "type": "object",
+  "required": [
+    "schema",
+    "profile_id",
+    "version",
+    "status",
+    "created_at",
+    "currency",
+    "source_benchmark",
+    "configurations",
+    "fallback",
+    "activation",
+    "boundary"
+  ],
+  "properties": {
+    "schema": {"const": "verovo.routing-profile/1"},
+    "profile_id": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "minLength": 1},
+    "status": {"enum": ["draft", "active"]},
+    "created_at": {"type": "string", "minLength": 1},
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "source_benchmark": {
+      "type": "object",
+      "required": ["experiment_id", "tariff_version", "source_sha256", "minimum_pairs"],
+      "properties": {
+        "experiment_id": {"type": "string", "minLength": 1},
+        "tariff_version": {"type": "string", "minLength": 1},
+        "source_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "minimum_pairs": {"type": "integer", "minimum": 1},
+        "minimum_verified_pass_rate": {"type": "string"}
+      }
+    },
+    "configurations": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "configuration_id",
+          "task_categories",
+          "candidates",
+          "top_k",
+          "max_cost_per_task_minor",
+          "max_retries",
+          "max_latency_ms",
+          "fallback_configuration_id",
+          "control_receipt_required"
+        ],
+        "properties": {
+          "configuration_id": {"type": "string", "minLength": 1},
+          "task_categories": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "candidates": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["candidate_id", "provider", "tier", "certified", "evidence_ref"],
+              "properties": {
+                "candidate_id": {"type": "string", "minLength": 1},
+                "provider": {"type": "string", "minLength": 1},
+                "tier": {"type": "string", "minLength": 1},
+                "certified": {"const": true},
+                "certification": {"type": "string"},
+                "evidence_ref": {"type": "string", "minLength": 1},
+                "cost_per_verified_success": {"type": "string"},
+                "verified_pass_rate": {"type": "number", "minimum": 0, "maximum": 1}
+              }
+            }
+          },
+          "top_k": {"type": "integer", "minimum": 1, "maximum": 3},
+          "max_cost_per_task_minor": {"type": "integer", "minimum": 1},
+          "max_retries": {"type": "integer", "minimum": 0},
+          "max_latency_ms": {"type": "integer", "minimum": 1},
+          "fallback_configuration_id": {"type": ["string", "null"]},
+          "control_receipt_required": {"const": true}
+        }
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "required": ["configuration_id", "terminal_action", "triggers", "control_receipt_required"],
+      "properties": {
+        "configuration_id": {"type": "string"},
+        "terminal_action": {"const": "safe_reject"},
+        "triggers": {
+          "type": "array",
+          "items": {"enum": ["cost_overrun", "timeout", "retry_exhausted", "uncertified_tool"]},
+          "minItems": 4,
+          "uniqueItems": true
+        },
+        "control_receipt_required": {"const": true}
+      }
+    },
+    "activation": {
+      "type": "object",
+      "required": ["require_named_human", "activated_by", "activated_at", "production_config_overwritten"],
+      "properties": {
+        "require_named_human": {"const": true},
+        "activated_by": {"type": ["string", "null"]},
+        "activated_at": {"type": ["string", "null"]},
+        "production_config_overwritten": {"const": false}
+      }
+    },
+    "boundary": {"type": "string", "minLength": 1}
+  }
+}

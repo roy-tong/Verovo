@@ -160,3 +160,97 @@ def render(payload):
         "仅为本地控制建议，未对外部运行时应用任何控制。",
     ]
     return "\n".join(lines) + "\n"
+
+
+ROUTING_CONTROL_RECEIPT_SCHEMA = "verovo.routing-control-receipt/1"
+
+
+def simulate_routing_control(profile, configuration_id, events, *, now=""):
+    from . import optimization
+    optimization.validate_routing_profile(profile)
+    configurations = {
+        row["configuration_id"]: row for row in profile["configurations"]
+    }
+    if configuration_id not in configurations:
+        raise ValueError("unknown routing configuration %s" % configuration_id)
+    current = configurations[configuration_id]
+    spent = 0
+    retries = 0
+    accepted = []
+    receipts = []
+    fallback_events = 0
+    rejected_events = 0
+    for index, event in enumerate(events or []):
+        if not isinstance(event, dict):
+            raise ValueError("routing event %d must be an object" % index)
+        event_id = str(event.get("event_id") or "event-%d" % index)
+        for field in ("cost_minor", "latency_ms", "retry_count"):
+            value = event.get(field)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError("%s must be a non-negative integer" % field)
+        candidate_id = str(event.get("candidate_id") or "")
+        certified = any(
+            row["candidate_id"] == candidate_id and row["certified"] is True
+            for row in current["candidates"]
+        ) and event.get("certified", True) is True
+        attempted_spend = spent + event["cost_minor"]
+        attempted_retries = retries + event["retry_count"]
+        trigger = None
+        if not certified:
+            trigger = "uncertified_tool"
+        elif attempted_spend > current["max_cost_per_task_minor"]:
+            trigger = "cost_overrun"
+        elif event["latency_ms"] > current["max_latency_ms"]:
+            trigger = "timeout"
+        elif attempted_retries > current["max_retries"]:
+            trigger = "retry_exhausted"
+        if trigger is None:
+            spent = attempted_spend
+            retries = attempted_retries
+            accepted.append({"event_id": event_id, "candidate_id": candidate_id})
+            continue
+        fallback_id = current.get("fallback_configuration_id")
+        action = "fallback" if fallback_id else "safe_reject"
+        receipt = {
+            "schema": ROUTING_CONTROL_RECEIPT_SCHEMA,
+            "receipt_id": "receipt-%s-%s" % (event_id, trigger),
+            "profile_id": profile["profile_id"],
+            "event_id": event_id,
+            "trigger": trigger,
+            "source_configuration_id": current["configuration_id"],
+            "fallback_configuration_id": fallback_id,
+            "action": action,
+            "candidate_id": candidate_id,
+            "observed_cost_minor": attempted_spend,
+            "max_cost_per_task_minor": current["max_cost_per_task_minor"],
+            "observed_retries": attempted_retries,
+            "max_retries": current["max_retries"],
+            "observed_latency_ms": event["latency_ms"],
+            "max_latency_ms": current["max_latency_ms"],
+            "evaluated_at": now or "deterministic-simulation",
+            "external_runtime_contacted": False,
+            "production_config_changed": False,
+        }
+        receipts.append(receipt)
+        if fallback_id:
+            fallback_events += 1
+            current = configurations[fallback_id]
+            spent = 0
+            retries = 0
+        else:
+            rejected_events += 1
+    return {
+        "status": "FALLBACK" if fallback_events else "REJECTED" if rejected_events else "ALLOWED",
+        "profile_id": profile["profile_id"],
+        "initial_configuration_id": configuration_id,
+        "final_configuration_id": current["configuration_id"],
+        "accepted_events": accepted,
+        "control_receipts": receipts,
+        "fallback_events": fallback_events,
+        "rejected_events": rejected_events,
+        "observed_cost_minor": spent,
+        "observed_retries": retries,
+        "simulation": True,
+        "production_config_changed": False,
+        "external_runtime_contacted": False,
+    }

@@ -109,13 +109,15 @@ TOOLS = [
     {
         "name": "verovo_optimize",
         "description": "Cost drivers plus ROI-driven proposals for a local case, with optional "
-                       "explicit scenario simulation. Unknown buckets stay unknown; every proposal "
-                       "requires a human and is never auto-applied.",
+                       "explicit scenario simulation; when policy is supplied, compile a read-only "
+                       "draft verovo.routing-profile/1. Never auto-applied or activated.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "case": {"type": "string", "description": "task-economics case JSON"},
+                "case": {"type": "string", "description": "task-economics case JSON, or route-bench case for profile compilation"},
                 "scenario": {"type": "string", "description": "optional scenario JSON path"},
+                "policy": {"type": ["string", "object"],
+                           "description": "optional budget/certification policy object or local JSON path for draft routing profile"},
             },
             "required": ["case"],
         },
@@ -478,6 +480,16 @@ def call_tool(name, args):
         result = telemetry_identity.associate(batch, mappings)
         result["batch"] = batch
         return _text(result)
+    if name == "verovo_compile_routing_profile" or (name == "verovo_optimize" and args.get("policy") is not None):
+        if not args.get("case") or not args.get("policy"):
+            return _err("provide a route benchmark and budget policy")
+        benchmark = json.loads(Path(args["case"]).read_text(encoding="utf-8"))
+        policy = args["policy"]
+        if isinstance(policy, str):
+            policy = json.loads(Path(policy).read_text(encoding="utf-8"))
+        if not isinstance(policy, dict):
+            return _err("policy must be an object or local JSON path")
+        return _text(optimization.compile_routing_profile(benchmark, policy))
     if name == "verovo_optimize":
         if not args.get("case"):
             return _err("provide a case JSON path")

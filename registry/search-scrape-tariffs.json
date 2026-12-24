@@ -1,0 +1,101 @@
+{
+  "schema": "verovo.search-scrape-tariffs/1",
+  "version": "2026-12-23",
+  "currency": "USD",
+  "pricing_semantics": "Published list prices, not invoice reconciliation. Every retry is priced separately unless the observed failure is explicitly free.",
+  "providers": {
+    "tavily": {
+      "source_refs": ["https://docs.tavily.com/documentation/api-credits"],
+      "credit_usd": "0.008",
+      "rate_plan": "pay_as_you_go",
+      "tiers": {
+        "basic": {"credits_per_request": 1, "failure_billing": "review_required"},
+        "advanced": {"credits_per_request": 2, "failure_billing": "review_required"},
+        "extract_basic": {"credits_per_successful_url": 0.2, "failure_billing": "free"},
+        "extract_advanced": {"credits_per_successful_url": 0.4, "failure_billing": "free"}
+      }
+    },
+    "exa": {
+      "source_refs": ["https://exa.ai/pricing"],
+      "credit_usd": "1",
+      "rate_plan": "developer_list_price",
+      "tiers": {
+        "lite": {"base_usd_per_request": "0.004", "included_results": 10, "extra_usd_per_result": "0.001", "summary_usd_per_page": "0", "failure_billing": "review_required"},
+        "auto": {"base_usd_per_request": "0.007", "included_results": 10, "extra_usd_per_result": "0.001", "summary_usd_per_page": "0.001", "failure_billing": "review_required"},
+        "deep": {"base_usd_per_request": "0.012", "included_results": 10, "extra_usd_per_result": "0.001", "summary_usd_per_page": "0.001", "failure_billing": "review_required"}
+      }
+    },
+    "perplexity": {
+      "source_refs": [
+        "https://docs.perplexity.ai/getting-started/pricing",
+        "https://createchz.com/ai-costs/perplexity-api-pricing/",
+        "https://www.llmwaves.com/blog/perplexity-api-pricing",
+        "https://keirolabs.cloud/blog/perplexity-sonar-api-pricing-2026"
+      ],
+      "credit_usd": "1",
+      "rate_plan": "surface_specific_billing_units",
+      "surface_notes": "Search API is per successful POST; current Sonar model is token-plus-tool metered; legacy Sonar Chat Completions support ended 2026-09-27 and requires actual billed cost.",
+      "tiers": {
+        "standard": {"base_usd_per_request": "0.005", "failure_billing": "free", "post_batch_is_one_request": true, "price_status": "official_search_api"},
+        "fast": {"base_usd_per_request": "0.001", "failure_billing": "free", "post_batch_is_one_request": true, "price_status": "official_search_api"},
+        "sonar_direct": {
+          "input_usd_per_million": "0.25",
+          "output_usd_per_million": "2.50",
+          "cached_input_usd_per_million": "0.062",
+          "web_search_usd": "0.0025",
+          "failure_billing": "review_required",
+          "price_status": "corroborated_current_sonar_model_rate_checked_2026_11"
+        },
+        "sonar_legacy_chat_completions": {
+          "actual_cost_required": true,
+          "failure_billing": "review_required",
+          "price_status": "retired_surface_support_ended_2026_09_27"
+        }
+      }
+    },
+    "firecrawl": {
+      "source_refs": ["https://www.firecrawl.dev/pricing"],
+      "credit_usd": "0.005",
+      "rate_plan": "hobby_payg_increment",
+      "tiers": {
+        "scrape_basic": {"credits_per_request": 1, "failure_billing": "status_rule"},
+        "scrape_json": {"credits_per_request": 5, "failure_billing": "status_rule"},
+        "search": {"credits_per_result_block": 2, "results_per_block": 10, "failure_billing": "review_required"}
+      },
+      "free_failure_statuses": [401, 403, 429],
+      "no_result_is_free": true
+    },
+    "jina": {
+      "source_refs": [
+        "https://jina.ai/reader",
+        "https://www.context.dev/compare/the-top-jina-alternative",
+        "https://agentscamp.com/tools/jina-reader",
+        "https://raw.githubusercontent.com/jina-ai/reader/main/README.md"
+      ],
+      "source_confidence": "secondary_corroborated_official_page_unavailable",
+      "credit_usd": null,
+      "rate_plan": "prepaid_output_tokens",
+      "tiers": {
+        "readerlm_v2": {
+          "prompt_usd_per_million": "0.05",
+          "failure_billing": "review_required",
+          "price_status": "official_model_api_pricing",
+          "source_refs": ["https://api.jina.ai/v1/models"]
+        },
+        "reader": {"usd_per_million_output_tokens": "0.05", "failure_billing": "free", "price_status": "secondary_corroborated"},
+        "reader_standard": {"usd_per_million_output_tokens": "0.05", "failure_billing": "free", "price_status": "secondary_corroborated"},
+        "reader_premium": {"usd_per_million_output_tokens": "0.045", "failure_billing": "free", "price_status": "secondary_corroborated"},
+        "search_standard": {"usd_per_million_output_tokens": "0.05", "minimum_output_tokens": 10000, "failure_billing": "free", "price_status": "secondary_corroborated"},
+        "search_premium": {"usd_per_million_output_tokens": "0.045", "minimum_output_tokens": 10000, "failure_billing": "free", "price_status": "secondary_corroborated"}
+      }
+    },
+    "serper": {
+      "source_refs": ["https://serper.dev/"],
+      "credit_usd": "0.001",
+      "rate_plan": "starter_50_usd_50k_credits",
+      "tiers": {
+        "search": {"credits_per_request": 1, "failure_billing": "review_required"}
+      }
+    }
+  }
+}

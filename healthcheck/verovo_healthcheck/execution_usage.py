@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from . import task_economics
+from . import task_economics, telemetry_adapter
 
 EXECUTION_USAGE_SCHEMA = "ovo.execution-usage/1"
 RESOURCE_UNITS = (
@@ -200,6 +200,7 @@ def build_case_fragment(records: Sequence[Dict[str, Any]], *, case_id: str,
     runs: Dict[str, Dict[str, Any]] = {}
     usage: List[Dict[str, Any]] = []
     open_items: List[Dict[str, Any]] = []
+    decision_opportunities: List[Dict[str, Any]] = []
     for record in normalize_records(records):
         usage_id = record["usage_id"]
         task_id = record["task_id"]
@@ -263,6 +264,14 @@ def build_case_fragment(records: Sequence[Dict[str, Any]], *, case_id: str,
                 "financialized": False,
                 "source_ref": "execution-usage:%s#%s" % (usage_id, metric),
             })
+        candidate = telemetry_adapter._candidate_fields(record)
+        if any(value is not None for value in candidate.values()):
+            decision_opportunities.append({
+                "decision_id": usage_id,
+                "task_id": task_id,
+                "run_id": run_id,
+                **candidate,
+            })
         state = str(record["outcome"].get("acceptance_state") or "")
         if state in PRODUCT_ACCEPTANCE_STATES:
             open_items.append({
@@ -291,6 +300,7 @@ def build_case_fragment(records: Sequence[Dict[str, Any]], *, case_id: str,
         "tasks": list(tasks.values()),
         "runs": list(runs.values()),
         "usage": usage,
+        "decision_opportunities": decision_opportunities,
         "open_items": open_items,
     }
 
@@ -356,6 +366,18 @@ def merge_case(base_case: Dict[str, Any], records: Sequence[Dict[str, Any]]) -> 
                 or str(existing.get("quantity")) != str(item["quantity"])
                 or existing.get("unit") != item["unit"]):
             raise UsageBridgeError("usage_id %r conflicts with the case" % item["usage_id"])
+    decisions = {
+        str(item.get("decision_id") or ""): item
+        for item in merged.get("decision_opportunities") or []
+    }
+    for item in fragment["decision_opportunities"]:
+        decision_id = item["decision_id"]
+        existing = decisions.get(decision_id)
+        if existing is not None and existing != item:
+            raise UsageBridgeError("decision_id %r conflicts with the case" % decision_id)
+        if existing is None:
+            merged.setdefault("decision_opportunities", []).append(item)
+            decisions[decision_id] = item
     open_items = merged.setdefault("open_items", [])
     seen = {(item.get("kind"), item.get("record_id"), item.get("detail"))
             for item in open_items if isinstance(item, dict)}
