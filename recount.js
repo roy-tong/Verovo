@@ -134,8 +134,14 @@
       return CANNOT_SETTLE;
     }
     var shouldBill;
-    if (human) {
+    var handoffPolicy = vendor.human_handoff_policy;
+    var handoffType = String(rec.handoff_type || "").trim().toLowerCase().replace(/[- ]/g, "_");
+    if (human && !handoffPolicy) {
       shouldBill = false;
+    } else if (human && handoffPolicy.not_billable.indexOf(handoffType) >= 0) {
+      shouldBill = false;
+    } else if (human && handoffPolicy.billable.indexOf(handoffType) < 0) {
+      return CANNOT_SETTLE;
     } else if (!addressed) {
       shouldBill = false;
     } else if (recontacted) {
@@ -162,6 +168,19 @@
     return AGREES;
   }
 
+  function supplementEvidence(rec, vendor) {
+    var fields = ["vendor_billed", "human_agent_participated", "issue_addressed",
+                  "customer_recontacted_within_window"];
+    var missing = fields.filter(function (field) { return asBool(rec[field]) === null; });
+    var policy = vendor.human_handoff_policy;
+    var handoffType = String(rec.handoff_type || "").trim().toLowerCase().replace(/[- ]/g, "_");
+    var knownTypes = policy ? policy.billable.concat(policy.not_billable) : [];
+    if (policy && asBool(rec.human_agent_participated) && knownTypes.indexOf(handoffType) < 0) {
+      missing.push("handoff_type");
+    }
+    return missing;
+  }
+
   function round2(x) { return Math.round(x * 100) / 100; }
   function round4(x) { return Math.round(x * 10000) / 10000; }
 
@@ -178,6 +197,7 @@
     var threeState = { PASS: 0, FAIL: 0, UNPROVABLE: 0 };
     var billedCount = 0;
     var verdicts = [];
+    var evidenceRequests = [];
     var idLines = {};
     var idOrder = [];
     exportData.records.forEach(function (rec, i) {
@@ -195,8 +215,18 @@
       counts[verdict]++;
       threeState[THREE_STATE[verdict]]++;
       if (asBool(rec.vendor_billed)) billedCount++;
-      verdicts.push({ line: lineNo, conversation_id: rec.conversation_id,
-                      verdict: verdict, verdict_3state: THREE_STATE[verdict] });
+      var entry = { line: lineNo, conversation_id: rec.conversation_id,
+                    verdict: verdict, verdict_3state: THREE_STATE[verdict] };
+      if (verdict === CANNOT_SETTLE) {
+        var missingEvidence = supplementEvidence(rec, vendor);
+        if (missingEvidence.length) {
+          entry.review_required = true;
+          entry.supplement_evidence = missingEvidence;
+          evidenceRequests.push({ line: lineNo, conversation_id: rec.conversation_id,
+                                  supplement_evidence: missingEvidence });
+        }
+      }
+      verdicts.push(entry);
     });
 
     var duplicateConversationIds = [];
@@ -230,7 +260,8 @@
       cannot_settle_share: total ? round4(cannot / total) : 0,
       columns_missing: exportData.columns_missing,
       duplicate_conversation_ids: duplicateConversationIds,
-      verdicts: verdicts
+      verdicts: verdicts,
+      evidence_requests: evidenceRequests
     };
     if (price) {
       result.variance = round2((over - under) * price);
