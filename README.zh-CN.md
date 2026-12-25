@@ -22,7 +22,7 @@ Verovo 是面向 AI Agent 的独立经济度量与选型基础设施，帮助研
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.0.1
+pipx install verovo==2.0.2
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
@@ -114,7 +114,7 @@ Verovo 不需要成为另一个模型网关。现有网关和运行时负责执�
 30 秒安装并运行本地零上传离线样例：
 
 ```bash
-pipx install verovo==2.0.1
+pipx install verovo==2.0.2
 verovo review --sample
 ```
 
