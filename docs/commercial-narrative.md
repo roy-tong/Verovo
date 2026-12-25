@@ -1,8 +1,10 @@
-# Agent economic measurement and open-source validation
+# From checking an AI bill to choosing tools and sources
 
-Updated 2026-12-12. [Product definition](product-definition.md). [IPD baseline](ipd/README.md).
+Updated 2026-12-25. [Product definition](product-definition.md). [IPD baseline](ipd/README.md).
 
-Verovo serves teams accountable for AI agent spending and results. Business and engineering owners explain the work; finance and procurement help with spend and approval; control tests also require an authorized execution owner. Every engagement starts with one task, the available records, the decision date and the person who can act.
+A team asks its agent for one market report. The agent retries a search, buys a second page of results and sends several workers to read the same sources. Finance needs to know whether the supplier charged the agreed price. Engineering needs to know whether the extra work improved the report enough to repeat it.
+
+Start with one supplier, account, currency and period. Reconcile buyer records with the supplier’s bill, identify the person who can act and record their decision. For tool selection, compare the same tasks under the same acceptance criteria. A gateway can supply execution records. The buyer supplies the terms, outcome evidence and decision.
 
 ## Three questions with independent evidence
 
@@ -38,7 +40,17 @@ Open-source rules, adapters, conformance and diagnostics support reproducibility
 
 The need for independent third-party measurement is itself a hypothesis. Platforms already hold candidate, selection, execution and charging data. Verovo must prove value through cross-platform comparability, independent charge verification and conflicts between the party selling the work and the party reporting its value—not by assuming that every platform lacks measurement.
 
-Tool Portfolio Economics is the long-term buyer-side extension: which tools to retain, replace or fund across comparable tasks and periods. Tool Adoption Analytics is a separate provider-side hypothesis for discovery, presentation, selection and execution diagnostics. The latter is not a current product line and must not turn independent measurement into paid distribution or supplier favoritism.
+## What an independent directory would require
+
+The proposed directory would give an agent a short list of tools and sources for a particular task. Its ordering would depend on comparable cost, quality and coverage. A supplier could request an aggregate diagnostic but could never buy a position or pay a referral fee to influence selection.
+
+1. **Check a real decision.** Record what the buyer did with a bill and whether they repeated the review. A report alone leaves the decision unknown.
+2. **Test a private shortlist.** Keep the task and acceptance criteria fixed, vary candidate order and compare alternatives on held-out work. If the shortlist harms quality or the evidence is incomplete, leave the choice open.
+3. **Test content contributions separately.** For a cycling camera recommendation, record whether a field review reached the model, whether it was cited and what changed when it was removed. Judge any change against independent tests. A purchase needs separate order evidence, and incremental sales require a valid comparison.
+
+In a separate December 2026 study of 3,120 content experiment records, changing the position of an authoritative-sounding false claim affected error rates differently across models. This motivates testing order and wording independently. The public [144-question FiQA replay](../healthcheck/verovo_healthcheck/fixtures/fiqa-frozen-144/fiqa-source-manifest.json) measures retrieval and selection.
+
+A shared directory and revenue sharing remain proposals. Today, `pool-settle` only simulates allocation of a fixed amount. Any real allocation would need agreed rules, review by the funding and supplying parties, and a dispute process.
 
 ## Current delivery
 

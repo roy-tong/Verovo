@@ -1,10 +1,11 @@
 # Verovo product definition
 
-Baseline: 2026-12-12. Implementation alignment: v1.12.0.
+Product baseline dated 2026-12-12. Implementation notes updated for [v2.0.2](../CHANGELOG.md).
 
 **Document authority.** This file owns product scope and the current capability boundary. The [IPD baseline](ipd/README.md) owns the product decisions, the frozen scenario contract and the remediation plan. `ROADMAP.md` owns current focus; `docs/feature-status.md` owns implementation status. README, llms.txt, the website and the Skill reference these sources and do not redefine the product.
 
-**Verovo is the independent measurement and audit layer for the agent economy: a buyer-first financial audit, behavioral measurement and task economics engine.**
+**Verovo helps buyers check AI bills and decide which tools and sources to use again.** A buyer can verify a charge against the agreed price and still find that the work failed acceptance. For a renewal decision, compare full costs and accepted results on equivalent tasks.
+
 It starts from a delegated task, then connects the task's runs, tool decisions,
 attempts, operations, charges and independently accepted outcomes. It answers
 three questions without collapsing them into one score:
@@ -95,7 +96,7 @@ It is not a universal contract parser, autonomous quality judge or refund system
 - Buyer-first, charges, behavior, delivery and value: product boundary.
 - Support, coding, automation, tools and models: objects and scenarios.
 - Ledger, rules, SDK, browser access and evidence hashes: capabilities.
-- Controlled experiments, decision utility and routing: research and validation plans.
+- Controlled experiments, decision comparisons and routing profiles run locally. Production routing and real procurement decisions require separate validation.
 - Open source, repeated use and actual buyer dispositions: operating evidence.
 
 Provider upstream spend is a buyer task. Provider downstream billing work needs
