@@ -7,12 +7,12 @@ build-backend = "setuptools.build_meta"
 # JSON exports keep the stable tool tag "verovo-healthcheck" from schema v1.
 name = "verovo"
 dynamic = ["version"]
-description = "Independent measurement and audit for AI agents. Review charges, close billing periods, prepare line-level spend actions, and measure task economics with explicit evidence gaps."
+description = "Check AI bills against your own records and compare the cost of tools and sources on tasks your team accepts."
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = ["ovo-lab>=1.1.1"]
 license = { text = "MIT" }
-keywords = ["agent", "codex", "claude", "observability", "measurement", "healthcheck", "conformance", "buyer-ledger"]
+keywords = ["agent", "codex", "claude", "ai-billing", "invoice-reconciliation", "agent-economics", "tool-selection", "mcp", "buyer-ledger"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",

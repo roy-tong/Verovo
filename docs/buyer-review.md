@@ -2,17 +2,17 @@
 
 > For the full supplier-period workflow (bill, contract, usage, operations, buyer disposition), see [SC-AUDIT-001](ipd/scenarios/SC-AUDIT-001.md) and the [Buyer Task runbook](ipd/runbooks/buyer-task.md).
 
-`review` ships in v0.10.0. It runs locally with no
+`verovo review` runs locally with no
 network calls and emits an offline HTML report and/or a structured JSON record.
 Existing `delivery` records the review team's work phases and effort; it is not
 the buyer acceptance command. Use `review` for buyer-defined acceptance checks.
 
 ## First result
 
-From the repository root, using Python 3.9+:
+Follow the [installation instructions](../README.md) first. If running from a source checkout with Python 3.9+, replace `verovo` in these commands with `python3 healthcheck/verovo` from the repository root.
 
 ```bash
-python3 healthcheck/verovo review --sample --html buyer-review.html --json buyer-review.json
+verovo review --sample --html buyer-review.html --json buyer-review.json
 ```
 
 The bundled **synthetic** example has a matching charge, a failed delivery
@@ -34,17 +34,17 @@ or output errors exit 2, following the CLI convention.
 Copy both [buyer-review.json](../healthcheck/verovo_healthcheck/demo/buyer-review.json)
 and [buyer-observations.json](../healthcheck/verovo_healthcheck/demo/buyer-observations.json)
 into a private local directory. Replace the synthetic scope, criteria and facts
-with your actual authorized records. Or create a deliberately incomplete template:
+with your actual authorized records. Alternatively, create a blank template in a private directory.
 
 ```bash
-python3 healthcheck/verovo review --init task.json
-python3 healthcheck/verovo review --task task.json --html review.html --json review.json
+verovo review --init task.json
 ```
 
-Fill the template before the second command; empty fields/criteria are rejected.
-To install the main preview rather than run from the checkout, use
-`python3 -m pip install ./healthcheck` from the repository root. This does not
-publish a package or change the tagged release.
+Fill in the scope, criteria and evidence references before running the review. Empty fields or criteria are rejected. If you used the two sample files, use your edited `buyer-review.json` as the task file.
+
+```bash
+verovo review --task task.json --html review.html --json review.json
+```
 
 ### Task fields
 

@@ -1,8 +1,12 @@
 # Verovo Roadmap
 
-## Product boundary — 2026-12-12
+## From bill review to tool selection
 
-Buyer-first independent measurement and audit for the agent economy. Start with a task; keep financial correctness, control, delivery, behavior and value as separate conclusions. [Stable definition](docs/product-definition.md). [IPD baseline](docs/ipd/README.md) and [SC-AUDIT-001](docs/ipd/scenarios/SC-AUDIT-001.md) own the frozen product decisions and the first commercial scenario.
+**Available locally** · Verify supported charges, check delivery, compare tool costs per accepted task and examine which sources survive retrieval. See [feature status](docs/feature-status.md) and the [v2.0.2 changelog](CHANGELOG.md).
+
+**Next buyer test** · Review one supplier, account, currency and billing period. Record the buyer’s decision and check whether the same review is useful next period. Then test whether changing a shortlist improves accepted results at a comparable cost.
+
+**Longer term** · Explore an independent directory of tools and content, with no paid placement. Require comparable task evidence before recommending a tool and separate transaction evidence before discussing revenue sharing. [Commercial approach](docs/commercial-narrative.md) · [Product definition](docs/product-definition.md) · [First buyer scenario](docs/ipd/scenarios/SC-AUDIT-001.md)
 
 ## Available on main
 
@@ -15,14 +19,14 @@ Buyer-first independent measurement and audit for the agent economy. Start with 
 - Comparable tool/task analysis, controlled local experiments, descriptive incrementality statistics and optimization review.
 - Local developer diagnostics, conformance and free measurement runs.
 
-**Implementation status (2026-12-24, v2.0.0):** the M0–M5 projections (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) plus the v1.15–v2.0 iteration train (`V-NEXT-01..10`) are merged and released on `main` (`ovo-lab==1.9.0`, `verovo==2.0.0`, `verovo-buyer-ledger==2.0.0`):
+**Release snapshot (2026-12-24, v2.0.0)** — the M0–M5 projections (`evidence-review`, `review-queue`, `control-coverage`, `experiment-pairs`, `decision-utility`) plus the v1.15–v2.0 iteration train (`V-NEXT-01..10`) are merged and released on `main` (`ovo-lab==1.9.0`, `verovo==2.0.0`, `verovo-buyer-ledger==2.0.0`):
 
 - **Candidate funnel & real FiQA replay (`V-NEXT-02`):** `presentation_order` and `merged_context_retained` flow through `telemetry_adapter`, `execution_usage`, and `economics`, backed by the hash-pinned BEIR FiQA 144-question fixture (`42/49/41`, `+4` gained, `5` displaced, `141/144` slot-1).
 - **Tariff-priced routing & Tool Search (`V-NEXT-04..07`):** `route-bench`, slot-bias permutation, zero-API merge-quota ablation, `route-compile` (`verovo.routing-profile/1`), and offline OpenAI/Anthropic/LiteLLM Tool Search adapters (`extensions/tool_search_adapter/`).
 - **Diagnostics, removal accounting & pool settlement (`V-NEXT-08..10`):** `provider diagnostic`, `content-audit` (with authorized local `--run-removals`), and `pool-settle` integer-minor trial allocation with Python/Rust/WASM byte-identical conformance vectors.
 - **Outcome clauses & first-party bridge (`V-NEXT-01`, `V-NEXT-03`):** Intercom Fin `procedure_handoff` vs `default_escalation` separation, plus `family-period` and `proof replay`.
 
-Current verification on `main`: 1002 healthcheck tests (with `ovo-lab` on `PYTHONPATH`; standalone checkouts skip cross-repo proof-bundle validation), 464 Buyer Ledger tests, 71 root tests, 11 schema-registry tests, and Rust/WASM `pool-settlement` parity PASS. External gates remain open: real closed-period Adovo `adovo.media-spend/1` + Tier-3 net-margin + research collection cost evidence (first-party business proof stays `BLOCKED`), authorized live Tool Search host smoke, bilateral partner settlement acceptance, and an external supplier period with a recorded buyer disposition. See [RELEASE-v2.0.0.md](docs/RELEASE-v2.0.0.md).
+Verification recorded for v2.0.0 included 1002 healthcheck tests (with `ovo-lab` on `PYTHONPATH`; standalone checkouts skip cross-repo proof-bundle validation), 464 Buyer Ledger tests, 71 root tests, 11 schema-registry tests, and Rust/WASM `pool-settlement` parity PASS. External gates remain open: real closed-period Adovo `adovo.media-spend/1` + Tier-3 net-margin + research collection cost evidence (first-party business proof stays `BLOCKED`), authorized live Tool Search host smoke, bilateral partner settlement acceptance, and an external supplier period with a recorded buyer disposition. See [RELEASE-v2.0.0.md](docs/RELEASE-v2.0.0.md).
 
 ## 16-week R&D plan
 

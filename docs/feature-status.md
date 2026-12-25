@@ -1,8 +1,19 @@
 # Verovo: implementation status
 
-## Current baseline (v1.12.0, 2026-12-12)
+## Released capabilities (v2.0.2, 2026-12-25)
 
-- **Current verification:** 919 healthcheck tests (4 skipped), 453 Buyer Ledger tests and 71 root tests pass on `main` @ `515ac08`.
+| Buyer task | Available locally | Still needs external evidence |
+| --- | --- | --- |
+| Check the bill | Compare charges and delivery separately, recount supported charges and prepare a line-by-line review | A closed supplier period, the buyer’s decision and reuse in a second period |
+| Choose tools | Compare priced search and scrape tiers with `route-bench`, inspect candidate order and retained context, draft a profile with `route-compile` | Authorized live host tests and a decision on comparable tasks |
+| Assess content | Inspect citations and run authorized source-removal comparisons with `content-audit` | Independent quality assessment and evidence linking a change to purchase behavior |
+| Test allocations | Simulate a fixed pool with `pool-settle` and inspect the allocation | Agreement from both parties. No payment runs through Verovo. |
+
+The [v2.0.0 release notes](RELEASE-v2.0.0.md) document the workflows. See the [changelog](../CHANGELOG.md) for subsequent changes, including the packaged Skill and faster identity matching. The [independent directory](commercial-narrative.md) remains a proposal.
+
+## Historical baseline (v1.12.0, 2026-12-12)
+
+- **Verification at release:** 919 healthcheck tests (4 skipped), 453 Buyer Ledger tests and 71 root tests pass on `main` @ `515ac08`.
 - **v1.12.0 additions:** top-level telemetry identity fields (`source_record_id`, `trace_id`, `span_id`, `request_id`, `attempt_id`, `economic_operation_id`, `task_id`, `run_id`), explicit `run_id` retention, C-01 contract builders for buyer tasks, and wheel ownership tests for install, upgrade and bidirectional uninstall.
 - **Product boundary:** buyer-first. The [IPD baseline](ipd/README.md) and [SC-AUDIT-001](ipd/scenarios/SC-AUDIT-001.md) own product decisions and the first commercial scenario. Provider-side Tool Adoption Analytics remains a future hypothesis.
 - **What this does not prove:** a real supplier period, an actual buyer disposition, second-period reuse, a real authorized stop, a two-tool procurement comparison or paid adoption. Those remain M6/business validation gaps.

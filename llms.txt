@@ -1,6 +1,10 @@
 # Verovo
 
-> Independent AI economics and financial verification for the agent economy. Verovo starts from a buyer’s task and connects supplier charges, usage records, attempts, operations and accepted outcomes, so teams can audit the money, measure the behavior and decide which tool or workflow deserves the next comparable task. The first engagement covers one supplier and one billing period.
+> Verovo is an open-source, local-first tool for buyers to check AI bills and compare tools and sources against accepted tasks. Start with one supplier, account, currency and billing period. Separate the payment decision from the renewal decision.
+
+The synthetic `verovo review --sample` shows why. The USD 100 invoice matches the agreement, but five tasks required human takeover against a limit of two, and a completion record is missing. The result is CHARGES PASS and DELIVERY FAIL.
+
+Use `route-bench` for priced comparisons, `route-compile` for a draft shortlist and `content-audit` for source checks. Separate presentation, citation, changes under removal and purchase evidence. The offline adapters leave production routing unchanged. `pool-settle` simulates allocations without transfers. An independent directory with no paid placement and any revenue sharing are [long-term proposals](docs/commercial-narrative.md).
 
 ## Three measurement layers
 
@@ -24,10 +28,16 @@ Verovo is buyer-first. Financial correctness, control, delivery and economic val
 
 ## Entry points
 
+<!--OVO:verovo-stable-->
 ```bash
-# Stable
-<!--OVO:verovo-stable-->pipx install verovo==2.0.2
-verovo review --sample<!--/OVO:verovo-stable-->
+pipx install verovo==2.0.2
+verovo review --sample
+```
+<!--/OVO:verovo-stable-->
+
+The advanced commands below use placeholders for local input files and output paths.
+
+```bash
 verovo review --sample --html buyer-review.html --json buyer-review.json
 
 # Source checkout for task economics
@@ -62,7 +72,7 @@ verovo experiment-pairs --case PAIRED_EXPERIMENT --json
 verovo decision-utility --case DECISION_CASE --json
 ```
 
-Local samples are synthetic. Real production control needs an authorized external runtime and subsequent-spend reconciliation. A local experiment with no observed saving is a valid inconclusive or rollback result, not a failure to hide.
+The buyer review and task economics demos are synthetic. The [144-question FiQA replay](healthcheck/verovo_healthcheck/fixtures/fiqa-frozen-144/fiqa-source-manifest.json) uses frozen research records. Real production control needs an authorized external runtime and subsequent-spend reconciliation. A local experiment with no observed saving is a valid inconclusive or rollback result, not a failure to hide.
 
 ## Measurement references
 
@@ -77,6 +87,6 @@ Local samples are synthetic. Real production control needs an authorized externa
 
 ## Evidence and next validation
 
-Public measurement covers 110+ repositories, 65+ evidence-backed findings and 5 recurring accounting problem classes. This proves technical measurement, not customer savings or paid adoption. A separate USD 4.50 synthetic difference demonstrates pricing-rule correctness; it is not a customer loss or recovery.
+The [source audit](campaigns/audit-report-2026-09.md) covers roughly 110 repositories, 65+ findings and five recurring accounting errors. This proves technical measurement, not customer savings or paid adoption. A separate USD 4.50 synthetic difference demonstrates pricing-rule correctness; it is not a customer loss or recovery.
 
 Next validation covers eligible, retrieved, presented, ordered and selected records in one real harness, evidence-tiered charge conclusions, metric-sensitivity review queues, blinded tool replacement, an authorized stop with subsequent-spend reconciliation, one real supplier period and a recorded buyer disposition. Calibrated incremental value and measurement-driven routing remain research directions. Longitudinal portfolio measurement covers repeat selection, replacement, task-category expansion and dependency concentration across periods; repeat selection does not establish loyalty and presentation does not establish model attention.
