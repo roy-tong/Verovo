@@ -43,6 +43,9 @@ version = {attr = "verovo_healthcheck.__version__"}
 packages = [
     "verovo_healthcheck",
     "verovo_local_runner",
+    "verovo_healthcheck.cli_commands",
+    "verovo_healthcheck.checks_parts",
+    "verovo_healthcheck.settle_parts",
 ]
 
 [tool.setuptools.package-data]
