@@ -45,14 +45,17 @@ packages = [
     "buyer_ledger",
     "verovo_healthcheck",
     "verovo_local_runner",
+    "verovo_healthcheck._skills",
 ]
 
 [tool.setuptools.package-dir]
 buyer_ledger = "buyer-ledger/buyer_ledger"
 verovo_healthcheck = "healthcheck/verovo_healthcheck"
 verovo_local_runner = "healthcheck/verovo_local_runner"
+"verovo_healthcheck._skills" = "skills/verovo"
 
 [tool.setuptools.package-data]
+"verovo_healthcheck._skills" = ["*.md"]
 verovo_healthcheck = [
     "fixtures/*.jsonl",
     "fixtures/*.csv",
