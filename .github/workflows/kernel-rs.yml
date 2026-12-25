@@ -1,0 +1,24 @@
+name: kernel-rs
+on:
+  push:
+    paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py"]
+  pull_request:
+    paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py"]
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test and verify Python conformance vectors
+        working-directory: kernel-rs
+        run: |
+          cargo test --workspace
+          python3 conformance/generate.py --check
+      - name: Release binary version and smoke
+        working-directory: kernel-rs
+        run: |
+          cargo build --release
+          ./target/release/verovo-kernel --version

@@ -629,3 +629,9 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
         },
         "boundary": BOUNDARY,
     }
+
+
+def project_identity_chains(batch_or_documents: Any, mappings: Dict[str, Any], *,
+                            backend: Optional[str] = None, binary: Optional[str] = None) -> Dict[str, Any]:
+    from .identity_chain_kernel import run_identity_chains
+    return run_identity_chains(batch_or_documents, mappings, backend=backend, binary=binary)
