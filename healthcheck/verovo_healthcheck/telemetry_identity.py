@@ -131,6 +131,28 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
     documents = _documents(batch_or_documents)
     mapping_rows = {field: _rows(mappings, field) for field in
                     ("requests", "spans", "attempts", "operations", "tasks", "observations")}
+    requests_index: Dict[Tuple[str, str], List[Tuple[int, Dict[str, Any]]]] = {}
+    for _idx, _row in enumerate(mapping_rows["requests"]):
+        requests_index.setdefault((_text(_row.get("source")), _external(_row, "request_id")), []).append((_idx, _row))
+    spans_index: Dict[Tuple[str, str], List[Tuple[int, Dict[str, Any]]]] = {}
+    for _idx, _row in enumerate(mapping_rows["spans"]):
+        spans_index.setdefault((_text(_row.get("source")), _external(_row, "span_id")), []).append((_idx, _row))
+    attempts_index: Dict[str, List[Tuple[int, Dict[str, Any]]]] = {}
+    for _idx, _row in enumerate(mapping_rows["attempts"]):
+        attempts_index.setdefault(_text(_row.get("attempt_id")), []).append((_idx, _row))
+    operations_index: Dict[str, List[Tuple[int, Dict[str, Any]]]] = {}
+    for _idx, _row in enumerate(mapping_rows["operations"]):
+        _op_key = _text(_row.get("economic_operation_id")) or _text(_row.get("operation_id"))
+        operations_index.setdefault(_op_key, []).append((_idx, _row))
+    tasks_index: Dict[str, List[Tuple[int, Dict[str, Any]]]] = {}
+    for _idx, _row in enumerate(mapping_rows["tasks"]):
+        tasks_index.setdefault(_text(_row.get("task_id")), []).append((_idx, _row))
+    direct_by_source: Dict[str, List[Tuple[int, Dict[str, Any], Tuple[Tuple[str, str], ...]]]] = {}
+    for _idx, _row in enumerate(mapping_rows["observations"]):
+        _expected = _row.get("external_ids") if isinstance(_row.get("external_ids"), dict) else {}
+        _items = tuple((key, _text(value)) for key, value in _expected.items() if _text(value))
+        if _items:
+            direct_by_source.setdefault(_text(_row.get("source")), []).append((_idx, _row, _items))
     canonical_charges = {}
     for row in _rows(mappings, "charge_mappings"):
         source = _text(row.get("source"))
@@ -239,13 +261,21 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
                 source_ref += "#" + json.dumps(location, ensure_ascii=False, sort_keys=True)
         association["provenance"] = {"source_ref": source_ref, "mapping_refs": provenance_refs}
 
-        direct = _direct_candidates(mapping_rows["observations"], observation)
+        obs_ext_ids = observation.get("external_ids") or {}
+        direct = [
+            (_idx, _row)
+            for _idx, _row, _items in direct_by_source.get(source, ())
+            if all(_text(obs_ext_ids.get(key)) == value for key, value in _items)
+        ]
         protocol_field = ("requests" if _external(observation, "request_id") else
                           "spans" if _external(observation, "span_id") else "")
         protocol_external_field = "request_id" if protocol_field == "requests" else "span_id"
-        protocol_candidates = (_candidates(
-            mapping_rows[protocol_field], source, protocol_external_field,
-            _external(observation, protocol_external_field)) if protocol_field else [])
+        if protocol_field == "requests":
+            protocol_candidates = requests_index.get((source, _external(observation, "request_id")), [])
+        elif protocol_field == "spans":
+            protocol_candidates = spans_index.get((source, _external(observation, "span_id")), [])
+        else:
+            protocol_candidates = []
         if direct and protocol_field:
             association["status"] = "ambiguous"
             association["candidate_ids"] = ([_mapping_ref("observations", index, row)
@@ -267,8 +297,7 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
                 current_field = "observations"
                 if _text(current_row.get("attempt_id")):
                     attempt_id = _text(current_row.get("attempt_id"))
-                    attempt_candidates = [(index, row) for index, row in enumerate(mapping_rows["attempts"])
-                                          if _text(row.get("attempt_id")) == attempt_id]
+                    attempt_candidates = attempts_index.get(attempt_id, [])
                     if len(attempt_candidates) == 1:
                         current_kind = "Attempt"
                         current_index, current_row = attempt_candidates[0]
@@ -297,8 +326,7 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
             if current_kind in ("Request", "Span"):
                 chain.append((current_kind, current_id, current_row, current_field, current_index))
                 next_id = _text(current_row.get("attempt_id"))
-                candidates = [(index, row) for index, row in enumerate(mapping_rows["attempts"])
-                              if _text(row.get("attempt_id")) == next_id] if next_id else []
+                candidates = attempts_index.get(next_id, []) if next_id else []
                 if len(candidates) > 1:
                     association["status"] = "ambiguous"
                     association["candidate_ids"] = [next_id]
@@ -321,15 +349,10 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
                     next_kind = "Operation" if kind == "Attempt" else "Task"
                     if kind == "Attempt":
                         next_id = _text(row.get("economic_operation_id")) or _text(row.get("operation_id"))
-                        candidates = [(candidate_index, candidate) for candidate_index, candidate
-                                      in enumerate(mapping_rows[next_field])
-                                      if (_text(candidate.get("economic_operation_id"))
-                                          or _text(candidate.get("operation_id"))) == next_id] if next_id else []
+                        candidates = operations_index.get(next_id, []) if next_id else []
                     else:
                         next_id = _text(row.get("task_id"))
-                        candidates = [(candidate_index, candidate) for candidate_index, candidate
-                                      in enumerate(mapping_rows[next_field])
-                                      if _text(candidate.get("task_id")) == next_id] if next_id else []
+                        candidates = tasks_index.get(next_id, []) if next_id else []
                     if len(candidates) > 1:
                         association["status"] = "ambiguous"
                         association["candidate_ids"] = [next_id]
@@ -544,6 +567,9 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
     if not isinstance(period, dict) or not period.get("start") or not period.get("end"):
         raise ValueError("identity mapping period requires explicit start/end")
     outcomes = _rows(mappings, "outcomes")
+    outcomes_by_task: Dict[str, List[Dict[str, Any]]] = {}
+    for _row in outcomes:
+        outcomes_by_task.setdefault(_text(_row.get("task_id")), []).append(_row)
     task_by_id = {_text(row.get("task_id")): row for row in mapping_rows["tasks"]}
     for (task_id, grain, currency), rows in partitions.items():
         usage = []
@@ -578,7 +604,7 @@ def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, An
             "runs": list(runs.values()),
             "usage": usage,
             "cost_items": [],
-            "outcomes": [row for row in outcomes if _text(row.get("task_id")) == task_id],
+            "outcomes": outcomes_by_task.get(task_id, []),
         }
         result = task_economics.evaluate(case)
         partition_key = (task_id, grain, currency)
