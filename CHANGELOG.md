@@ -1,3 +1,17 @@
+## 2.0.3 — 2026-12-25
+
+### Added
+
+- Optional `kernel-rs` identity-chain Rust subkernel with 130 conformance vectors and Python fallback/`shadow` comparison; production default stays `OVO_KERNEL_BACKEND=python` per Gate G2 boundary.
+
+### Changed
+
+- Decompose healthcheck CLI, checks, settlement and close-report monoliths into packaged submodules (`cli_commands`, `checks_parts`, `settle_parts`, `close_report_parts`) included in both root and legacy `healthcheck` wheel package lists; buyer-guide package metadata alignment.
+
+### Verification
+
+- Healthcheck, buyer-ledger, root and `kernel-rs` CI suites pass; wheel smoke without Rust binary passes via Python fallback; version lock PASS.
+
 ## 2.0.2 — 2026-12-25
 
 ### Added

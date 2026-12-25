@@ -18,7 +18,7 @@ Verovo 是给 AI 服务买方用的开源核账工具。用自己的记录核对
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.0.2
+pipx install verovo==2.0.3
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
