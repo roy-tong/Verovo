@@ -1,0 +1,13 @@
+[package]
+name = "verovo-kernel-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+verovo-kernel-core.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "verovo-kernel"
+path = "src/main.rs"

@@ -7,12 +7,12 @@ build-backend = "setuptools.build_meta"
 # JSON exports keep the stable tool tag "verovo-healthcheck" from schema v1.
 name = "verovo"
 dynamic = ["version"]
-description = "Check AI bills against your own records and compare the cost of tools and sources on tasks your team accepts."
+description = "Independent measurement and audit for AI agents. Review charges, close billing periods, prepare line-level spend actions, and measure task economics with explicit evidence gaps."
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = ["ovo-lab>=1.1.1"]
 license = { text = "MIT" }
-keywords = ["agent", "codex", "claude", "ai-billing", "invoice-reconciliation", "agent-economics", "tool-selection", "mcp", "buyer-ledger"]
+keywords = ["agent", "codex", "claude", "observability", "measurement", "healthcheck", "conformance", "buyer-ledger"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
@@ -46,12 +46,20 @@ packages = [
     "verovo_healthcheck",
     "verovo_local_runner",
     "verovo_healthcheck._skills",
+    "buyer_ledger.close_report_parts",
+    "verovo_healthcheck.cli_commands",
+    "verovo_healthcheck.checks_parts",
+    "verovo_healthcheck.settle_parts",
 ]
 
 [tool.setuptools.package-dir]
 buyer_ledger = "buyer-ledger/buyer_ledger"
 verovo_healthcheck = "healthcheck/verovo_healthcheck"
 verovo_local_runner = "healthcheck/verovo_local_runner"
+"buyer_ledger.close_report_parts" = "buyer-ledger/buyer_ledger/close_report_parts"
+"verovo_healthcheck.cli_commands" = "healthcheck/verovo_healthcheck/cli_commands"
+"verovo_healthcheck.checks_parts" = "healthcheck/verovo_healthcheck/checks_parts"
+"verovo_healthcheck.settle_parts" = "healthcheck/verovo_healthcheck/settle_parts"
 "verovo_healthcheck._skills" = "skills/verovo"
 
 [tool.setuptools.package-data]
