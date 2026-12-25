@@ -1,3 +1,17 @@
+## 2.0.2 — 2026-12-25
+
+### Added
+
+- O(N) hash-indexed `telemetry_identity.associate` lookup (`PR-05`) with 45 golden conformance vectors for faster large-ledger identity association.
+
+### Fixed
+
+- Package Verovo `SKILL.md` inside the unified wheel (`verovo_healthcheck._skills` package and `*.md` package data) so installed wheels carry the Skill entry alongside `verovo` and `buyer-ledger`.
+
+### Verification
+
+- Healthcheck, buyer-ledger, root conformance and golden-vector suites pass; unified `verovo` and `verovo-buyer-ledger` wheel metadata and `verovo --version` report `2.0.2`.
+
 ## 2.0.1 — 2026-12-24
 
 ### Added

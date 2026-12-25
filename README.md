@@ -22,7 +22,7 @@ Verovo is independent economic intelligence for AI agents. It helps AI applicati
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.0.1
+pipx install verovo==2.0.2
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
