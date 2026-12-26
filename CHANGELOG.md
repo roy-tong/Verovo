@@ -1,3 +1,9 @@
+## 2.1.1 — 2026-12-26
+
+### Fixed
+
+- Platform `verovo` wheels build on each native runner, upload artifacts and are published from a single Linux PyPI job. Fixes macOS arm64 wheel tags (`macosx_11_0_arm64` or newer) and moves Intel builds to `macos-15-intel`. Supersedes partial 2.1.0 packaging (sdist and ledger were already published; platform wheels were not).
+
 ## 2.1.0 — 2026-12-26
 
 ### Added
