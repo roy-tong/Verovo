@@ -1,3 +1,5 @@
+mod associate;
+
 use rust_decimal::Decimal;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -185,6 +187,7 @@ pub fn round_decimal_string(amount: &str, scale: u32) -> Result<String, String> 
 pub fn execute(operation: &str, input: &Value) -> Result<Value, String> {
     match operation {
         "identity-chains" => identity_chains(input),
+        "associate-pre-economics" => associate::associate_pre_economics(input),
         "decimal-round" => {
             let amount = input.get("amount").and_then(Value::as_str).ok_or("amount string required")?;
             let scale = input.get("scale").and_then(Value::as_u64).unwrap_or(2) as u32;

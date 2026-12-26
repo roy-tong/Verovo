@@ -25,3 +25,8 @@ healthcheck/build/
 healthcheck/verovo.egg-info/
 healthcheck/dist/
 x-ops-automation/
+
+kernel-rs/target/
+build/
+dist/
+*.egg-info/

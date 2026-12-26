@@ -1,3 +1,14 @@
+## 2.1.0 — 2026-12-26
+
+### Added
+
+- `telemetry_identity.associate` optional full pre-economics Rust kernel covering document chains, direct/protocol matching, object/edge projection, charge reconciliation, attribution and case assembly; `task_economics.evaluate` remains the single shared economics evaluator. Adds `backend` and `binary` parameters with `python` default, `rust` opt-in and single-pass `shadow` comparison.
+- Rust executable included in platform `verovo` wheels; platform wheels for Linux x86-64, macOS x86-64/arm64 and Windows x86-64 publish alongside the sdist and `verovo-buyer-ledger` 2.1.0.
+
+### Verification
+
+- 45 golden vectors and 200 generated boundary vectors (245 total) pass Python/Rust parity; full healthcheck 1,006-test suite passes under forced Rust shadow mode with Python fallback. Bundled binary verified from clean platform wheel installs.
+
 ## 2.0.3 — 2026-12-25
 
 ### Added

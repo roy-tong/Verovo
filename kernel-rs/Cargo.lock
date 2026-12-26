@@ -374,7 +374,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "verovo-kernel-cli"
-version = "2.0.3"
+version = "2.1.0"
 dependencies = [
  "serde_json",
  "verovo-kernel-core",
@@ -382,7 +382,7 @@ dependencies = [
 
 [[package]]
 name = "verovo-kernel-core"
-version = "2.0.3"
+version = "2.1.0"
 dependencies = [
  "rust_decimal",
  "serde_json",

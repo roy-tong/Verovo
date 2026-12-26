@@ -18,7 +18,7 @@ Try a synthetic support contract locally. Once installed, the example runs offli
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.0.3
+pipx install verovo==2.1.0
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->
