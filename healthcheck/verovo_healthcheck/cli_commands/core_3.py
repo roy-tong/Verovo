@@ -88,6 +88,22 @@ def main(argv=None) -> int:
             stream.reconfigure(errors='replace')
         except (AttributeError, ValueError):
             pass
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] == "run-close":
+        from verovo_healthcheck.run_close import run_close as _run_close
+        p = argparse.ArgumentParser(prog="verovo run-close", description="Single-call Decimal, currency-safe read-only close")
+        p.add_argument("--input", required=True, help="JSON file with charges, tax_rate, optional payments/seat_rows/currency")
+        opts = p.parse_args(raw_argv[1:])
+        data = json.loads(Path(opts.input).read_text(encoding="utf-8"))
+        res = _run_close(
+            charges=data.get("charges") or (),
+            tax_rate=data.get("tax_rate", "0"),
+            payments=data.get("payments"),
+            seat_rows=data.get("seat_rows"),
+            currency=str(data.get("currency") or "USD"),
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("status") != "FAIL" else 1
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == 'case':
         acceptance_home = find_acceptance_home()
