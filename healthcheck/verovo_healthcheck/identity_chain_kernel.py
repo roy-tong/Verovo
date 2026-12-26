@@ -121,7 +121,8 @@ def _identity_kernel_binary(explicit: Optional[str] = None) -> Optional[str]:
     requested = explicit or os.environ.get("OVO_VEROVO_KERNEL_BINARY") or os.environ.get("VEROVO_KERNEL_BINARY")
     if requested:
         return str(requested)
-    candidates = []
+    name = "verovo-kernel.exe" if os.name == "nt" else "verovo-kernel"
+    candidates = [str(Path(__file__).resolve().parent / "_kernel" / name)]
     root = Path(__file__).resolve().parents[2] / "kernel-rs" / "target"
     candidates.extend([str(root / "release" / "verovo-kernel"), str(root / "debug" / "verovo-kernel")])
     for candidate in candidates:

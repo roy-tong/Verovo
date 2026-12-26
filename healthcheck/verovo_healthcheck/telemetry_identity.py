@@ -119,7 +119,14 @@ def _partition_ref(key: Tuple[str, str, Optional[str]]) -> Dict[str, Any]:
     return {"task_id": key[0], "grain": key[1], "currency": key[2]}
 
 
-def associate(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, Any]:
+def associate(batch_or_documents: Any, mappings: Dict[str, Any], *,
+              backend: Optional[str] = None, binary: Optional[str] = None) -> Dict[str, Any]:
+    from .full_associate_kernel import run_associate
+    return run_associate(batch_or_documents, mappings, _associate_python,
+                         backend=backend, binary=binary)
+
+
+def _associate_python(batch_or_documents: Any, mappings: Dict[str, Any]) -> Dict[str, Any]:
     """Associate observations only through explicit source-scoped identity mappings.
 
     The supported chain is Request/Span -> Attempt -> Operation -> Task. Direct

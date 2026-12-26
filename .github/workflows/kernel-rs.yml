@@ -1,9 +1,9 @@
 name: kernel-rs
 on:
   push:
-    paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py"]
+    paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py", "healthcheck/verovo_healthcheck/full_associate_kernel.py", "setup.py"]
   pull_request:
-    paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py"]
+    paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py", "healthcheck/verovo_healthcheck/full_associate_kernel.py", "setup.py"]
 permissions:
   contents: read
 jobs:
@@ -17,8 +17,12 @@ jobs:
         run: |
           cargo test --workspace
           python3 conformance/generate.py --check
+          python3 conformance/generate_associate.py --check
       - name: Release binary version and smoke
         working-directory: kernel-rs
         run: |
           cargo build --release
           ./target/release/verovo-kernel --version
+          python3 -m pip install -e "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          VEROVO_KERNEL_BINARY="$GITHUB_WORKSPACE/kernel-rs/target/release/verovo-kernel" python3 -m unittest discover -s healthcheck/tests -k full_associate_kernel

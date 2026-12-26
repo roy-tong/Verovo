@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=70.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -74,6 +74,7 @@ verovo_healthcheck = [
     "demo/*.csv",
     "demo/*.json",
     "pack_invariants.json",
+    "_kernel/*",
     "vendor-rules.json",
     "search-scrape-tariffs.json",
 ]
