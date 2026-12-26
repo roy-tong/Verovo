@@ -66,7 +66,7 @@ class McpServerTests(unittest.TestCase):
         self.assertEqual("not_imported", payload["cost_ledger_status"])
         response = mcp.handle({"jsonrpc": "2.0", "id": 12, "method": "tools/call",
                                "params": {"name": "verovo_invoice_intake", "arguments": {}}})
-        self.assertTrue(response["result"]["isError"])
+        self.assertEqual(-32602, response["error"]["code"])
 
     def test_telemetry_import_shares_reconciliation_and_identity_projection(self):
         import tempfile

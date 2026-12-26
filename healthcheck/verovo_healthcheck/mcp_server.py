@@ -507,6 +507,44 @@ def call_tool(name, args):
     return _err("unknown tool: %s" % name)
 
 
+class _McpParamError(ValueError):
+    def __init__(self, message, field="arguments", missing=None, allowed=None):
+        super().__init__(message)
+        self.field = field
+        self.missing = missing or []
+        self.allowed = allowed
+
+
+def _validate_tool_params(name, args):
+    tool = next((t for t in TOOLS if t.get("name") == name), None)
+    if tool is None:
+        return
+    if not isinstance(args, dict):
+        raise _McpParamError("arguments must be an object", "arguments")
+    schema = tool.get("inputSchema") or {}
+    props = schema.get("properties") or {}
+    missing = [k for k in (schema.get("required") or []) if args.get(k) is None or (isinstance(args.get(k), str) and not args.get(k).strip())]
+    if missing:
+        raise _McpParamError("missing required parameters: " + ", ".join(missing), "arguments." + missing[0], ["arguments." + k for k in missing])
+    type_map = {"string": str, "object": dict, "array": list, "boolean": bool, "integer": int, "number": (int, float)}
+    for key, spec in props.items():
+        if key not in args or args[key] is None:
+            continue
+        value = args[key]
+        jtype = spec.get("type")
+        types = jtype if isinstance(jtype, list) else ([jtype] if jtype else [])
+        type_ok = any(
+            candidate in type_map
+            and isinstance(value, type_map[candidate])
+            and not (candidate in ("integer", "number") and isinstance(value, bool))
+            for candidate in types
+        )
+        if types and not type_ok:
+            raise _McpParamError("invalid parameter type: " + key, "arguments." + key)
+        if spec.get("enum") and value not in spec["enum"]:
+            raise _McpParamError("value not in allowed enum: " + key, "arguments." + key, allowed=spec["enum"])
+
+
 def handle(message):
     method = message.get("method", "")
     mid = message.get("id")
@@ -521,6 +559,16 @@ def handle(message):
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}}
     if method == "tools/call":
+        try:
+            _validate_tool_params(message.get("params", {}).get("name"), (message.get("params") or {}).get("arguments", {}))
+        except _McpParamError as exc:
+            data = {"field": exc.field}
+            if exc.missing:
+                data["missing"] = exc.missing
+            if exc.allowed is not None:
+                data["allowed"] = exc.allowed
+            return {"jsonrpc": "2.0", "id": mid,
+                    "error": {"code": -32602, "message": str(exc), "data": data}}
         try:
             result = call_tool(message["params"]["name"],
                                message["params"].get("arguments", {}))
