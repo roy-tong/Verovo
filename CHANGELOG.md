@@ -1,3 +1,9 @@
+## 2.1.2 — 2026-12-26
+
+### Fixed
+
+- Offline `--no-isolation` wheel builds no longer require standalone `wheel` metadata or Cargo. Setuptools' integrated `bdist_wheel` is used; missing Cargo produces a pure Python wheel and fallback runtime, while release jobs with Cargo still verify bundled native binaries.
+
 ## 2.1.1 — 2026-12-26
 
 ### Fixed
