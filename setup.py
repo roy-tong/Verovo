@@ -24,7 +24,8 @@ class VerovoBuildPy(build_py):
             return
         cargo = os.environ.get("CARGO") or shutil.which("cargo")
         if cargo is None:
-            raise RuntimeError("Verovo platform wheel build requires cargo")
+            self.distribution._binary_built = False
+            return
         subprocess.run([cargo, "build", "--release", "--manifest-path", str(CRATE / "Cargo.toml")], check=True)
         source = CRATE / "target" / "release" / binary_name()
         destination = Path(self.build_lib) / "verovo_healthcheck" / "_kernel"
@@ -49,7 +50,7 @@ class VerovoWheel(bdist_wheel):
 
 class VerovoDistribution(Distribution):
     def has_ext_modules(self):
-        return os.environ.get("VEROVO_SKIP_RUST_BUILD") != "1"
+        return os.environ.get("VEROVO_SKIP_RUST_BUILD") != "1" and bool(os.environ.get("CARGO") or shutil.which("cargo"))
 
 
 setup(cmdclass={"build_py": VerovoBuildPy, "bdist_wheel": VerovoWheel}, distclass=VerovoDistribution)
