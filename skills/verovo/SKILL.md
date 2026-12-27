@@ -3,19 +3,28 @@ name: verovo
 description: Review AI service charges and delivery from the buyer side, with explicit criteria, local evidence and separate conclusions. Also route supported billing recounts and agent telemetry conformance checks. Task entries: verovo-review-charge (费用核验: does the invoice match the rules on independent recount), verovo-review-delivery (交付核验: did the service meet stated requirements), verovo-prepare-dispute (build the negotiable Dispute & Recovery Pack). 中文触发：AI 服务费用核验、交付验收、续约核验、账单复算、争议材料、遥测语义核查、重试计数、用量口径。
 ---
 
-# Verovo — buyer charges and delivery
+# Verovo — AI Economic Verification, Zero-Pay-to-Play Route Catalog & Unified Proof Bundle Verifier (Pure-Rust Core)
 
-Verovo is buyer-first. Charges and delivery are independent tasks; read
-`docs/product-definition.md` before interpreting product scope. AI support is an
-initial scenario, while coding agents, automation and tools/APIs are broader
-objects to validate task by task. Provider downstream work needs a concrete
-transaction; provider upstream spend is a buyer task.
+Verovo is OVO Lab's open-source flagship and unified accountability mainline (**3+1 Architecture**: hosting exact `i128` billing reconciliation, full-cost `CPAO`, zero-pay-to-play tool/content selection `route-bench` / `content-audit`, and the unified external `ovo.proof/1` Proof Bundle + WASM verification entrypoint), running natively on `ovo verovo` / `verovo` / `verovo-ledger` and `verovo-mcp` (zero Python runtime).
 
-## Buyer review (main preview, after v0.9.0)
+## Primary AI-Native Strategy & Economic Verification Loop (`verovo-mcp` / `ovo verovo`)
+
+1. **Situational Audit Strategy Retrieval:** Reformulate billing disputes, retry anomalies, seat overlaps, route selection, or cross-product `CPAO` goals into `structured_intent` or 3–6 `expanded_queries` (**`ovo_strategy_search`** with `product: "verovo"` / `ovo_session_open` / `ovo_experience_catalog`).
+2. **Verify, Commit & Execute Typed DAG (`ovo_session_check` → `ovo_session_commit` → `ovo_session_execute`):** Execute exact multi-currency reconciliation (`ovo_verovo_reconcile`, `verovo close` / `run-close` / `close-csv` / `close-stream` / `close-join`), full-cost `CPAO` + `≥ 70%` software-delivery gross margin verification (`ovo_verovo_cpao`, `verovo cpao`), zero-pay-to-play route & content audits (`ovo_verovo_route_bench`, `verovo route-bench` / `verovo content-audit`), pool settlement (`verovo pool-settle`), and unified `ovo.proof/1` Proof Bundle verification (`ovo_verovo_verify_proof`, `verovo verify-proof` / `verovo verify-delivery`).
+3. **Dynamic Observation & Lesson Ingestion (`ovo_session_observe` / `ovo_experience_ingest`):** Late refunds, revised invoices, or supplier evidence automatically invalidate only impacted partitions (`ovo_session_observe`). Ingest new billing/dispute lessons directly in natural language via `ovo_experience_ingest`.
+
+## Quick Native Verification (`ovo verovo` / `verovo`)
 
 ```bash
-git clone https://github.com/roy-tong/Verovo && cd verovo
-python3 healthcheck/verovo review --sample --html buyer-review.html
+verovo close --input ledger.json
+verovo close-csv --input invoice.csv
+verovo close-join --usage usage.ndjson --billing billing.ndjson --refunds refunds.ndjson --out join.json
+verovo cpao --media-spend media.json --execution-usage usage.json --outcomes outcomes.json
+verovo pool-settle --input pool.json
+verovo route-bench --input routes.json
+verovo content-audit --input events.json
+verovo export-proof --input join.json --out-dir ./proof
+verovo verify-proof ./proof
 ```
 
 The synthetic sample has matching charges, one unmet delivery requirement and
@@ -165,3 +174,12 @@ Catalog entry: `https://raw.githubusercontent.com/roy-tong/roy-tong/main/agent-t
 Use the existing MCP optimization tool with action `optimization_loop_strategy`, dir and planning. An owner may include `adaptive_window: {start, end}` in the registered loop contract. A changed authorized input can then be reviewed before the ordinary interval. A tick performs only a selected local review and records its decision ID. Pause and rollback ownership stay with the original product.
 
 Request choices using an empty planning object. Pass the same window, slots, conflicts and observations when submitting the proposal. Windows use timezone-aware `start` and `end`. `slots` maps choice IDs to narrower windows. `observations.for_decision` links feedback to a saved combination. Compare alternatives and return `proposal` with the request’s `basis`, `producer_id`, `decision` (plan, wait, stop), `reason`, `alternative`, `revisit_when` and `phases`. A phase supplies `scope`, `start_when`, `choices`, `rationale`, `observe`, `stop_if`. Only the first starts `now`. Wait/stop use an empty phase list. A wait may include `wake_at`; check again sooner if facts change.
+
+
+## AI-Native Strategy & Execution Loop (v4 Rust Core)
+
+When auditing AI spend, billing discrepancies, or cost-attribution workflows via `ovo` CLI or MCP (`verovo-mcp` / `ovo mcp`):
+
+1. **Host Semantic Framing:** Clarify billing scope, currencies, dispute constraints, and prohibitions into `facts`, 3–6 `expanded_queries`, and authoritative `exclusions`, then open a session via `ovo_session_open` (using `ovo_experience_catalog` when full strategy context is needed).
+2. **Deterministic Rust Verification:** Validate proposed remediation plans with `ovo_session_check` → `ovo_session_commit` (binding `strategy_ids` and `depends_on`), and run exact minor-unit multi-currency checks via `ovo_verovo_reconcile` + `ovo_auth_verify_ed25519` before any billing action or write.
+3. **Dynamic Revision:** When late invoices, refunds, or policy overrides arrive, call `ovo_session_observe` so affected nodes invalidate selectively without corrupting settled ledger entries.
