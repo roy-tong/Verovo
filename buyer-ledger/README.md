@@ -20,6 +20,7 @@
 | 定价 | 只选覆盖事件日的唯一政策；免费额度/阶梯价按计费作用域聚合；同版本政策不可变；旧失效估算会撤回 |
 | 快照 | 每次对账原子替换完整账期快照；重跑不会残留已失效金额 |
 | 证据 | 文件哈希、SourceDocument、源行定位、采集 run/recipe/audit 元数据可下钻 |
+| Adovo 账期复算 | `recalculate-period` 逐笔重算净实收与贡献，分别判断算术、订单可结算、买方验收与账期可比性；跨账期/账户/币种/精度不出差额，未决金额不计入已确认贡献 |
 | 工具能力目录 | 26 个国内外工具（研究语料约 110 个，目录只收编可核实条目），记录买家/卖家角色、计费模型、计量单位、账单来源、审计能力和验证级别；报告自动披露未知 provider |
 | 双视角 | 买家费用核验；卖家计量完整性。未计价/未关联用量不得直接宣称漏收收入 |
 | CDP 采集 | 附着用户自行启动的本地 Chrome，复用受审配方、域名/下载校验和同一入账管线；不接收密码 |
@@ -32,6 +33,7 @@ pip install .
 verovo contract
 verovo ledger catalog summary
 verovo-ledger contract
+verovo-ledger recalculate-period --current bundle-v2.json --previous bundle-v1.json --buyer-acceptance acceptance.json
 
 # 方式二：单独安装 verovo-buyer-ledger 包（提供 verovo-ledger）
 pip install ./buyer-ledger

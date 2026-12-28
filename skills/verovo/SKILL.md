@@ -15,6 +15,9 @@ Verovo is OVO Lab's open-source flagship and unified accountability mainline (**
 
 ## Quick Native Verification (`ovo verovo` / `verovo`)
 
+Unified 8-group grammar (`verovo --help`, `--help-all` for all flat commands; bare `verovo` runs 30s local `check`):
+`verovo check [scan|sources|recount|drilldown|share]` · `verovo ledger <init|import|close|reconcile|dispute>` · `verovo cpao <eval|drivers|human-baseline|delivery|review>` · `verovo proof <verify|export|replay|reproduce>` · `verovo bench <route|content|pool-settle>` · `verovo optimize <propose|verify|budget|monitor>` · `verovo serve` · `verovo demo`
+
 ```bash
 verovo close --input ledger.json
 verovo close-csv --input invoice.csv

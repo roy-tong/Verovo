@@ -22,7 +22,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import bill_candidate as bc, browser, catalog as catalog_mod, close as close_mod, ingest as ingest_mod, reconcile as recon_mod, report as report_mod, reproduce as reproduce_mod, reproduce_proof, resources
+from . import bill_candidate as bc, browser, catalog as catalog_mod, close as close_mod, ingest as ingest_mod, period_cli, reconcile as recon_mod, report as report_mod, reproduce as reproduce_mod, reproduce_proof, resources
 from .llm import LLMClient, LLMError
 from .model import LedgerError, PricingPolicy
 from .store import LedgerStore
@@ -1338,7 +1338,7 @@ def build_parser():
 
     sp = sub.add_parser("reconcile", help="对账一个账期")
     sp.add_argument("--period", required=True)
-    sp.set_defaults(func=cmd_reconcile)
+    sp.set_defaults(func=cmd_reconcile); period_cli.add_parser(sub)
 
     sp = sub.add_parser("report", help="生成对账报告")
     sp.add_argument("--period", required=True)

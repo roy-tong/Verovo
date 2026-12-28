@@ -89,6 +89,10 @@ def main(argv=None) -> int:
         except (AttributeError, ValueError):
             pass
     raw_argv = list(sys.argv[1:] if argv is None else argv)
+    from verovo_healthcheck.cli_grammar import preprocess_cli_argv
+    early_rc, raw_argv = preprocess_cli_argv(raw_argv)
+    if early_rc is not None:
+        return early_rc
     if raw_argv and raw_argv[0] == "run-close":
         from verovo_healthcheck.run_close import run_close as _run_close
         p = argparse.ArgumentParser(prog="verovo run-close", description="Single-call Decimal, currency-safe read-only close")
@@ -104,7 +108,7 @@ def main(argv=None) -> int:
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0 if res.get("status") != "FAIL" else 1
-    argv = list(sys.argv[1:] if argv is None else argv)
+    argv = list(raw_argv)
     if argv and argv[0] == 'case':
         acceptance_home = find_acceptance_home()
         if acceptance_home is None or not acceptance_home.is_dir():
