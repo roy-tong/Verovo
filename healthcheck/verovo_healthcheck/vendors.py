@@ -404,6 +404,9 @@ def _parse_ts(text: Any) -> Optional[datetime.datetime]:
     if text is None or not str(text).strip():
         return None
     raw = str(text).strip()
+    # fromisoformat would silently turn a date without a time into midnight.
+    if "T" not in raw.upper() and " " not in raw:
+        return None
     if raw.endswith(("Z", "z")):
         raw = raw[:-1] + "+00:00"
     try:
@@ -422,7 +425,7 @@ def outcome_lane(export: Dict[str, Any], vendor_id: str,
     Verdicts per line: fails_buyer_standard / meets_buyer_standard /
     unprovable / not_reviewed (the vendor did not bill the line, so there is
     no vendor outcome to contest). Each failing or unevaluable criterion names
-    its reason; a missing timestamp is UNPROVABLE, never a guess.
+    its reason. Absence of a recontact requires evidence of window coverage.
     """
     vendor = get_vendor(vendor_id)
     price = vendor.get("unit_price")
@@ -464,21 +467,27 @@ def outcome_lane(export: Dict[str, Any], vendor_id: str,
 
         if window:
             closed = _parse_ts(rec.get("closed_at"))
-            recontact = _parse_ts(rec.get("customer_recontacted_at"))
+            raw_contact = rec.get("customer_recontacted_at")
+            recontact = _parse_ts(raw_contact)
             if closed is None:
                 missing.append("closed_at")
-            elif recontact is None:
-                # The exported within-window boolean is judged against the
-                # vendor's window, not the contractual one. Using it here
-                # would be a guess in either direction.
+            elif raw_contact is None or not str(raw_contact).strip():
+                # Only continuous coverage can establish a quiet buyer window.
+                # The vendor's within-window flag answers a different question.
+                until = _parse_ts(rec.get("recontact_observed_until"))
+                if until is None:
+                    missing.extend(["customer_recontacted_at", "recontact_observed_until"])
+                elif (until - closed).total_seconds() < window * 3600:
+                    missing.append("recontact_observed_until")
+            elif recontact is None or recontact <= closed:
+                # An invalid value or unresolved ordering is not an empty window.
                 missing.append("customer_recontacted_at")
-            elif recontact >= closed:
+            else:
                 delta = (recontact - closed).total_seconds() / 3600.0
                 if delta <= window:
                     reasons.append(
                         "customer recontacted %.1fh after close, inside the "
                         "contractual %dh window" % (delta, window))
-            # recontact before close is not a reopen; the criterion passes.
 
         if reasons:
             fails += 1

@@ -11,9 +11,9 @@ import os
 import tempfile
 import unittest
 
-from _support import fixture
+from _support import REPO_ROOT, fixture
 
-from verovo_healthcheck import vendors
+from verovo_healthcheck import prepare, vendors
 from verovo_healthcheck.vendors import (load_contract, load_export, outcome_lane,
                                     recount)
 
@@ -117,6 +117,35 @@ class TestOutcomeLane(unittest.TestCase):
         self.assertIn("customer_recontacted_at",
                       lane["lines"][0]["missing_evidence"])
 
+    def test_recontact_window_boundaries(self):
+        end = "2026-08-04T10:00:00Z"
+        short = "2026-08-04T09:59:59Z"
+        closed = "2026-08-01T10:00:00Z"
+        for contact, until, expected in (
+            ("", short, "unprovable"),
+            ("", "invalid", "unprovable"),
+            ("", "2026-08-05", "unprovable"),
+            ("", end, "meets_buyer_standard"),
+            ("", "2026-08-04T12:30:00+02:00", "meets_buyer_standard"),
+            ("invalid", end, "unprovable"),
+            ("2026-08-01T09:59:59Z", "", "unprovable"),
+            ("2026-08-01T09:59:59Z", end, "unprovable"),
+            (closed, "", "unprovable"),
+            ("2026-08-01T12:00:00+02:00", end, "unprovable"),
+            (end, "", "fails_buyer_standard"),
+            ("2026-08-04T10:00:01Z", "", "meets_buyer_standard"),
+        ):
+            with self.subTest(contact=contact, until=until):
+                row = {"vendor_billed": "yes", "human_agent_participated": "no",
+                       "closed_at": closed, "customer_recontacted_at": contact,
+                       "recontact_observed_until": until}
+                lane = outcome_lane({"records": [row]}, "generic", self.contract)
+                line = lane["lines"][0]
+                self.assertEqual(line["outcome_verdict"], expected)
+                if expected == "unprovable":
+                    field = "customer_recontacted_at" if contact else "recontact_observed_until"
+                    self.assertIn(field, line["missing_evidence"])
+
     def test_human_takeover_fails_when_contract_disqualifies(self):
         lane = self._lane([("C-1", "yes", "yes", "no", "yes",
                             "2026-08-01T10:00:00Z", "")])
@@ -164,6 +193,27 @@ class TestLaneSeparation(unittest.TestCase):
     def tearDown(self):
         for p in self.paths:
             os.unlink(p)
+
+    def test_reviewed_two_order_export(self):
+        root = os.path.join(REPO_ROOT, "conformance", "external", "recontact-ledger-001")
+        csv_path = os.path.join(root, "reviewed.csv")
+        contract = load_contract(os.path.join(root, "contract.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            prepared = prepare.prepare(csv_path, "generic")
+            out_path = prepare.write_prepared(prepared, os.path.join(tmp, "out.csv"))
+            export = load_export(out_path)
+        lane = outcome_lane(export, "generic", contract)
+        verdicts = [(r["conversation_id"], r["outcome_verdict"]) for r in lane["lines"]]
+        self.assertEqual(verdicts, [("order-A", "fails_buyer_standard"),
+                                    ("order-B", "meets_buyer_standard")])
+        self.assertIn("48.0h", lane["lines"][0]["reasons"][0])
+
+        billing = recount(export, "intercom")
+        for row in export["records"]:
+            del row["recontact_observed_until"]
+        self.assertEqual(recount(export, "intercom"), billing)
+        partial = outcome_lane(export, "generic", contract)
+        self.assertEqual(partial["lines"][1]["outcome_verdict"], "unprovable")
 
     def test_lane_never_changes_tier1(self):
         # The same export under the contract overlay must recount identically.

@@ -59,6 +59,10 @@ class TestPrepare(unittest.TestCase):
         self.assertEqual(prov["opened_at"], "exported:Created at")
         self.assertEqual(prov["closed_at"], "exported:Solved at")
 
+    def test_existing_mapping_fingerprint_without_coverage(self):
+        prepared = self._prepare(ZENDESK_NATIVE, "zendesk")
+        self.assertEqual(prepared["mapping_fingerprint"], "36b2c4729efca3c4")
+
     def test_intercom_created_at_alias_maps(self):
         prepared = self._prepare(INTERCOM_NATIVE, "intercom")
         self.assertEqual(prepared["provenance"]["opened_at"],
