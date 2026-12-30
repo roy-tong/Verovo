@@ -92,9 +92,9 @@ def _run_check(paths: List[str], mode: str, window_label: str, command: str, htm
     except _InputError as exc:
         print('error: %s' % exc, file=sys.stderr)
         return 2
-    summary = share_mod.build_share_summary(ov, check_results, mode, window_label)
+    summary = share_mod.build_share_summary(ov, check_results, mode, window_label, runtime=runtime)
     run_no = history_mod.run_number(mode, None) if use_history else 1
-    runtime_note = 'runtime: %s adapter v%s' % ('claude-code-session' if runtime == 'claude' else 'codex-rollout', __version__)
+    runtime_note = 'runtime: %s adapter v%s' % (summary['runtime'], __version__)
     print(text_mod.render_terminal(ov, check_results, top3, mode, run_no, runtime_note))
     try:
         with open(html_path, 'w', encoding='utf-8') as fh:

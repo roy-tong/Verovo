@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -53,12 +54,14 @@ class TestDemoRun(CliHarness):
         self.assertIn("Verovo Healthcheck", body)
         self.assertIn("demo --html", body)
         with open(share, encoding="utf-8") as fh:
-            self.assertNotIn("secret-project", fh.read())
+            share_body = fh.read()
+        self.assertNotIn("secret-project", share_body)
+        self.assertIn("- Runtime: Codex rollout", share_body)
         with open(jsn, encoding="utf-8") as fh:
             payload = json.load(fh)
         self.assertEqual(payload["mode"], "synthetic-demo")
         self.assertIn("checks", payload)
-        self.assertIn("share_summary", payload)
+        self.assertEqual(payload["share_summary"]["runtime"], "codex-rollout")
 
     def test_demo_history_distinguishes_runs(self):
         home2 = os.path.join(self.tmp.name, "home2")
@@ -98,6 +101,31 @@ class TestDemoRun(CliHarness):
             "--html", os.path.join(self.tmp.name, "fx.html"), "--no-history"])
         self.assertIn("reading", out)
         self.assertIn("HC-01", out)
+
+    def test_claude_check_preserves_runtime_in_share_outputs(self):
+        logs = os.path.join(self.tmp.name, "logs")
+        os.mkdir(logs)
+        shutil.copyfile(os.path.join(FIXTURES_DIR, "claude-ok.jsonl"),
+                        os.path.join(logs, "claude-ok.jsonl"))
+        report = os.path.join(self.tmp.name, "report.json")
+        check_output, _err = self.run_cli([
+            "check", "--runtime", "claude", "--dir", logs, "--days", "0",
+            "--no-history", "--html", os.path.join(self.tmp.name, "report.html"),
+            "--json", report])
+        self.assertIn("runtime: claude-code-session adapter", check_output)
+
+        preview, _err = self.run_cli(["share", report])
+        markdown = os.path.join(self.tmp.name, "summary.md")
+        self.run_cli(["share", report, "--out", markdown])
+        summary = os.path.join(self.tmp.name, "summary.json")
+        self.run_cli(["share", report, "--out", summary])
+
+        with self.subTest(format="preview"):
+            self.assertIn("- Runtime: Claude Code ?\n", preview)
+        with self.subTest(format="markdown"), open(markdown, encoding="utf-8") as fh:
+            self.assertIn("- Runtime: Claude Code ?\n", fh.read())
+        with self.subTest(format="json"), open(summary, encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["runtime"], "claude-code-session")
 
 
 class TestExitCodes(unittest.TestCase):
