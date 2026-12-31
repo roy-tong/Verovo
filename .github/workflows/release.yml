@@ -225,7 +225,7 @@ jobs:
           python -m build --sdist --wheel --outdir dist-ledger/ buyer-ledger/
           ls -l dist/ dist-ledger/
       - name: Publish verovo sdist to PyPI (after platform wheels)
-        if: ${{ steps.gate.outputs.ready == 'true' && env.pypi_skip != 'true' }}
+        if: ${{ steps.gate.outputs.ready == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
@@ -247,6 +247,7 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist-ledger/
+          skip-existing: true
 
   platform-wheels:
     needs: github-release
