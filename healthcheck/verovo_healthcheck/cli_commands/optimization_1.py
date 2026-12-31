@@ -184,6 +184,9 @@ def cmd_decisions(args) -> int:
 
 def cmd_review(args) -> int:
     """Compare scoped buyer criteria with local evidence in two separate lanes."""
+    if getattr(args, 'redacted', False):
+        from verovo_healthcheck import privacy_redact as _pr
+        return _pr.run_redacted_review(args)
     try:
         if args.init:
             if args.html or args.json:

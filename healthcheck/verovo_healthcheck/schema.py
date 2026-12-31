@@ -153,6 +153,10 @@ def validate_compare(data: dict) -> List[str]:
 def detect_kind(data: dict) -> Optional[str]:
     if not isinstance(data, dict):
         return None
+    if data.get("kind") == "verovo-redacted-check-v1":
+        return "redacted-check"
+    if data.get("kind") == "verovo-redacted-review-v1":
+        return "redacted-review"
     if "saved_at" in data and "window_label" in data:
         return "snapshot"
     if "share_summary" in data and "window" in data:
@@ -195,7 +199,13 @@ def validate_file(path: str):
     if kind is None:
         return None, ["%s is not an Verovo export (no known top-level "
                       "shape)" % path]
+    def _validate_redacted(doc):
+        from .privacy_redact import validate_redacted_document
+        return validate_redacted_document(doc)
+
     validators = {"report": validate_report, "snapshot": validate_snapshot,
                   "compare": validate_compare,
-                  "share-summary": validate_share_summary}
+                  "share-summary": validate_share_summary,
+                  "redacted-check": _validate_redacted,
+                  "redacted-review": _validate_redacted}
     return kind, validators[kind](data)
