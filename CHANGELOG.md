@@ -1,3 +1,19 @@
+## 2.3.0 — 2026-12-31
+
+### Added
+
+- Zero-payload redacted export `verovo check` / `verovo review --redacted` (alias `--zero-payload`, buyer-local HMAC-SHA256 `--redact-salt`, whitelist fields only, no default HTML write) and `verovo inspect-privacy <file>` self-check before sharing reports with reviewers.
+- Buyer contract lock and hash-chained provenance commands (`verovo proof init-contract`, `lock`, `export --contract-lock`, `seal --expect-lock-sha256`, offline `verify-chain --trusted-key`) backed by `ovo-lab>=1.12.0` (`receipt_chain`). Chain verification pins buyer public keys without requiring network.
+- Optional RFC 3161 external timestamp anchoring: `verovo proof tsa-stamp <proof_dir> --tsa-url <url>` stores `receipt-chain.tsr` over the buyer-signed seal digest; offline `verovo proof verify-chain` accepts `--require-tsa` and `--tsa-cert-sha256` (buyer-pinned TSA certificate SHA-256). Token verification checks imprint, nonce when online, CMS signedAttrs, RSA PKCS#1 v1.5 signature and certificate validity at `genTime` with stdlib only.
+- Vendor billing format parsers for OpenAI, Anthropic, Langfuse and AWS Bedrock exports alongside existing OTel / LiteLLM / ccusage / OVO family telemetry importers.
+- Platform wheel matrix CI and release pipeline: 7 platform wheels (`manylinux_2_28_x86_64`, `manylinux_2_28_aarch64`, `musllinux_1_2_x86_64`, `musllinux_1_2_aarch64`, `macosx_11_0_arm64`, `macosx_10_13_x86_64`, `win_amd64`) plus sdist and pure-Python fallback verification; `release.yml` publishes platform wheels before sdist so installers never land in a sdist-only window.
+
+### Changed / Fixed
+
+- `pyproject.toml` runtime floor raised to `ovo-lab>=1.12.0` (and `kernel-rs` version aligned to `2.3.0`); Python classifiers declare 3.9–3.13. Root directory and artifact whitelist ratchet and Golden CLI/JSON snapshot guards in CI.
+- PR CI: `conformance.yml` and `kernel-rs.yml` run on `main` branch pushes only, avoiding duplicate push+pull_request runs on PR branches; `conformance.yml` keeps per-PR concurrency cancellation and adds `python-compat` matrix (3.10/3.12/3.13).
+- Container wheel build script unsets empty `CARGO_BUILD_TARGET` and restores `wheel-out` ownership to host runner user.
+
 ## 2.2.0 — 2026-12-28
 
 ### Added / Changed

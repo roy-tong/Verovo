@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 REPO = Path(__file__).resolve().parents[2]
 HC = REPO / "healthcheck"
 LAUNCHER = str(HC / "verovo")
@@ -121,3 +123,86 @@ class ProofProvenanceCliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProofTsaCliTests(unittest.TestCase):
+    def _run(self, argv, cwd):
+        base_cls = ProofProvenanceCliTests("run_cli")
+        proc = base_cls.run_cli(argv, cwd, expect=None)
+        return proc
+
+    def test_seal_tsa_stamp_and_offline_pinned_verify(self):
+        import http.server
+        import threading
+        import tsa_test_helper as th
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or "0")
+                body = self.rfile.read(length)
+                token = th.reply_for_request(body)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/timestamp-reply")
+                self.send_header("Content-Length", str(len(token)))
+                self.end_headers()
+                self.wfile.write(token)
+
+            def log_message(self, *args):
+                pass
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            proof_dir = work / "proof"
+            key_path = work / "buyer.key"
+            key_path.write_text("7a" * 32 + "\n", encoding="utf-8")
+            os.chmod(str(key_path), 0o600)
+
+            contract_path = work / "task-contract.json"
+            self._run(["proof", "init-contract", "--bundle", str(PERIOD_FIXTURE), "--by", "buyer-cfo",
+                       "--at", "2026-12-20T00:00:00Z", "--out", str(contract_path)], work)
+            lock_proc = self._run(["proof", "lock", "--contract", str(contract_path), "--key", str(key_path),
+                                  "--by", "buyer-cfo", "--locked-at", "2026-12-20T01:00:00Z",
+                                  "--out", str(work / "contract-lock.json")], work)
+            lock_sha = json.loads(lock_proc.stdout)["lock_sha256"]
+            self._run(["proof", "export", "--bundle", str(PERIOD_FIXTURE), "--out", str(proof_dir),
+                       "--by", "reviewer", "--contract-lock", str(work / "contract-lock.json")], work)
+            self._run(["proof", "seal", str(proof_dir), "--key", str(key_path),
+                       "--expect-lock-sha256", lock_sha], work)
+
+            default_unstamped = self._run(["proof", "verify-chain", str(proof_dir)], work)
+            self.assertEqual(0, default_unstamped.returncode, default_unstamped.stdout + default_unstamped.stderr)
+            pre = self._run(["proof", "verify-chain", str(proof_dir), "--require-tsa"], work)
+            self.assertEqual(1, pre.returncode, pre.stdout + pre.stderr)
+            self.assertIn("TSA_TOKEN_MISSING", pre.stdout)
+
+            server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            url = "http://127.0.0.1:%d/tsr" % server.server_port
+            try:
+                stamped = self._run(["proof", "tsa-stamp", str(proof_dir), "--tsa-url", url], work)
+                self.assertEqual(0, stamped.returncode, stamped.stdout + stamped.stderr)
+                cert_pin = json.loads(stamped.stdout)["tsa"]["signers"][0]["signer_cert_sha256"]
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
+
+            # Server is shut down: verification must be strictly offline.
+            ok_offline = self._run(["proof", "verify-chain", str(proof_dir), "--require-tsa",
+                                   "--tsa-cert-sha256", cert_pin], work)
+            self.assertEqual(0, ok_offline.returncode, ok_offline.stdout + ok_offline.stderr)
+
+            wrong_pin = self._run(["proof", "verify-chain", str(proof_dir), "--require-tsa",
+                                  "--tsa-cert-sha256", "0" * 64], work)
+            self.assertEqual(1, wrong_pin.returncode)
+
+            tsr_path = proof_dir / "receipt-chain.tsr"
+            raw = bytearray(tsr_path.read_bytes())
+            raw[-10] ^= 0x33
+            tsr_path.write_bytes(bytes(raw))
+            tampered = self._run(["proof", "verify-chain", str(proof_dir), "--require-tsa"], work)
+            self.assertEqual(1, tampered.returncode)
+
+            default_with_corrupt_token = self._run(["proof", "verify-chain", str(proof_dir)], work)
+            self.assertEqual(1, default_with_corrupt_token.returncode)
