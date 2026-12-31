@@ -399,7 +399,7 @@ def cmd_intake(args) -> int:
 
 def cmd_proof(args) -> int:
     try:
-        if args.proof_action in ('init-contract', 'lock', 'seal', 'verify-chain') or getattr(args, 'contract_lock', None):
+        if args.proof_action in ('init-contract', 'lock', 'seal', 'verify-chain', 'tsa-stamp') or getattr(args, 'contract_lock', None):
             from verovo_healthcheck import proof_provenance as _prov
             return _prov.handle_proof_action(args)
         if args.proof_action == 'export':

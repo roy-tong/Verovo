@@ -237,18 +237,37 @@ def handle_proof_action(args: Any) -> int:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result["chain_authentic"] else 1
 
+        if action == "tsa-stamp":
+            rfc = _import_ovo("rfc3161")
+            result = rfc.stamp_sealed_chain_dir(
+                args.proof_dir,
+                tsa_url=args.tsa_url,
+                timeout=float(getattr(args, "timeout", 30.0) or 30.0),
+                force=bool(getattr(args, "force", False)),
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+
         if action == "verify-chain":
             proof_mod = _import_ovo("proof")
             result = proof_mod.validate_proof_bundle(
                 Path(args.proof_dir), trusted_keys=getattr(args, "trusted_key", None) or None
             )
+            rfc = _import_ovo("rfc3161")
+            tsa_pins = getattr(args, "tsa_cert_sha256", None) or None
+            tsa_report = rfc.verify_sealed_chain_tsa(
+                args.proof_dir,
+                required=bool(getattr(args, "require_tsa", False) or tsa_pins),
+                cert_sha256_pins=tsa_pins,
+            )
             print(json.dumps({
                 "contract_validation": result["contract_validation"],
                 "status": result["status"],
-                "ok": result["ok"],
+                "ok": result["ok"] and tsa_report["ok"],
                 "business_verdict": result.get("business_verdict"),
+                "tsa": tsa_report,
             }, ensure_ascii=False, indent=2))
-            return 0 if result["contract_validation"]["status"] == "PASS" else 1
+            return 0 if (result["contract_validation"]["status"] == "PASS" and tsa_report["ok"]) else 1
 
         if action == "export" and getattr(args, "contract_lock", None):
             result = _pe.export_proof(

@@ -1,6 +1,7 @@
 name: kernel-rs
 on:
   push:
+    branches: [main]
     paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py", "healthcheck/verovo_healthcheck/full_associate_kernel.py", "setup.py"]
   pull_request:
     paths: ["kernel-rs/**", "healthcheck/verovo_healthcheck/telemetry_identity.py", "healthcheck/verovo_healthcheck/full_associate_kernel.py", "setup.py"]
