@@ -90,7 +90,7 @@ TOOLS = [
     },
     {
         "name": "verovo_telemetry_import",
-        "description": "Read OTel, LiteLLM, ccusage, or OVO family telemetry/usage/receipt/acceptance "
+        "description": "Read OTel, LiteLLM, ccusage, OpenAI, Anthropic, Langfuse, Bedrock, or OVO family telemetry/usage/receipt/acceptance "
                        "files with complete row reconciliation. Optional explicit identity mappings "
                        "produce provenance-bearing Request/Span/Attempt/Operation/Task edges and "
                        "task/grain/currency economics partitions; unresolved, ambiguous and unknown "

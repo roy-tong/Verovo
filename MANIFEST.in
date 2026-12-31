@@ -1,2 +1,3 @@
 recursive-include kernel-rs *.rs *.toml *.lock *.py
-global-exclude __pycache__ *.py[cod] target
+prune kernel-rs/target
+global-exclude __pycache__ *.py[cod]

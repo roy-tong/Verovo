@@ -17,20 +17,41 @@ def binary_name():
     return "verovo-kernel.exe" if os.name == "nt" else "verovo-kernel"
 
 
+def kernel_binary_path(crate_dir=CRATE, env=None):
+    env = os.environ if env is None else env
+    target_base = Path(env.get("CARGO_TARGET_DIR") or (Path(crate_dir) / "target"))
+    target_triple = (env.get("CARGO_BUILD_TARGET") or "").strip()
+    exe = "verovo-kernel.exe" if str(target_triple).endswith("windows-msvc") else (
+        "verovo-kernel.exe" if (not target_triple and os.name == "nt") else "verovo-kernel"
+    )
+    if target_triple:
+        return target_base / target_triple / "release" / exe
+    return target_base / "release" / exe
+
+
+def rust_available(env=None):
+    env = os.environ if env is None else env
+    return (
+        env.get("VEROVO_SKIP_RUST_BUILD") != "1"
+        and (CRATE / "Cargo.toml").is_file()
+        and bool(env.get("CARGO") or shutil.which("cargo"))
+    )
+
+
 class VerovoBuildPy(build_py):
     def run(self):
         super().run()
-        if os.environ.get("VEROVO_SKIP_RUST_BUILD") == "1":
+        self.distribution._binary_built = False
+        if not rust_available():
+            shutil.rmtree(Path(self.build_lib) / "verovo_healthcheck" / "_kernel", ignore_errors=True)
             return
         cargo = os.environ.get("CARGO") or shutil.which("cargo")
-        if cargo is None:
-            self.distribution._binary_built = False
-            return
         subprocess.run([cargo, "build", "--release", "--manifest-path", str(CRATE / "Cargo.toml")], check=True)
-        source = CRATE / "target" / "release" / binary_name()
+        source = kernel_binary_path()
         destination = Path(self.build_lib) / "verovo_healthcheck" / "_kernel"
         destination.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination / binary_name())
+        self.distribution._binary_built = True
 
 
 class VerovoWheel(bdist_wheel):
@@ -45,12 +66,14 @@ class VerovoWheel(bdist_wheel):
                 parts[1] = "11"
             plat = "_".join(parts)
         plat = os.environ.get("VEROVO_WHEEL_PLATFORM") or plat
+        if os.environ.get("VEROVO_SKIP_RUST_BUILD") == "1":
+            return ("py3", "none", "any")
         return ("py3", "none", plat)
 
 
 class VerovoDistribution(Distribution):
     def has_ext_modules(self):
-        return os.environ.get("VEROVO_SKIP_RUST_BUILD") != "1" and bool(os.environ.get("CARGO") or shutil.which("cargo"))
+        return rust_available()
 
 
 setup(cmdclass={"build_py": VerovoBuildPy, "bdist_wheel": VerovoWheel}, distclass=VerovoDistribution)

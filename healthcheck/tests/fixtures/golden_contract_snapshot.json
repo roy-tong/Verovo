@@ -1,0 +1,715 @@
+{
+  "cli_command_flags": {
+    "benchmark-export": [
+      "--help",
+      "--method-ref",
+      "--min-brands",
+      "--out",
+      "--rows",
+      "--taxonomy-version",
+      "-h"
+    ],
+    "budget": [
+      "--help",
+      "-h"
+    ],
+    "certify": [
+      "--digest-out",
+      "--emit-reproduction",
+      "--help",
+      "--pack",
+      "-h"
+    ],
+    "check": [
+      "--all",
+      "--audit",
+      "--days",
+      "--dir",
+      "--export-otel",
+      "--export-prometheus",
+      "--help",
+      "--html",
+      "--json",
+      "--no-history",
+      "--project",
+      "--redact-salt",
+      "--redacted",
+      "--runtime",
+      "--save-snapshot",
+      "--sdk-events",
+      "--share",
+      "--since",
+      "--until",
+      "--zero-payload",
+      "-h"
+    ],
+    "cm-ledger": [
+      "--costs",
+      "--help",
+      "--orders",
+      "--period",
+      "-h"
+    ],
+    "commerce-ledger": [
+      "--events",
+      "--help",
+      "--json",
+      "--orders",
+      "--payments",
+      "--policy-version",
+      "--schema",
+      "-h"
+    ],
+    "compare": [
+      "--all",
+      "--days",
+      "--dir",
+      "--help",
+      "--json",
+      "--no-history",
+      "--project",
+      "--runtime",
+      "--since",
+      "--until",
+      "-h"
+    ],
+    "conformance": [
+      "--by",
+      "--claims",
+      "--fixture",
+      "--help",
+      "--json",
+      "--metadata",
+      "--new-vector",
+      "--out",
+      "--require",
+      "-h"
+    ],
+    "console": [
+      "--buyer",
+      "--channel-audit",
+      "--decisions",
+      "--help",
+      "--ledger",
+      "--margin",
+      "--out",
+      "--period",
+      "--receipt",
+      "--title",
+      "--vendor",
+      "-h"
+    ],
+    "content-audit": [
+      "--case",
+      "--help",
+      "--json",
+      "--markdown",
+      "--run-removals",
+      "-h"
+    ],
+    "control-coverage": [
+      "--case",
+      "--help",
+      "--json",
+      "--markdown",
+      "-h"
+    ],
+    "crm-join": [
+      "--crm",
+      "--export",
+      "--help",
+      "--out",
+      "-h"
+    ],
+    "crosscheck": [
+      "--export",
+      "--help",
+      "--json",
+      "--ledger",
+      "--vendor",
+      "-h"
+    ],
+    "dashboard": [
+      "--help",
+      "--out",
+      "--pack",
+      "-h"
+    ],
+    "decision-audit": [
+      "--executions",
+      "--help",
+      "--policy",
+      "-h"
+    ],
+    "decision-utility": [
+      "--case",
+      "--help",
+      "--json",
+      "--markdown",
+      "-h"
+    ],
+    "decisions": [
+      "--amount",
+      "--engagement",
+      "--help",
+      "--linked",
+      "--log",
+      "--log-event",
+      "--note",
+      "--outcome",
+      "--type",
+      "--vendor",
+      "-h"
+    ],
+    "delivery": [
+      "--engagement",
+      "--fingerprint",
+      "--help",
+      "--log",
+      "--log-event",
+      "--minutes",
+      "--note",
+      "--period-index",
+      "--phase",
+      "--vendor",
+      "-h"
+    ],
+    "demand-audit": [
+      "--channel",
+      "--help",
+      "--measurements",
+      "--thresholds",
+      "-h"
+    ],
+    "demo": [
+      "--help",
+      "--html",
+      "--json",
+      "--no-history",
+      "--save-snapshot",
+      "--share",
+      "-h"
+    ],
+    "dispute": [
+      "--audit-cost",
+      "--buyer",
+      "--contract",
+      "--effects",
+      "--export",
+      "--help",
+      "--out",
+      "--period-end",
+      "--period-start",
+      "--price",
+      "--vendor",
+      "-h"
+    ],
+    "drilldown": [
+      "--conversation",
+      "--export",
+      "--help",
+      "--line",
+      "--md",
+      "--vendor",
+      "-h"
+    ],
+    "drivers": [
+      "--case",
+      "--help",
+      "--json",
+      "--json-only",
+      "-h"
+    ],
+    "economics": [
+      "--case",
+      "--details",
+      "--help",
+      "--json",
+      "--markdown",
+      "-h"
+    ],
+    "evidence-review": [
+      "--case",
+      "--help",
+      "--json",
+      "--markdown",
+      "-h"
+    ],
+    "experiment": [
+      "--help",
+      "-h"
+    ],
+    "experiment-pairs": [
+      "--case",
+      "--help",
+      "--iterations",
+      "--json",
+      "--markdown",
+      "--seed",
+      "-h"
+    ],
+    "family-period": [
+      "--by",
+      "--case",
+      "--classification",
+      "--help",
+      "--json",
+      "--proof-out",
+      "-h"
+    ],
+    "history": [
+      "--help",
+      "--last",
+      "-h"
+    ],
+    "human-baseline": [
+      "--agent",
+      "--contract",
+      "--help",
+      "--human",
+      "--json",
+      "-h"
+    ],
+    "incrementality": [
+      "--events",
+      "--group-col",
+      "--help",
+      "--json",
+      "--outcome-col",
+      "-h"
+    ],
+    "inspect-input": [
+      "--help",
+      "--json",
+      "-h"
+    ],
+    "inspect-privacy": [
+      "--help",
+      "--json",
+      "--strict",
+      "-h"
+    ],
+    "intake": [
+      "--bundle",
+      "--force",
+      "--help",
+      "--out",
+      "-h"
+    ],
+    "intent-taxonomy": [
+      "--file",
+      "--help",
+      "--seed",
+      "-h"
+    ],
+    "invoice-intake": [
+      "--file",
+      "--force",
+      "--help",
+      "--json",
+      "-h"
+    ],
+    "monitor": [
+      "--help",
+      "-h"
+    ],
+    "narrative": [
+      "--audience",
+      "--check-draft",
+      "--emit-prompt",
+      "--help",
+      "--out",
+      "--pack",
+      "-h"
+    ],
+    "optimize": [
+      "--case",
+      "--help",
+      "--json",
+      "--json-only",
+      "--markdown",
+      "--scenario",
+      "-h"
+    ],
+    "optimize-loop": [
+      "--help",
+      "-h"
+    ],
+    "optimize-verify": [
+      "--baseline",
+      "--contract",
+      "--final",
+      "--help",
+      "--json",
+      "-h"
+    ],
+    "outcomes": [
+      "--contract-label",
+      "--help",
+      "--json",
+      "--schema",
+      "--units",
+      "-h"
+    ],
+    "period-compare": [
+      "--help",
+      "--out",
+      "-h"
+    ],
+    "pnl-trees": [
+      "--campaigns",
+      "--help",
+      "--orders",
+      "-h"
+    ],
+    "pool-settle": [
+      "--case",
+      "--help",
+      "--out",
+      "-h"
+    ],
+    "prepare": [
+      "--export",
+      "--help",
+      "--inspect",
+      "--out",
+      "--vendor",
+      "-h"
+    ],
+    "proof": [
+      "--help",
+      "-h"
+    ],
+    "provider": [
+      "--help",
+      "-h"
+    ],
+    "recount": [
+      "--contract",
+      "--export",
+      "--help",
+      "--inspect",
+      "--json",
+      "--list-vendors",
+      "--sample",
+      "--vendor",
+      "-h"
+    ],
+    "recovery": [
+      "--confirmations",
+      "--help",
+      "--out",
+      "--pack",
+      "-h"
+    ],
+    "response-audit": [
+      "--help",
+      "--json",
+      "-h"
+    ],
+    "review": [
+      "--help",
+      "--html",
+      "--init",
+      "--json",
+      "--redact-salt",
+      "--redacted",
+      "--sample",
+      "--task",
+      "--zero-payload",
+      "-h"
+    ],
+    "review-queue": [
+      "--bootstrap",
+      "--file",
+      "--help",
+      "--json",
+      "--markdown",
+      "--seed",
+      "-h"
+    ],
+    "route-bench": [
+      "--case",
+      "--help",
+      "--html",
+      "--iterations",
+      "--json",
+      "--seed",
+      "--tariffs",
+      "-h"
+    ],
+    "route-compile": [
+      "--activate-by",
+      "--case",
+      "--help",
+      "--out",
+      "--policy",
+      "-h"
+    ],
+    "rules-diff": [
+      "--help",
+      "--json",
+      "--rules",
+      "-h"
+    ],
+    "selftest": [
+      "--help",
+      "-h"
+    ],
+    "settle": [
+      "--audit-cost",
+      "--effects",
+      "--evidence",
+      "--format",
+      "--help",
+      "--offering",
+      "--output",
+      "--period-end",
+      "--period-start",
+      "--price",
+      "--provider",
+      "--statement",
+      "--verbose",
+      "-h",
+      "-s",
+      "-v"
+    ],
+    "share": [
+      "--help",
+      "--out",
+      "-h"
+    ],
+    "sources": [
+      "--all",
+      "--check",
+      "--days",
+      "--dir",
+      "--help",
+      "--no-history",
+      "--out-prefix",
+      "--project",
+      "--runtime",
+      "--since",
+      "--until",
+      "-h"
+    ],
+    "spend-actions": [
+      "--case",
+      "--help",
+      "--json",
+      "--json-only",
+      "--markdown",
+      "-h"
+    ],
+    "telemetry-import": [
+      "--file",
+      "--help",
+      "--json",
+      "--mappings",
+      "--source",
+      "-h"
+    ],
+    "template": [
+      "--boundary",
+      "--contract",
+      "--dir",
+      "--export",
+      "--fingerprint",
+      "--help",
+      "--note",
+      "--vendor",
+      "-h"
+    ],
+    "tool-value": [
+      "--cost-col",
+      "--economics-case",
+      "--file",
+      "--group-col",
+      "--help",
+      "--json",
+      "--retry-col",
+      "--success-col",
+      "--value-per-success",
+      "-h"
+    ],
+    "tool-value-export": [
+      "--cost-col",
+      "--design",
+      "--file",
+      "--group-col",
+      "--help",
+      "--out",
+      "--retry-col",
+      "--success-col",
+      "-h"
+    ],
+    "trend": [
+      "--help",
+      "-h"
+    ],
+    "validate": [
+      "--help",
+      "-h"
+    ],
+    "verify": [
+      "--audit-cost",
+      "--buyer",
+      "--confirmations",
+      "--contract",
+      "--effects",
+      "--export",
+      "--help",
+      "--ledger",
+      "--out",
+      "--period-end",
+      "--period-start",
+      "--price",
+      "--vendor",
+      "-h"
+    ]
+  },
+  "cli_command_names": [
+    "benchmark-export",
+    "budget",
+    "certify",
+    "check",
+    "cm-ledger",
+    "commerce-ledger",
+    "compare",
+    "conformance",
+    "console",
+    "content-audit",
+    "control-coverage",
+    "crm-join",
+    "crosscheck",
+    "dashboard",
+    "decision-audit",
+    "decision-utility",
+    "decisions",
+    "delivery",
+    "demand-audit",
+    "demo",
+    "dispute",
+    "drilldown",
+    "drivers",
+    "economics",
+    "evidence-review",
+    "experiment",
+    "experiment-pairs",
+    "family-period",
+    "history",
+    "human-baseline",
+    "incrementality",
+    "inspect-input",
+    "inspect-privacy",
+    "intake",
+    "intent-taxonomy",
+    "invoice-intake",
+    "monitor",
+    "narrative",
+    "optimize",
+    "optimize-loop",
+    "optimize-verify",
+    "outcomes",
+    "period-compare",
+    "pnl-trees",
+    "pool-settle",
+    "prepare",
+    "proof",
+    "provider",
+    "recount",
+    "recovery",
+    "response-audit",
+    "review",
+    "review-queue",
+    "route-bench",
+    "route-compile",
+    "rules-diff",
+    "selftest",
+    "settle",
+    "share",
+    "sources",
+    "spend-actions",
+    "telemetry-import",
+    "template",
+    "tool-value",
+    "tool-value-export",
+    "trend",
+    "validate",
+    "verify"
+  ],
+  "mcp_tool_count": 8,
+  "mcp_tool_names": [
+    "verovo_economics_ops",
+    "verovo_invoice_intake",
+    "verovo_optimize",
+    "verovo_period_intake",
+    "verovo_recount",
+    "verovo_review",
+    "verovo_review_template",
+    "verovo_telemetry_import"
+  ],
+  "review_sample_contract": {
+    "criteria": [
+      {
+        "id": "invoice-total",
+        "lane": "charges",
+        "operator": "equals",
+        "verdict": "PASS"
+      },
+      {
+        "id": "manual-rescue",
+        "lane": "delivery",
+        "operator": "at_most",
+        "verdict": "FAIL"
+      },
+      {
+        "id": "completion-evidence",
+        "lane": "delivery",
+        "operator": "equals",
+        "verdict": "UNPROVABLE"
+      }
+    ],
+    "kind": "verovo.buyer-review",
+    "lanes": {
+      "charges": {
+        "checks": 1,
+        "counts": {
+          "FAIL": 0,
+          "PASS": 1,
+          "UNPROVABLE": 0
+        },
+        "verdict": "PASS"
+      },
+      "delivery": {
+        "checks": 2,
+        "counts": {
+          "FAIL": 1,
+          "PASS": 0,
+          "UNPROVABLE": 1
+        },
+        "verdict": "FAIL"
+      }
+    },
+    "schema_version": "1.0",
+    "workflow": "both"
+  },
+  "share_summary_allowed_keys": [
+    "checks",
+    "command_executions",
+    "failed_executions",
+    "log_files",
+    "mode",
+    "notes",
+    "retry_chains",
+    "retry_executions",
+    "runtime",
+    "runtime_versions",
+    "sessions",
+    "tool",
+    "tool_version",
+    "turns",
+    "unresolved_retry_chains",
+    "window"
+  ]
+}

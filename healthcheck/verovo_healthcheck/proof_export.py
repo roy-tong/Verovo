@@ -189,7 +189,7 @@ def _source_inputs(bundle: Path, manifest: Dict[str, Any]) -> List[Tuple[str, Pa
 
 
 def export_proof(bundle_dir: str | Path, out_dir: str | Path, *, by: str,
-                 classification: str = "private") -> Dict[str, Any]:
+                 classification: str = "private", contract_lock=None) -> Dict[str, Any]:
     if not by.strip():
         raise ProofExportError("REVIEW_REQUIRED: named proof reviewer is required")
     if classification == "public-redacted":
@@ -367,11 +367,18 @@ def export_proof(bundle_dir: str | Path, out_dir: str | Path, *, by: str,
         _write_json(temp / "checks.json", {"schema": CHECKS_SCHEMA, "contract_id": contract_id, "checks": checks})
         _write_json(temp / "proof.json", proof)
         _write_json(temp / "replay" / "manifest.json", replay)
+        prov_info = None
+        if contract_lock is not None:
+            from . import proof_provenance as _prov
+            prov_info = _prov.finalize_export_with_lock(temp, contract_lock=contract_lock, sources=sources, classification=classification)
         temp.rename(out_dir)
-        return {"status": "exported", "schema": "verovo.proof-export/1", "out": str(out_dir),
-                "proof_status": _status(checks), "case_id": case_id,
-                "canonical_sha256": canonical_hash, "source_inputs_mutated": False,
-                "causality": "not_claimed"}
+        summary = {"status": "exported", "schema": "verovo.proof-export/1", "out": str(out_dir),
+                   "proof_status": _status(checks), "case_id": case_id,
+                   "canonical_sha256": canonical_hash, "source_inputs_mutated": False,
+                   "causality": "not_claimed"}
+        if prov_info is not None:
+            summary["provenance"] = prov_info
+        return summary
     except Exception:
         shutil.rmtree(temp, ignore_errors=True)
         raise

@@ -26,3 +26,11 @@
 
 - README / 文档 / YAML 格式类变更：不需要新测试
 - 紧急修复（CI 已红）：先修绿，再补测试
+
+## 5. 发布列车、标签不可变与接口 Golden 快照（2026-12-31 增补）
+
+1. **标签不可变**：GitHub Rulesets `immutable-version-tags`（`refs/tags/v*` 禁 `update`、禁 `deletion`，`bypass_actors=[]`）已在服务端锁定；禁止删 tag 重打。`release/*` 分支由 `release-branches-no-force-push` 禁强推。
+2. **稳定版列车**：常规特性走双周 Minor 发版列车合并；Patch 版本只承载缺陷修复与安全修复。CLI 子命令/参数集、`review` JSON 契约、MCP 工具名与 `share` 白名单键由 `healthcheck/tests/test_packaging_and_governance.py` 的 Golden Snapshot 钉住；有意变更契约时显式运行 `VEROVO_UPDATE_GOLDEN_SNAPSHOT=1` 更新快照并写进 PR 描述，不得在 CI 默认流程自动改写基线。
+3. **PR 并发抑制与快慢分层**：`conformance.yml` 对同一 PR 新推送启用 `cancel-in-progress`，取消过期的多波排队运行；`main` push 永不自动取消。常规 PR 必需上下文名称保持不变（中位墙钟约 60–80 秒）；额外 Python 版本 `3.10/3.12/3.13` 由非阻塞 `python-compat` job 覆盖。
+4. **文档与安装钉住同步**：`documentation-consistency` 每次运行 `scripts/sync_readme_install.py --check`（README `verovo==` 钉住必须等于 `__version__`，禁止硬编码 Star 数）与 `scripts/check_doc_links.py`（防 Issue #84 类相对链接断链回归）。
+5. **根目录白名单**：`tests/test_packaging_and_governance.py` 钉住顶层目录与根文件集合；禁止向仓库根目录新增未登记目录、`.command` 或临时 `.html` 报告（历史两份 demo 报告仅作白名单存量，不新增同类）。

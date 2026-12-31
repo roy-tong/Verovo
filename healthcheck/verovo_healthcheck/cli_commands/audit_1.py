@@ -155,7 +155,15 @@ def _run_check(paths: List[str], mode: str, window_label: str, command: str, htm
 def _check_dict(c):
     return {'check_id': c.check_id, 'name': c.name, 'status': c.status, 'summary': c.summary, 'unprovable_reason': c.unprovable_reason, 'findings': [_finding_dict(f) for f in c.findings]}
 
+def cmd_inspect_privacy(args) -> int:
+    from verovo_healthcheck import privacy_redact as _pr
+    return _pr.cmd_inspect_privacy(args)
+
+
 def cmd_check(args) -> int:
+    if getattr(args, 'redacted', False):
+        from verovo_healthcheck import privacy_redact as _pr
+        return _pr.run_redacted_check(args)
     command = 'python3 healthcheck/verovo ' + shlex.join(getattr(args, '_argv', sys.argv[1:]) or ['check'])
     mode = 'own-data'
     try:

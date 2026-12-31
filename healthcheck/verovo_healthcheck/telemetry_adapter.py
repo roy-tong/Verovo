@@ -524,6 +524,13 @@ PARSERS = {"otel": from_otel_span, "litellm": from_litellm, "ccusage": from_ccus
            "ovo-acceptance-record": from_ovo_acceptance_record,
            "ovo-execution-usage": from_ovo_execution_usage}
 
+from .telemetry_vendor_formats import (  # noqa: E402
+    VENDOR_PARSERS as _VENDOR_PARSERS,
+    VENDOR_SOURCE_VERSIONS as _VENDOR_SOURCE_VERSIONS,
+    vendor_source_rows as _vendor_source_rows,
+)
+PARSERS.update(_VENDOR_PARSERS)
+
 
 def _fingerprint(row: Dict[str, Any]) -> str:
     content = dict(row)
@@ -630,13 +637,15 @@ def normalize(rows: List[Dict[str, Any]], source: str, *, locations=None,
     return {
         "schema": BATCH_SCHEMA, "source": source, "observations": observations,
         "count": len(observations), "grains": sorted(grains), "rejects": rejects,
-        "source_version": {"otel": "otel-span", "litellm": "litellm-request",
+        "source_version": {**{ 
+            "otel": "otel-span", "litellm": "litellm-request",
                            "ccusage": "ccusage-row", "ovo-eval": "ovo-eval-run",
                            "ovo-task-result": "ovo-task-result",
                            "ovo-capability-usage": "ovo-capability-usage-v2",
                            "ovo-result-receipt": "ovo-result-receipt",
                            "ovo-acceptance-record": "ovo-acceptance-record",
-                           "ovo-execution-usage": "ovo-execution-usage"}[source],
+                           "ovo-execution-usage": "ovo-execution-usage"},
+         **_VENDOR_SOURCE_VERSIONS}[source],
         "boundary": BOUNDARY, **counts,
     }
 
@@ -695,6 +704,8 @@ def _array_locations(rows, locations, prefix=""):
 
 
 def _source_rows(value: Any, source: str, locations=None):
+    if source in _VENDOR_PARSERS:
+        return _vendor_source_rows(value, source, locations)
     if source == "otel" and isinstance(value, dict) and "resourceSpans" in value:
         resources = value["resourceSpans"]
         if not isinstance(resources, list):
