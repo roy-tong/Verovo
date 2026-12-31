@@ -1,7 +1,12 @@
 name: conformance
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   push:
+    branches: [main]
     paths:
       - 'standard/**'
       - 'reference/**'
@@ -47,7 +52,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install shared ovo-lab layer
-        run: python3 -m pip install 'ovo-lab>=1.1.1'
+        run: python3 -m pip install 'git+https://github.com/roy-tong/ovo-lab.git@main'
       - name: Healthcheck unit tests and selftest
         run: |
           python3 -m unittest discover -s healthcheck/tests
@@ -67,7 +72,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install shared ovo-lab layer
-        run: python -m pip install 'ovo-lab>=1.1.1'
+        run: python -m pip install 'git+https://github.com/roy-tong/ovo-lab.git@main'
       - name: Healthcheck unit tests on Windows
         run: |
           python -m unittest discover -s healthcheck/tests
@@ -322,6 +327,12 @@ jobs:
       - name: Spec-drift check (legacy vocabulary + version stamps)
         run: |
           python3 scripts/spec_drift.py
+      - name: README install pin and hardcoded-star check
+        run: |
+          python3 scripts/sync_readme_install.py --check
+      - name: Markdown relative links resolve (Issue #84 guard)
+        run: |
+          python3 scripts/check_doc_links.py
 
   # ─── 套件 6：website status.json sync（green run → repo state → site） ───
   # Only on main pushes: regenerate website/status.json from repo state; when it
@@ -347,7 +358,7 @@ jobs:
       - name: Fresh-venv install + first-run paths (unified verovo)
         run: |
           python -m venv /tmp/smoke
-          /tmp/smoke/bin/pip install 'ovo-lab>=1.1.1'
+          /tmp/smoke/bin/pip install 'git+https://github.com/roy-tong/ovo-lab.git@main'
           /tmp/smoke/bin/pip install --find-links dist/ dist/verovo-*.whl
           /tmp/smoke/bin/pip check
           /tmp/smoke/bin/verovo --version
@@ -360,6 +371,9 @@ jobs:
           /tmp/smoke/bin/verovo selftest
           /tmp/smoke/bin/verovo recount --list-vendors
           /tmp/smoke/bin/verovo review --sample --html /tmp/buyer-review.html --json /tmp/buyer-review.json
+          /tmp/smoke/bin/verovo review --sample --redacted --redact-salt ci-smoke --json /tmp/buyer-review-redacted.json
+          /tmp/smoke/bin/verovo inspect-privacy /tmp/buyer-review-redacted.json
+          /tmp/smoke/bin/verovo validate /tmp/buyer-review-redacted.json
           /tmp/smoke/bin/verovo recount --sample
           printf '%s\n' '{"type":"assistant","message":{"id":"smoke"}}' > /tmp/response.jsonl
           /tmp/smoke/bin/verovo response-audit /tmp/response.jsonl
@@ -372,7 +386,7 @@ jobs:
       - name: Fresh-venv install + ownership/uninstall smoke (verovo + verovo-buyer-ledger)
         run: |
           python -m venv /tmp/smoke-ledger
-          /tmp/smoke-ledger/bin/pip install 'ovo-lab>=1.1.1'
+          /tmp/smoke-ledger/bin/pip install 'git+https://github.com/roy-tong/ovo-lab.git@main'
           /tmp/smoke-ledger/bin/pip install --find-links dist/ --find-links dist-ledger/ dist/verovo-*.whl dist-ledger/verovo_buyer_ledger-*.whl
           /tmp/smoke-ledger/bin/pip check
           /tmp/smoke-ledger/bin/python -c "import importlib.metadata as m; owners=sorted(set(m.packages_distributions()['buyer_ledger'])); assert owners == ['verovo'], owners"
@@ -381,6 +395,24 @@ jobs:
           /tmp/smoke-ledger/bin/pip uninstall -y verovo-buyer-ledger
           /tmp/smoke-ledger/bin/python -c "import buyer_ledger; assert buyer_ledger.__file__"
           /tmp/smoke-ledger/bin/verovo-ledger contract >/dev/null
+
+  # Non-blocking additional Python version compatibility matrix; keeps the
+  # eight required branch-protection context names above unchanged.
+  python-compat:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install shared ovo-lab layer
+        run: python3 -m pip install 'git+https://github.com/roy-tong/ovo-lab.git@main'
+      - name: Healthcheck unit tests on additional Python versions
+        run: python3 -m unittest discover -s healthcheck/tests
 
   status-sync:
     runs-on: ubuntu-latest

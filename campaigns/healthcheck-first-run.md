@@ -1,4 +1,4 @@
-# Try Healthcheck on your own Codex logs
+# Try Healthcheck on your own Codex or Claude Code logs
 
 We are looking for the first five non-author testers to help verify installation
 and whether the report is understandable. This is an engineering preview, not a
@@ -7,19 +7,24 @@ data upload is required to use it.
 
 ## Run
 
-Requires Python 3.9+, Git and pipx. Installation downloads the package; analysis
-is local and has zero runtime dependencies. Supported samples currently come
-from Codex Desktop; standalone Codex CLI remains unverified and Claude Code is
-not supported.
+Install Verovo from PyPI with Python 3.9 or later. Healthcheck runs locally and
+supports logs from Codex Desktop, Codex CLI, and Claude Code.
 
 ```bash
-pipx install "git+https://github.com/roy-tong/Verovo#subdirectory=healthcheck"
+pipx install verovo
+verovo --version
 verovo demo
-verovo check --json report.json
 ```
 
-Without pipx, install into a Python virtual environment using pip and the same
-Git URL. See [the full guide](../healthcheck/README.md).
+The demo uses a bundled synthetic session and writes `verovo-demo-report.html`.
+Without pipx, run `python -m pip install verovo` in an active Python virtual
+environment. See [the full guide](../healthcheck/README.md).
+
+To try Healthcheck on your own logs, run:
+
+```bash
+verovo check --json report.json
+```
 
 Note separately how long installation and the first own-data report take.
 An empty or unsupported directory is useful feedback, but is not a successful

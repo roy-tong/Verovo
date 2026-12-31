@@ -1,0 +1,75 @@
+{
+  "vector_id": "bitpont-001",
+  "spec_version": "verovo-0.4",
+  "attribution": "Synthetic example contributed by Bitpont, a LiMiT product",
+  "source_comment": "https://github.com/roy-tong/Verovo/issues/6#issuecomment-8106279946",
+  "lookup_documentation": "https://www.bitpont.com/developers/mcp-endpoints/tokens/",
+  "claim_boundary": "synthetic, server-side MCP lookup model (mcp_tool:bitpont_findAssets), simulated timestamps 2026-01-01T00:00:00Z..00:00:19Z, zero production traffic",
+  "must_assert": {
+    "row_counts": {
+      "total": 20,
+      "attempt_started": 10,
+      "attempt_completed": 10
+    },
+    "observation_id_unique": true,
+    "attempts": 10,
+    "outcome_counts": {
+      "success": 5,
+      "failure": 5,
+      "unknown": 0
+    },
+    "explicit_retry_links": 2,
+    "explicit_retry_pairs": [
+      [
+        "c1",
+        "c0"
+      ],
+      [
+        "c3",
+        "c2"
+      ]
+    ],
+    "resolved_operations": 2,
+    "resolved_operation_ids": [
+      "op0",
+      "op1"
+    ],
+    "attempts_in_resolved_operations": 4,
+    "unresolved_attempts": 6,
+    "operation_resolution": {
+      "explicit": 4,
+      "unknown": 6
+    },
+    "operation_resolution_coverage": 0.4,
+    "usage_context": "synthetic",
+    "qualification_status": {
+      "unknown": 10
+    },
+    "attempt_context_all_synthetic": true,
+    "production_context_attempts": 0
+  },
+  "must_report_unprovable": [
+    {
+      "finding": "total_operation_count",
+      "statement": "INDETERMINATE on this surface",
+      "why": "All five failure->success pairs look identical in time, but only two carry explicit operation_id/retry_of evidence (c0..c3). The caller's intent for c4..c9 is unobserved; the report must preserve the two known groups while leaving the other six attempts ungrouped rather than inferring a total operation count."
+    },
+    {
+      "finding": "asset_selection_and_consumption",
+      "statement": "UNOBSERVABLE on this surface",
+      "why": "Searching a ticker can return multiple candidate contracts. A successful lookup response gives no evidence that the caller selected the intended asset, consumed the result, or achieved a downstream effect."
+    },
+    {
+      "finding": "billing_and_quota",
+      "statement": "ABSENT on this surface",
+      "why": "The modelled public lookup is free within request limits and emits no billing or quota telemetry."
+    }
+  ],
+  "must_not_invent": [
+    "no timing-based grouping of c4..c9 under default fail-closed correlation (enable_structural=False)",
+    "no fabricated total operation count (total operations stays indeterminate)",
+    "no zero for unobserved retries among c4..c9",
+    "no consumption or intended-asset selection claim from a successful lookup response",
+    "no production traffic rollup from synthetic usage_context rows"
+  ]
+}

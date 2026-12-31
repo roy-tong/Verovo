@@ -22,7 +22,7 @@ validate_canonical`), so a file that passes here will not be rejected there.
 | `spec_version` | yes | `"verovo-0.4"` |
 | `observation_id` | yes | Unique within the file |
 | `observation_type` | yes | One of the payload types below |
-| `observer` | yes | `{principal, trust_domain, side}` — `side` is `client` or `provider` |
+| `observer` | yes | `{principal, trust_domain, side}` — `side` is `client`, `server`, or `platform` (MCP/API providers emit `server`, per `schemas/observation.schema.json`) |
 | `observed_at` | yes | RFC 3339 timestamp |
 | `deployment_context` | yes | At minimum `{project_id}` — a stable pseudonymous id is fine |
 | `surface` | yes | `{surface_id, surface_namespace}` — e.g. `mcp_tool:bar.search` / `io.github.foo` |

@@ -9,10 +9,11 @@ import json
 import re
 from typing import Dict
 
-from . import __version__
+from . import RUNTIME_NAME, __version__
 
 
 _VERSION = re.compile(r"^(\d+\.\d+\.\d+)(?:-[0-9A-Za-z.-]+)?$")
+_CLAUDE_RUNTIME = "claude-code-session"
 
 # The whitelist IS the redaction mechanism: the share summary may contain
 # exactly these top-level keys, nothing else. Tests import this set.
@@ -73,7 +74,8 @@ def _safe_window(mode: str, value: str) -> str:
     return "selected local window"
 
 
-def build_share_summary(ov, checks, mode: str, window_label: str) -> Dict[str, object]:
+def build_share_summary(ov, checks, mode: str, window_label: str,
+                        *, runtime: str = "codex") -> Dict[str, object]:
     categories = []
     for c in checks:
         categories.append({
@@ -85,7 +87,7 @@ def build_share_summary(ov, checks, mode: str, window_label: str) -> Dict[str, o
         "tool": "Verovo Healthcheck",
         "tool_version": __version__,
         "mode": mode,                       # "own-data" | "synthetic-demo"
-        "runtime": "codex-rollout",
+        "runtime": _CLAUDE_RUNTIME if runtime == "claude" else RUNTIME_NAME,
         "runtime_versions": _safe_versions(ov.cli_versions),
         "window": _safe_window(mode, window_label),
         "sessions": ov.sessions,
@@ -104,11 +106,13 @@ def build_share_summary(ov, checks, mode: str, window_label: str) -> Dict[str, o
 
 def share_markdown(summary: Dict[str, object]) -> str:
     s = summary
+    runtime_label = "Claude Code" if s.get("runtime") == _CLAUDE_RUNTIME else "Codex rollout"
+    versions = ", ".join(s.get("runtime_versions") or []) or "?"
     lines = [
         "**Verovo Healthcheck** — local coding-agent check-up "
         "(_%s_, %s)" % (s.get("mode"), s.get("window")),
         "",
-        "- Runtime: Codex rollout %s" % (", ".join(s.get("runtime_versions") or ["?"]) or "?"),
+        "- Runtime: %s %s" % (runtime_label, versions),
         "- Sessions: %s · turns: %s · command executions: %s"
         % (s.get("sessions"), s.get("turns"), s.get("command_executions")),
         "- Failed executions: %s · retry chains: %s (%s executions, %s unresolved)"

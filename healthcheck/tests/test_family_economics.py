@@ -462,6 +462,7 @@ class McpServerVer01IntegrationTests(unittest.TestCase):
             "otel", "litellm", "ccusage", "ovo-eval", "ovo-task-result",
             "ovo-capability-usage", "ovo-result-receipt",
             "ovo-acceptance-record", "ovo-execution-usage",
+            "openai", "anthropic", "langfuse", "bedrock",
         ]
         self.assertEqual(expected_sources, tel_tool["inputSchema"]["properties"]["source"]["enum"])
 

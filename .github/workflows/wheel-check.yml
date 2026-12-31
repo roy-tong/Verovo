@@ -1,0 +1,27 @@
+name: wheel-check
+
+# Builds and verifies every platform wheel from sdist on packaging PRs WITHOUT
+# publishing to PyPI. Release publishing reuses the exact same _platform-wheels.yml.
+
+on:
+  pull_request:
+    paths:
+      - "setup.py"
+      - "pyproject.toml"
+      - "MANIFEST.in"
+      - "kernel-rs/**"
+      - "scripts/verify_wheel_artifact.py"
+      - "scripts/build_linux_wheel_in_container.sh"
+      - ".github/workflows/_platform-wheels.yml"
+      - ".github/workflows/wheel-check.yml"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_platform-wheels.yml
