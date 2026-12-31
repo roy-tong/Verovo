@@ -4,12 +4,13 @@
 
 **Know what your agents cost. Know what they deliver.**
 
-Verovo is an open-source tool for teams paying for AI agents — and OVO Lab's unified buyer-side verification flagship (**466★**). Check a supplier’s bill and five-state delivery **Proof Bundles** against your own records, then use the tasks your team accepted to decide which tools and sources are worth paying for again.
+Verovo is an open-source tool for teams paying for AI agents — and OVO Lab's unified buyer-side verification flagship. Check a supplier’s bill and five-state delivery **Proof Bundles** against your own records, then use the tasks your team accepted to decide which tools and sources are worth paying for again.
 
-[中文](README.zh-CN.md) · [Buyer guide](docs/buyer-review.md) · [OVO Lab](https://roy-tong.github.io/ovo/en.html) · [X @elliwoodtong](https://x.com/elliwoodtong) · [Discord](https://discord.gg/UqrM8MCXb)
+[中文](README.zh-CN.md) · [Buyer guide](docs/buyer-review.md) · [OVO Lab](https://roy-tong.github.io/ovo/en.html) · [Contact](https://roy-tong.github.io/en/support/) · [X @elliwoodtong](https://x.com/elliwoodtong) · [Discord](https://discord.gg/UqrM8MCXb)
 
 [![CI](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml/badge.svg)](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml)
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
+[![GitHub Stars](https://img.shields.io/github/stars/roy-tong/Verovo)](https://github.com/roy-tong/Verovo/stargazers)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 ## A correct bill can still be a bad renewal
@@ -92,6 +93,10 @@ python3 healthcheck/verovo economics \
 
 - [CLI examples](llms.txt) · [Agent Skill](skills/verovo/SKILL.md) · [Buyer Ledger](buyer-ledger/README.md) · [Provider SDK](sdk/README.md) · [Developer guide](docs/developer-guide.md)
 - [Product definition](docs/product-definition.md) · [Feature status](docs/feature-status.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [AGENTS.md](AGENTS.md)
+
+## Citation
+
+GitHub generates citation metadata automatically from [`CITATION.cff`](CITATION.cff). For the measurement model and open semantics behind Verovo, you can also cite the accompanying whitepaper, [Measuring Software Used by AI Agents](whitepaper/measuring-software-used-by-ai-agents.md) (v0.3 working draft, not yet peer-reviewed).
 
 <details>
 <summary>Packaging and upgrades</summary>
