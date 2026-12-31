@@ -4,12 +4,13 @@
 
 **知道 Agent 花了多少，也知道它们交付了什么。**
 
-Verovo 是给 AI 服务买方用的开源核账与交付核验旗舰（**466★**）。用自己的记录核对供应商有没有多收、校验五态任务交付证据包（**Proof Bundle**），再看哪些任务通过了验收，判断下次哪些工具和内容还值得花钱。
+Verovo 是给 AI 服务买方用的开源核账与交付核验旗舰。用自己的记录核对供应商有没有多收、校验五态任务交付证据包（**Proof Bundle**），再看哪些任务通过了验收，判断下次哪些工具和内容还值得花钱。
 
 [English](README.md) · [买方指南](docs/buyer-review.md) · [OVO Lab](https://roy-tong.github.io/ovo/) · [X @elliwoodtong](https://x.com/elliwoodtong) · [Discord](https://discord.gg/UqrM8MCXb)
 
 [![CI](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml/badge.svg)](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml)
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
+[![GitHub Stars](https://img.shields.io/github/stars/roy-tong/Verovo)](https://github.com/roy-tong/Verovo/stargazers)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 ## 账单一分没错，还要续约吗？
@@ -92,6 +93,10 @@ python3 healthcheck/verovo economics \
 
 - [命令示例](llms.txt) · [Agent Skill](skills/verovo/SKILL.md) · [买方账本](buyer-ledger/README.md) · [供应商 SDK](sdk/README.md) · [开发指南](docs/developer-guide.zh-CN.md)
 - [产品定义](docs/product-definition.md) · [功能状态](docs/feature-status.md) · [路线图](ROADMAP.md) · [版本记录](CHANGELOG.md) · [AGENTS.md](AGENTS.md)
+
+## 引用
+
+GitHub 会根据 [`CITATION.cff`](CITATION.cff) 自动生成软件引用格式。如需引用 Verovo 背后的度量模型与开放语义，也可同时引用白皮书 [《Measuring Software Used by AI Agents》](whitepaper/measuring-software-used-by-ai-agents.zh-CN.md)（v0.3 工作草案，尚未同行评审）。
 
 <details>
 <summary>安装包与旧版升级</summary>

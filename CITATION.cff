@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "Verovo: Buyer-Side AI Bill and Proof Bundle Verification"
+message: "If you use Verovo or its measurement standard in your work, please cite this software and the accompanying measurement whitepaper."
+type: software
+authors:
+  - given-names: Roy
+    family-names: Tong
+    affiliation: OVO Lab
+    website: "https://roy-tong.github.io/"
+version: 2.2.0
+date-released: "2026-12-28"
+license: MIT
+repository-code: "https://github.com/roy-tong/Verovo"
+url: "https://roy-tong.github.io/ovo/verovo/"
+abstract: "Verovo is a local-first, open-source buyer-side tool to audit AI agent billing against buyer records, verify five-state Proof Bundles (ovo.proof/1), and compare tools and sources by cost per accepted task."
+keywords:
+  - AI agents
+  - billing audit
+  - Proof Bundle
+  - measurement
+  - cost per accepted task
+preferred-citation:
+  type: report
+  title: "Measuring Software Used by AI Agents: A Measurement Foundation for Capability as a Service and the Agent Capability Economy"
+  authors:
+    - given-names: Roy
+      family-names: Tong
+      affiliation: OVO Lab
+  version: "0.3"
+  url: "https://github.com/roy-tong/Verovo/blob/main/whitepaper/measuring-software-used-by-ai-agents.md"
+  notes: "Whitepaper v0.3, Verovo Standard Draft 0.4.4; working draft, not yet peer-reviewed. Related benchmark: AMSBench-R (in preparation)."
