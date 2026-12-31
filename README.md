@@ -6,7 +6,7 @@
 
 Verovo is an open-source tool for teams paying for AI agents — and OVO Lab's unified buyer-side verification flagship. Check a supplier’s bill and five-state delivery **Proof Bundles** against your own records, then use the tasks your team accepted to decide which tools and sources are worth paying for again.
 
-[中文](README.zh-CN.md) · [Buyer guide](docs/buyer-review.md) · [OVO Lab](https://roy-tong.github.io/ovo/en.html) · [X @elliwoodtong](https://x.com/elliwoodtong) · [Discord](https://discord.gg/UqrM8MCXb)
+[中文](README.zh-CN.md) · [Buyer guide](docs/buyer-review.md) · [OVO Lab](https://roy-tong.github.io/ovo/en.html) · [Contact](https://roy-tong.github.io/en/support/) · [X @elliwoodtong](https://x.com/elliwoodtong) · [Discord](https://discord.gg/UqrM8MCXb)
 
 [![CI](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml/badge.svg)](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml)
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)

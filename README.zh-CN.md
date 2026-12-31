@@ -6,7 +6,7 @@
 
 Verovo 是给 AI 服务买方用的开源核账与交付核验旗舰。用自己的记录核对供应商有没有多收、校验五态任务交付证据包（**Proof Bundle**），再看哪些任务通过了验收，判断下次哪些工具和内容还值得花钱。
 
-[English](README.md) · [买方指南](docs/buyer-review.md) · [OVO Lab](https://roy-tong.github.io/ovo/) · [X @elliwoodtong](https://x.com/elliwoodtong) · [Discord](https://discord.gg/UqrM8MCXb)
+[English](README.md) · [买方指南](docs/buyer-review.md) · [OVO Lab](https://roy-tong.github.io/ovo/) · [微信交流](https://roy-tong.github.io/support/#wechat) · [X @elliwoodtong](https://x.com/elliwoodtong) · [Discord](https://discord.gg/UqrM8MCXb)
 
 [![CI](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml/badge.svg)](https://github.com/roy-tong/Verovo/actions/workflows/conformance.yml)
 [![PyPI](https://img.shields.io/pypi/v/verovo)](https://pypi.org/project/verovo/)
