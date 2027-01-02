@@ -1,3 +1,16 @@
+## 2.3.1 — 2027-01-02
+
+### Added
+
+- Optional `recontact_observed_until` coverage horizon column on reviewed buyer exports: a line with no customer recontact meets the contractual reopen window only when observation covers `closed_at` through `closed_at + reopen_window_hours`. Vendor Tier-1 billing recounts are unchanged. The column is optional and there are no breaking changes; runtime dependency floor stays `ovo-lab>=1.12.0`.
+- Synthetic conformance fixtures and vectors: `recontact-ledger-001` external pack for the coverage horizon, `rksharma-ci-action-required-001` (CI `action_required` / empty jobs stay `UNPROVABLE`), standalone upstream vectors `codeburn-missing-cumulative-001` and `claude-hud-1h-cache-write-001`, and two-lane proposal `pact-two-lane-001` (`proposed_for_joint_review`, pending PACT author review).
+
+### Changed / Fixed
+
+- Post-window reopen coverage guard: a first confirmed recontact after `closed_at + reopen_window_hours` now requires `recontact_observed_until >= closed_at + reopen_window_hours` (exact `timedelta` comparison) to return `meets_buyer_standard`; missing or short coverage returns `unprovable` naming `recontact_observed_until`. Recontact at the exact window boundary (`<= closed_at + window`) still returns `fails_buyer_standard` without needing coverage; pre-close, non-after-close or invalid timestamps stay `unprovable`.
+- Audit-report label corrections (`tokenscope #6` and `coding-agent-usage-tracker #1` recorded as maintainer-adopted closed proposals with a dated correction note) and README 27-PR breakdown clarification (20 code/pricing/compat/test, 1 eval sample, 6 listings).
+- Release pipeline: `verovo` sdist publish no longer skipped by wheel-first ordering and `verovo-buyer-ledger` publish uses `skip-existing` for idempotent re-runs.
+
 ## 2.3.0 — 2026-12-31
 
 ### Added

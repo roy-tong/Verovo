@@ -1,0 +1,15 @@
+# Verovo 2.3.1
+
+Patch release for buyer reopen-window verification (`vendors.outcome_lane` and the contract lane). No breaking changes: `recontact_observed_until` is an optional CSV column and the runtime dependency floor remains `ovo-lab>=1.12.0`.
+
+## Highlights
+
+- **Buyer Reopen-Window Coverage Horizon (`recontact_observed_until`, PR #173)**: Reviewed exports may supply an optional `recontact_observed_until` timestamp recording continuous observation of the buyer after `closed_at`. When `customer_recontacted_at` is empty, a line now returns `meets_buyer_standard` only if `recontact_observed_until` is a valid timestamp at or after `closed_at + reopen_window_hours` (using exact `timedelta` comparison, so timezone offsets and exact window boundaries work). Missing, invalid, date-only or too-short coverage — and pre-close, non-after-close or invalid recontact timestamps — return `unprovable` with the missing field listed in `missing_evidence`. Vendor Tier-1 billing recounts are unchanged.
+- **Post-Window Recontact Coverage Guard (PR #179)**: A first confirmed customer recontact strictly after `closed_at + reopen_window_hours` also requires `recontact_observed_until >= closed_at + reopen_window_hours` to return `meets_buyer_standard`. Without full window coverage the line is `unprovable`, closing the gap where an observed late recontact implicitly assumed an unobserved quiet window. A recontact at or before the exact window end still returns `fails_buyer_standard` without requiring the coverage column.
+- **Synthetic Conformance Fixtures & Proposal**: Adds `recontact-ledger-001` two-order external pack, `rksharma-ci-action-required-001` (CI `action_required`/empty-jobs and zero-test-job success records return `UNPROVABLE` with explicit reasons), standalone upstream token vectors `codeburn-missing-cumulative-001` and `claude-hud-1h-cache-write-001` with stdlib reference checkers, and `conformance/proposals/pact-two-lane-001` (`proposed_for_joint_review`, pending PACT author review). All new fixtures are synthetic test vectors, not customer production measurements.
+- **Audit-Report & README Accuracy, Release Robustness**: Corrects `tokenscope #6` and `coding-agent-usage-tracker #1` labels in `campaigns/audit-report-2026-09.md` to maintainer-adopted closed proposals (with dated correction note), clarifies the README 27-PR breakdown (20 code/pricing/compat/test, 1 eval sample, 6 listings), and ensures `release.yml` never skips the `verovo` sdist on wheel-first runs (`skip-existing` on compatibility ledger publish).
+
+## Verification
+
+- Healthcheck unit tests (including `test_contract_lane.py` boundary and post-window coverage cases, fixture verifier tests and proposal tests), buyer-ledger tests, spec conformance, reference implementation and release smoke suites pass in required CI.
+- Platform wheel matrix CI builds and smoke-tests all 7 platform wheels plus pure-Python fallback before publishing to PyPI; `release.yml` publishes platform wheels first, then sdist and `verovo-buyer-ledger` via PyPI OIDC trusted publishing.
