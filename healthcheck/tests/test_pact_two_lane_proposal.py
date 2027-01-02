@@ -3,6 +3,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -30,7 +31,7 @@ class TestPACTTwoLaneProposal(unittest.TestCase):
         for args in (["--format", "markdown"], ["--check"]):
             proc = subprocess.run(
                 [sys.executable, str(FIXTURE_DIR / "run_review.py")] + args,
-                capture_output=True, text=True, cwd="/tmp")
+                capture_output=True, text=True, cwd=tempfile.gettempdir())
             self.assertEqual(proc.returncode, 0, proc.stderr)
             if args == ["--format", "markdown"]:
                 self.assertIn("proposed_for_joint_review", proc.stdout)
@@ -40,7 +41,7 @@ class TestPACTTwoLaneProposal(unittest.TestCase):
 
         proc = subprocess.run(
             [sys.executable, str(FIXTURE_DIR / "run_review.py")],
-            capture_output=True, text=True, cwd="/tmp")
+            capture_output=True, text=True, cwd=tempfile.gettempdir())
         self.assertEqual(proc.returncode, 0, proc.stderr)
         report = json.loads(proc.stdout)
         frozen = json.loads((FIXTURE_DIR / "expected_output.json").read_text(encoding="utf-8"))
