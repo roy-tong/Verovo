@@ -127,3 +127,18 @@ runner 按上面四类守卫生成；claim boundary 由提交方声明、Verovo 
 
 `conformance/vectors/*.json` 是语言无关契约：Go/Rust/TS 实现应对同一 vectors
 产生同一结果。runner 只是参考实现的验证器。
+
+### Token 记账跨引擎共享向量（`vectors/token-accounting-vectors.json`）
+
+`vectors/token-accounting-vectors.json`（`vector_set_id: token-accounting-vectors-20270102-v1`）
+与官网浏览器账单检查共用同一字节正本；每条向量的 `web` 与 `cli` 字段分别钉住两个表面的期望结果，
+不要求两个引擎行为一致。CLI 侧由 `healthcheck/tests/test_shared_token_vectors.py` 逐条断言
+`verovo_healthcheck.codex.parse_session`。
+
+能力边界（日志 token 检查与付费/合同裁决分开）：
+
+| 表面 | 支持的输入与口径 | 异常与定价边界 |
+| --- | --- | --- |
+| 浏览器检查（官网 `website/assets/bill-checkup.js`） | 支持 `last_token_usage` 单轮用量与累计快照差值；兼容裸 `type=token_count` 与 `event_msg` 信封 | 内置 12 个模型的参考价格，仅对具有明确 input/output 拆分且模型 ID 严格匹配的行计价；缺拆分、未知价格或计数冲突标记 UNPROVEN；永不批准付款 |
+| Verovo CLI `codex.parse_session` / runtime probe（`family_economics`） | 仅解析 rollout `event_msg` 累计快照（要求非负完整 input/output/total）；使用最后一次累计快照投影（`rec.tokens[-1]`） | 累计计数不完整或同一 `total_tokens` 对应不同 input/output 时设 `token_invalid=True` 并记录 anomaly，冲突快照不追加；`financialized: false`，从不套用模型参考价格 |
+| `verovo review` / `verovo recount` | `review` 核对显式合同/交付验收标准；`recount` 按供应商 CSV 计费规则重算费用 | 输入与判定对象不同于日志 token 检查，不与 token 解析结果混同 |
