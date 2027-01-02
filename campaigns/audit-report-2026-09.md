@@ -38,7 +38,23 @@ settings changes, and rate-limit refreshes. Naive per-event accumulation
 double-counts. Measured on real corpora: +0.5% to +15% per session file.
 
 - [token-vision #1](https://github.com/extrei/token-vision/issues/1): one real rollout, +14.97%
-- [tokenscope #6](https://github.com/stealthsrc/tokenscope/pull/6) (merged), [coding-agent-usage-tracker #1](https://github.com/avihut/coding-agent-usage-tracker/pull/1) (merged)
+- [tokenscope #6](https://github.com/inerthel-agi/tokenscope/pull/6) (maintainer adopted in [v1.5.1](https://github.com/inerthel-agi/tokenscope/releases/tag/v1.5.1), proposal closed), [coding-agent-usage-tracker #1](https://github.com/avihut/agent-usage/pull/1) (maintainer adopted in [#51](https://github.com/avihut/agent-usage/pull/51), proposal closed)
+
+> Correction 2027-01-02: the two proposals above were labeled `(merged)` in
+> the original 2026-09 report. GitHub API records checked on 2027-01-02 show
+> both PRs were closed unmerged (`state: closed`, `merged_at: null`) under
+> renamed canonical repos (`inerthel-agi/tokenscope` and
+> `avihut/agent-usage`). The maintainers adopted the fixes separately:
+> TokenScope released v1.5.1 on 2026-11-01, and `agent-usage` merged #51 on
+> 2026-11-30 (both after this report's original 2026-09-06 → 09-09 window and
+> its 2026-09-19 counts note). Original report dates and historical summary
+> counters (such as "14 upstream PRs merged so far" and "21 accepted so far")
+> are left unedited as dated snapshots. How the tally is affected: the live
+> GitHub `is:merged` search linked in the TL;DR never counted these two PRs,
+> but summing inline `(merged)` labels in this file would have overstated
+> merged PRs by 2 and understated maintainer-adopted fixes by 2. "Accepted"
+> or "landed" totals that include maintainer-side adoption still cover these
+> two as maintainer-adopted fixes, not as merged PRs.
 
 ### 3. Cache-pricing semantics (9 tools)
 

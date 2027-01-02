@@ -1,0 +1,587 @@
+{
+  "case_b_billing": {
+    "currency": "USD",
+    "expected_totals_match": true,
+    "gross_overcharge": "1.98",
+    "line_count": 5,
+    "lines": [
+      {
+        "conversation_id": "c-101",
+        "overcharge": "0.00",
+        "owed": "0.99",
+        "settled": "0.99",
+        "undercharge": "0.00"
+      },
+      {
+        "conversation_id": "c-102",
+        "overcharge": "0.99",
+        "owed": "0.00",
+        "settled": "0.99",
+        "undercharge": "0.00"
+      },
+      {
+        "conversation_id": "c-103",
+        "overcharge": "0.99",
+        "owed": "0.00",
+        "settled": "0.99",
+        "undercharge": "0.00"
+      },
+      {
+        "conversation_id": "c-104",
+        "overcharge": "0.00",
+        "owed": "0.99",
+        "settled": "0.00",
+        "undercharge": "0.99"
+      },
+      {
+        "conversation_id": "c-105",
+        "overcharge": "0.00",
+        "owed": "0.00",
+        "settled": "0.00",
+        "undercharge": "0.00"
+      }
+    ],
+    "net_claim": "0.99",
+    "net_rule": "net_claim = max(0, gross_overcharge - undercharge_offset), billing lane only",
+    "owed_total": "1.98",
+    "preserved_figures": {
+      "net_claim": "0.99",
+      "overcharge": "1.98",
+      "undercharge": "0.99"
+    },
+    "settled_total": "2.97",
+    "source_csv": "examples/showcase/case-b-both-directions-intercom.csv",
+    "undercharge_offset": "0.99",
+    "unit_price": "0.99"
+  },
+  "discussion_url": "https://github.com/roy-tong/Verovo/discussions/178",
+  "fixture_id": "pact-two-lane-001",
+  "notice": "Not an agreed PACT/Verovo standard; pending PACT author review (Balanov).",
+  "reason_code_mapping": [
+    {
+      "authorization_verdict": "UNPROVABLE",
+      "billing_claim_rule": "Checked independently of consent: PASS on billing accuracy iff settled == owed and both amounts are trustworthy; otherwise FAIL (deviation) or UNPROVABLE (missing owed/trusted settled amount). Never netted into an authorization pass.",
+      "illustrative_scenario": "missing_consent_amounts_equal",
+      "open_questions": "Balanov reads missing_consent as a contract/authorization-policy finding rather than missing evidence. Does PACT want UNPROVABLE on the authorization claim to coexist with a separate control/policy FAIL flag (proposed: policy_flag=missing_consent, never netted into the money claim)?",
+      "pact_reason_code": "missing_consent",
+      "rationale": "Without a consent record, buyer approval of the offer is unproven, not disproven. Amount arithmetic on available receipt/quote figures can still be reported, but authorization stays UNPROVABLE.",
+      "review_status": "proposed_for_joint_review"
+    },
+    {
+      "authorization_verdict": "UNPROVABLE",
+      "billing_claim_rule": "UNPROVABLE on the broken receipt amount unless an independent settlement record supplies a trustworthy settled amount; with independent PSP evidence, billing amount checks can still PASS/FAIL while authorization stays UNPROVABLE.",
+      "illustrative_scenario": "tampered_receipt_digest_and_amount_mismatch",
+      "open_questions": "Does PACT distinguish which step's digest broke and retain independently sourced facts (PSP statement, delivery log) alongside rejection, or discard all step fields?",
+      "pact_reason_code": "digest_mismatch",
+      "rationale": "Hash non-equality itself is demonstrable (the digest-integrity check is FAIL), but any conclusion depending on the broken step/chain link is UNPROVABLE. In official PACT verifyTrail, tampered.json emits digest_mismatch AND amount_mismatch together.",
+      "review_status": "proposed_for_joint_review"
+    },
+    {
+      "authorization_verdict": "FAIL only if trustworthy commit.at > expires_at (proposed commit-time rule); UNPROVABLE / review-needed when PACT flags expiry at verification time but commit occurred before expires_at",
+      "billing_claim_rule": "Independent of offer expiry: owed vs settled still checked on amount facts.",
+      "illustrative_scenario": "offer_expired_at_verification_committed_before_expiry",
+      "open_questions": "Should Verovo treat verification-time expiry (PACT current rule) as an authorization FAIL or UNPROVABLE, or evaluate commit.at against expires_at (proposal) and record verification-time expiry as a separate note? Commit-time mapping is a proposal, not established truth.",
+      "pact_reason_code": "offer_expired",
+      "rationale": "PACT SPEC and pact.mjs check expires_at against verification time (now), so an offer committed before expiry but audited after expiry fails offer_expired. Verovo authorization semantics usually care whether the payment was authorized at commit time; verifier wall-clock time is an external clock assumption.",
+      "review_status": "proposed_for_joint_review"
+    },
+    {
+      "authorization_verdict": "PASS on exact amount+consent match (quote == settled, consent bound), with a separate policy_limit verdict FAIL; combined policy+authorization rollup left open",
+      "billing_claim_rule": "Independent: a verifier policy cap on quote does not by itself change what was owed under delivery/pricing rules. Billing compares owed vs settled.",
+      "illustrative_scenario": "policy_max_amount_exceeded_exact_amount_match",
+      "open_questions": "Is policy cap part of 'authorization' in Verovo lanes or a third control/policy axis? Also, who vouches for verifier-supplied policy provenance when it is external to the content-addressed trail? Marked as proposal to review, not established truth.",
+      "pact_reason_code": "policy_max_amount",
+      "rationale": "PACT SPEC §5: policy is supplied by the verifier, never by the trail, and policy_max_amount compares quoted total against max_amount (not settled amount). A policy-cap breach is a policy/control rule violation, distinct from exact quote authorization when the buyer explicitly consented to the quote.",
+      "review_status": "proposed_for_joint_review"
+    },
+    {
+      "authorization_verdict": "FAIL when quote/receipt amounts and links are trustworthy (both over-settlement and under-settlement fail exact match); UNPROVABLE instead if a digest/chain break makes the compared amounts untrustworthy",
+      "billing_claim_rule": "Checked separately against owed amount: gross_overcharge = max(0, settled - owed), undercharge_offset = max(0, owed - settled), net_claim floored at 0 only in this billing lane. Authorization is never netted.",
+      "illustrative_scenario": "undercharge_099_pure_amount_mismatch",
+      "open_questions": "PACT compares offerTotal vs settled with a 0.005 float tolerance; exact authorization in this sample uses exact Decimal equality. Which minor-unit / rounding rule should both sides pin? Also: does PACT retain verified component discrepancies alongside amount_mismatch?",
+      "pact_reason_code": "amount_mismatch",
+      "rationale": "An undercharge (settled < quote) fails exact authorization just like an overcharge. It reduces only the net billing claim ($1.98 - $0.99 = $0.99 in Case B) while remaining visible in the trail.",
+      "review_status": "proposed_for_joint_review"
+    }
+  ],
+  "scenarios": [
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": true,
+        "currency": "USD",
+        "gross_overcharge": "0.00",
+        "gross_undercharge": "0.00",
+        "missing_evidence": [],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_quote": "0.00",
+        "total_settled_equals_quote": true,
+        "verdict": "PASS"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [
+          "settled_equals_owed"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_owed": "0.00",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.00",
+        "verdict": "PASS"
+      },
+      "id": "exact_match_control",
+      "pact": {
+        "codes": [],
+        "verdict": "valid"
+      },
+      "policy_limit": null,
+      "summary": "Settled equals quote, valid consent and chain, committed within offer lifetime."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": false,
+        "currency": "USD",
+        "gross_overcharge": "0.00",
+        "gross_undercharge": "0.99",
+        "missing_evidence": [],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "settled_amount_differs_from_quote_exact_match_failed",
+          "component_discrepancies_not_netted_into_authorization"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "99.01",
+        "settled_minus_quote": "-0.99",
+        "total_settled_equals_quote": false,
+        "verdict": "FAIL"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "99.01",
+        "settled_minus_owed": "-0.99",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.99",
+        "verdict": "FAIL"
+      },
+      "id": "undercharge_099_pure_amount_mismatch",
+      "pact": {
+        "codes": [
+          "amount_mismatch"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": null,
+      "summary": "Receipt settles 99.01 against quote 100.00 (quote minus $0.99 undercharge) with intact digests."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": false,
+        "currency": "USD",
+        "gross_overcharge": "1.98",
+        "gross_undercharge": "0.00",
+        "missing_evidence": [],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "settled_amount_differs_from_quote_exact_match_failed",
+          "component_discrepancies_not_netted_into_authorization"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "101.98",
+        "settled_minus_quote": "1.98",
+        "total_settled_equals_quote": false,
+        "verdict": "FAIL"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "1.98",
+        "missing_evidence": [],
+        "net_claim": "1.98",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "101.98",
+        "settled_minus_owed": "1.98",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.00",
+        "verdict": "FAIL"
+      },
+      "id": "overcharge_198_amount_mismatch",
+      "pact": {
+        "codes": [
+          "amount_mismatch"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": null,
+      "summary": "Receipt settles 101.98 against quote 100.00 (overcharge $1.98) with intact digests."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": false,
+        "currency": "USD",
+        "gross_overcharge": "1.98",
+        "gross_undercharge": "1.98",
+        "missing_evidence": [],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "component_discrepancies_not_netted_into_authorization"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_quote": "0.00",
+        "total_settled_equals_quote": true,
+        "verdict": "FAIL"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [
+          "settled_equals_owed"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_owed": "0.00",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.00",
+        "verdict": "PASS"
+      },
+      "id": "offsetting_components_settled_equal_quote",
+      "pact": {
+        "codes": [],
+        "verdict": "valid"
+      },
+      "policy_limit": null,
+      "summary": "Receipt total equals quote (100.00), but line l1 over-settles by +1.98 and line l2 under-settles by -1.98. Proposal rejects component netting in authorization; PACT total-only check passes."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": true,
+        "currency": "USD",
+        "gross_overcharge": "0.00",
+        "gross_undercharge": "0.00",
+        "missing_evidence": [
+          "buyer_consent",
+          "intact_trail_links_for:chain_break"
+        ],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "consent_missing_or_not_bound_to_offer",
+          "digest_or_chain_link_broken"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_quote": "0.00",
+        "total_settled_equals_quote": true,
+        "verdict": "UNPROVABLE"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [
+          "settled_equals_owed"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_owed": "0.00",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.00",
+        "verdict": "PASS"
+      },
+      "id": "missing_consent_amounts_equal",
+      "pact": {
+        "codes": [
+          "chain_break",
+          "missing_consent",
+          "consent_required"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": null,
+      "summary": "Consent step removed without rewriting other steps (same construction as PACT's no-consent vector). Quote equals settled (100.00) and owed is 100.00."
+    },
+    {
+      "authorization_match": {
+        "amount_source": null,
+        "component_lines_exact_match": null,
+        "currency": "USD",
+        "gross_overcharge": null,
+        "gross_undercharge": null,
+        "missing_evidence": [
+          "buyer_consent",
+          "intact_trail_links_for:digest_mismatch",
+          "trustworthy_amounts_and_matching_currency"
+        ],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "consent_missing_or_not_bound_to_offer",
+          "digest_or_chain_link_broken",
+          "amounts_or_currency_untrusted"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": null,
+        "settled_minus_quote": null,
+        "total_settled_equals_quote": null,
+        "verdict": "UNPROVABLE"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": null,
+        "missing_evidence": [
+          "trustworthy_settled_amount_receipt_or_independent_psp"
+        ],
+        "net_claim": null,
+        "owed_amount": "100.00",
+        "reasons": [
+          "billing_amount_evidence_missing"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": null,
+        "settled_minus_owed": null,
+        "settled_source": null,
+        "undercharge_offset": null,
+        "verdict": "UNPROVABLE"
+      },
+      "id": "tampered_receipt_digest_and_amount_mismatch",
+      "pact": {
+        "codes": [
+          "digest_mismatch",
+          "amount_mismatch"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": null,
+      "summary": "Receipt settled_amount edited to 1.0 while keeping the old receipt_digest (PACT tampered pattern: digest_mismatch + amount_mismatch). No independent PSP record supplied."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "independent_psp_record",
+        "component_lines_exact_match": true,
+        "currency": "USD",
+        "gross_overcharge": "0.00",
+        "gross_undercharge": "0.00",
+        "missing_evidence": [
+          "buyer_consent",
+          "intact_trail_links_for:digest_mismatch"
+        ],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "consent_missing_or_not_bound_to_offer",
+          "digest_or_chain_link_broken"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_quote": "0.00",
+        "total_settled_equals_quote": true,
+        "verdict": "UNPROVABLE"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [
+          "settled_equals_owed"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_owed": "0.00",
+        "settled_source": "independent_psp_record",
+        "undercharge_offset": "0.00",
+        "verdict": "PASS"
+      },
+      "id": "tampered_receipt_with_independent_psp_record",
+      "pact": {
+        "codes": [
+          "digest_mismatch",
+          "amount_mismatch"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": null,
+      "summary": "Same broken receipt digest, but an external synthetic PSP settlement record independently attests 100.00 settled. Authorization stays UNPROVABLE on broken link; billing amount uses independent settled evidence."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": true,
+        "currency": "USD",
+        "expiry_review_note": "PACT offer_expired uses verification time; commit.at precedes expires_at. Not coerced to FAIL under commit-time semantics, nor PASSed over a PACT failure.",
+        "gross_overcharge": "0.00",
+        "gross_undercharge": "0.00",
+        "missing_evidence": [],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "pact_expired_at_verification_but_committed_before_expiry_semantics_open"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_quote": "0.00",
+        "total_settled_equals_quote": true,
+        "verdict": "UNPROVABLE"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [
+          "settled_equals_owed"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_owed": "0.00",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.00",
+        "verdict": "PASS"
+      },
+      "id": "offer_expired_at_verification_committed_before_expiry",
+      "pact": {
+        "codes": [
+          "offer_expired"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": null,
+      "summary": "Offer expires 2027-01-01, commit at 2026-12-31T12:00Z (before expiry), verified at 2027-01-02T00:01Z (after expiry). PACT checks expires_at against verification time."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": true,
+        "currency": "USD",
+        "expiry_review_note": "Committed after expires_at: proposed commit-time FAIL; review with PACT author.",
+        "gross_overcharge": "0.00",
+        "gross_undercharge": "0.00",
+        "missing_evidence": [],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [
+          "commit_timestamp_after_expires_at_proposed_rule"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_quote": "0.00",
+        "total_settled_equals_quote": true,
+        "verdict": "FAIL"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [
+          "settled_equals_owed"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_owed": "0.00",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.00",
+        "verdict": "PASS"
+      },
+      "id": "offer_expired_committed_after_expiry",
+      "pact": {
+        "codes": [
+          "offer_expired"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": null,
+      "summary": "Offer expires 2027-01-01, commit at 2027-01-01T12:00Z (after expiry)."
+    },
+    {
+      "authorization_match": {
+        "amount_source": "receipt",
+        "component_lines_exact_match": true,
+        "currency": "USD",
+        "gross_overcharge": "0.00",
+        "gross_undercharge": "0.00",
+        "missing_evidence": [],
+        "netting_in_authorization": false,
+        "quote_amount": "100.00",
+        "reasons": [],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_quote": "0.00",
+        "total_settled_equals_quote": true,
+        "verdict": "PASS"
+      },
+      "billing_claim": {
+        "claim_statement": "settled amount equals what was owed",
+        "gross_overcharge": "0.00",
+        "missing_evidence": [],
+        "net_claim": "0.00",
+        "net_claim_rule": "net_claim = max(0, gross_overcharge - undercharge_offset) in billing lane only",
+        "owed_amount": "100.00",
+        "reasons": [
+          "settled_equals_owed"
+        ],
+        "review_status": "proposed_for_joint_review",
+        "settled_amount": "100.00",
+        "settled_minus_owed": "0.00",
+        "settled_source": "receipt",
+        "undercharge_offset": "0.00",
+        "verdict": "PASS"
+      },
+      "id": "policy_max_amount_exceeded_exact_amount_match",
+      "pact": {
+        "codes": [
+          "policy_max_amount"
+        ],
+        "verdict": "invalid"
+      },
+      "policy_limit": {
+        "max_amount": "50.00",
+        "note": "Verifier-supplied policy cap on quoted total; separate from exact quote-vs-settled match. Proposal under review.",
+        "review_status": "proposed_for_joint_review",
+        "verdict": "FAIL"
+      },
+      "summary": "Verifier policy caps quote at max_amount 50 while quote is 100; consent and settlement both match quote 100."
+    }
+  ],
+  "status": "proposed_for_joint_review",
+  "synthetic": true
+}

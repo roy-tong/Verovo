@@ -1,0 +1,75 @@
+{
+  "synthetic": true,
+  "label": "Synthetic/anonymized conformance records modeled on public GitHub Actions REST API shapes. No credentials or private data.",
+  "records": [
+    {
+      "id": "action_required_empty_jobs",
+      "description": "Workflow run completed with conclusion action_required and zero jobs returned (the false-pass shape).",
+      "source_run_url": "https://github.com/modelcontextprotocol/mcpb/actions/runs/52185015517",
+      "status_lookup": "ok",
+      "status": "completed",
+      "conclusion": "action_required",
+      "jobs": []
+    },
+    {
+      "id": "control_completed_success_one_passing_test_job",
+      "description": "Control: workflow run completed successfully with one completed, successful test job.",
+      "source_run_url": null,
+      "status_lookup": "ok",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 90000000001,
+          "name": "unit-tests (synthetic)",
+          "status": "completed",
+          "conclusion": "success",
+          "is_test_job": true
+        }
+      ]
+    },
+    {
+      "id": "completed_success_empty_jobs",
+      "description": "Edge: conclusion success but zero jobs ran; must not pass because no tests executed.",
+      "source_run_url": null,
+      "status_lookup": "ok",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": []
+    },
+    {
+      "id": "action_required_jobs_still_queued",
+      "description": "Workflow required action while a test job was queued and never completed.",
+      "source_run_url": null,
+      "status_lookup": "ok",
+      "status": "completed",
+      "conclusion": "action_required",
+      "jobs": [
+        {
+          "id": 90000000002,
+          "name": "unit-tests-queued (synthetic)",
+          "status": "queued",
+          "conclusion": null,
+          "is_test_job": true
+        }
+      ]
+    },
+    {
+      "id": "control_completed_failure_failing_test_job",
+      "description": "Negative control: a test job actually ran and failed; distinct from missing execution (UNPROVABLE).",
+      "source_run_url": null,
+      "status_lookup": "ok",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 90000000003,
+          "name": "unit-tests-failing (synthetic)",
+          "status": "completed",
+          "conclusion": "failure",
+          "is_test_job": true
+        }
+      ]
+    }
+  ]
+}

@@ -68,7 +68,7 @@ verovo review --sample --html sample-report.html --json sample-report.json
 
 Claude Code 的一条消息可能分成多行 JSONL，每行都带着相同的用量。如果一条消息拆成三行，直接逐行求和就会把成本算成三倍。我们[检查了约 110 个开源仓库](campaigns/audit-report-2026-09.md)，整理出五类常见错误和复现方法。
 
-截至 2026 年 12 月 22 日，[26 个外部项目合并了 27 个 PR](https://github.com/search?q=author%3Aroy-tong+is%3Apr+is%3Amerged+-user%3Aroy-tong+merged%3A%3C%3D2026-12-22&type=pullrequests)，其中包括代码修复和目录收录。可查阅 [tokendash #37](https://github.com/zhangferry/tokendash/pull/37) 和 [OpenLIT #1543](https://github.com/openlit/openlit/pull/1543)。
+截至 2026 年 12 月 22 日，[26 个外部项目合并了 27 个 PR](https://github.com/search?q=author%3Aroy-tong+is%3Apr+is%3Amerged+-user%3Aroy-tong+merged%3A%3C%3D2026-12-22&type=pullrequests)（其中 20 项为代码/定价/兼容性/测试修改，1 项为评测样本，6 项为目录收录；2027-01-02 逐项复核）。可查阅 [tokendash #37](https://github.com/zhangferry/tokendash/pull/37) 和 [OpenLIT #1543](https://github.com/openlit/openlit/pull/1543)。
 
 [浏览器账单体检](https://roy-tong.github.io/ovo/checkup/) · [计费工具基准](https://roy-tong.github.io/ovo/benchmark/) · [核验证据包](https://roy-tong.github.io/ovo/verify/)
 

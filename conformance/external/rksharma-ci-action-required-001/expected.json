@@ -1,0 +1,82 @@
+{
+  "expected": {
+    "action_required_empty_jobs": {
+      "jobs_returned": 0,
+      "reasons": [
+        "conclusion_action_required",
+        "no_test_jobs_executed"
+      ],
+      "record_id": "action_required_empty_jobs",
+      "status_lookup": "ok",
+      "test_execution": "unverified",
+      "test_jobs_completed": 0,
+      "test_jobs_succeeded": 0,
+      "test_jobs_total": 0,
+      "verdict": "UNPROVABLE",
+      "workflow_conclusion": "action_required",
+      "workflow_status": "completed"
+    },
+    "action_required_jobs_still_queued": {
+      "jobs_returned": 1,
+      "reasons": [
+        "conclusion_action_required",
+        "no_test_jobs_executed"
+      ],
+      "record_id": "action_required_jobs_still_queued",
+      "status_lookup": "ok",
+      "test_execution": "unverified",
+      "test_jobs_completed": 0,
+      "test_jobs_succeeded": 0,
+      "test_jobs_total": 1,
+      "verdict": "UNPROVABLE",
+      "workflow_conclusion": "action_required",
+      "workflow_status": "completed"
+    },
+    "completed_success_empty_jobs": {
+      "jobs_returned": 0,
+      "reasons": [
+        "no_test_jobs_executed"
+      ],
+      "record_id": "completed_success_empty_jobs",
+      "status_lookup": "ok",
+      "test_execution": "unverified",
+      "test_jobs_completed": 0,
+      "test_jobs_succeeded": 0,
+      "test_jobs_total": 0,
+      "verdict": "UNPROVABLE",
+      "workflow_conclusion": "success",
+      "workflow_status": "completed"
+    },
+    "control_completed_failure_failing_test_job": {
+      "jobs_returned": 1,
+      "reasons": [
+        "conclusion_failure",
+        "test_job_failed"
+      ],
+      "record_id": "control_completed_failure_failing_test_job",
+      "status_lookup": "ok",
+      "test_execution": "failed",
+      "test_jobs_completed": 1,
+      "test_jobs_succeeded": 0,
+      "test_jobs_total": 1,
+      "verdict": "FAIL",
+      "workflow_conclusion": "failure",
+      "workflow_status": "completed"
+    },
+    "control_completed_success_one_passing_test_job": {
+      "jobs_returned": 1,
+      "reasons": [],
+      "record_id": "control_completed_success_one_passing_test_job",
+      "status_lookup": "ok",
+      "test_execution": "verified",
+      "test_jobs_completed": 1,
+      "test_jobs_succeeded": 1,
+      "test_jobs_total": 1,
+      "verdict": "PASS",
+      "workflow_conclusion": "success",
+      "workflow_status": "completed"
+    }
+  },
+  "fixture": "rksharma-ci-action-required-001",
+  "synthetic": true
+}
