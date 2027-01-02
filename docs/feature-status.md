@@ -25,6 +25,7 @@ The sections below are historical working-tree notes. Test counts and dates in t
 - `verovo sources` inventories every supported local runtime instead of silently choosing only the first one. It reports each root, file count, observed file-time range and empty/unsupported state.
 - `verovo sources --check` runs a complete healthcheck report per discovered runtime (`<prefix>-<runtime>.html|json`) so the user does not need to know whether usage came from Codex or Claude.
 - Reports remain runtime-scoped: amounts, sessions, checks and evidence are not merged across sources and do not imply complete supplier charges. Discovery is local and read-only.
+- Codex token counters come only from complete cumulative `event_msg` snapshots projected at the last accepted snapshot; incomplete or conflicting cumulative counters set `token_invalid=True` and never price tokens (`financialized: false`). Shared browser/CLI token vectors and the capability-boundary table (browser checkup vs CLI log parser vs `verovo review` / `verovo recount`) are indexed in [conformance/README.md](../conformance/README.md#token-记账跨引擎共享向量vectors/token-accounting-vectorsjson).
 - Verification: discovery inventory and per-runtime CLI analysis pass; no network, external write or cross-runtime total is claimed.
 
 ## Agent Native service frame (2026-11-26)

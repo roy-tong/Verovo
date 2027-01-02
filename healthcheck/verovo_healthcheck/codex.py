@@ -271,7 +271,15 @@ def parse_session(path: str, file_index: int = 0) -> SessionRecord:
                 else:
                     total_usage = info.get("total_token_usage") or {}
                     snap = _usage_snapshot(path, lineno, ts, total_usage)
-                    if snap is not None:
+                    prev = rec.tokens[-1] if rec.tokens else None
+                    if (snap is not None and prev is not None
+                            and prev.total_tokens == snap.total_tokens
+                            and (prev.input_tokens != snap.input_tokens
+                                 or prev.output_tokens != snap.output_tokens)):
+                        rec.token_invalid = True
+                        rec.anomalies.append(
+                            "conflicting cumulative token counters at line %d" % lineno)
+                    elif snap is not None:
                         rec.tokens.append(snap)
                     else:
                         rec.token_invalid = True
