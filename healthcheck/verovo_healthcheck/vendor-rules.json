@@ -13,6 +13,7 @@
   ],
   "optional_columns": [
     "customer_recontacted_at",
+    "recontact_observed_until",
     "handoff_type"
   ],
   "required_columns": [
@@ -22,7 +23,7 @@
     "customer_recontacted_within_window",
     "vendor_billed"
   ],
-  "_comment_optional": "customer_recontacted_at is the recontact TIMESTAMP. The within_window boolean is judged against the vendor's window; only the timestamp lets the outcome-standard lane judge a contractual window (e.g. 72h). Absent is fine — the lane then reads UNPROVABLE instead of guessing.",
+  "_comment_optional": "For the buyer's reopen window, customer_recontacted_at records the first confirmed same-issue recontact. With no such event, recontact_observed_until records continuous reviewed coverage from close. The within_window boolean belongs to the vendor's own window.",
   "column_aliases": {
     "conversation_id": [
       "conversation_id",
@@ -82,6 +83,9 @@
       "reopened_at",
       "reopened at",
       "reopened date"
+    ],
+    "recontact_observed_until": [
+      "recontact_observed_until"
     ],
     "vendor_billed": [
       "vendor_billed",

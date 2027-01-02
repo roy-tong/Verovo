@@ -1,0 +1,3 @@
+conversation_id,human_agent_participated,issue_addressed,customer_recontacted_within_window,vendor_billed,closed_at,customer_recontacted_at,recontact_observed_until
+order-A,no,yes,no,yes,2026-10-01T08:00:00Z,2026-10-03T08:00:00Z,2026-10-03T09:00:00Z
+order-B,no,yes,no,yes,2026-10-02T08:15:00Z,,2026-10-05T08:15:00Z

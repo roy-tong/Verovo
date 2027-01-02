@@ -91,9 +91,11 @@ def prepare(export_path: str, vendor_id: str) -> Dict[str, Any]:
     # Which columns a native export really carries is the reusable part of an
     # engagement: two buyers on the same vendor with the same provenance map
     # share the mapping work. Names only, never values.
+    # Keep saved mappings stable for exports predating the coverage column.
     fingerprint_src = "\n".join(
         "%s=%s" % (col, provenance[col])
-        for col in vendors_mod.CANONICAL_COLUMNS + vendors_mod.OPTIONAL_COLUMNS)
+        for col in vendors_mod.CANONICAL_COLUMNS + vendors_mod.OPTIONAL_COLUMNS
+        if col != "recontact_observed_until" or col in mapping)
     mapping_fingerprint = hashlib.sha256(
         fingerprint_src.encode("utf-8")).hexdigest()[:16]
 

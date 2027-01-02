@@ -17,7 +17,12 @@ fork. [Public forks remain public](https://docs.github.com/en/pull-requests/refe
    Set the vendor and `billing_period` (`YYYY-MM`).
 3. Prepare and review that period's export. Required fields are
    `conversation_id,human_agent_participated,issue_addressed,customer_recontacted_within_window,vendor_billed`.
-   Optional `customer_recontacted_at,closed_at` support the separate contract lane.
+   For `recount --contract`, pair `closed_at` with the first confirmed same-issue
+   `customer_recontacted_at`. When there is no such event, leave that cell blank
+   and use `recontact_observed_until` for the end of continuous reviewed coverage
+   from close. Use ISO 8601 timestamps in UTC. A gap in coverage or uncertain
+   event ordering leaves the reopen criterion unprovable.
+   See the [two-order example](conformance/external/recontact-ledger-001/README.md).
    `verovo prepare` can map supported native exports; it leaves judgement
    fields empty for review. Missing evidence remains unknown.
 4. Save the reviewed file at the configured path. Compute its SHA256 locally
