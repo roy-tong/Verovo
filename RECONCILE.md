@@ -20,8 +20,10 @@ fork. [Public forks remain public](https://docs.github.com/en/pull-requests/refe
    For `recount --contract`, pair `closed_at` with the first confirmed same-issue
    `customer_recontacted_at`. When there is no such event, leave that cell blank
    and use `recontact_observed_until` for the end of continuous reviewed coverage
-   from close. Use ISO 8601 timestamps in UTC. A gap in coverage or uncertain
-   event ordering leaves the reopen criterion unprovable.
+   from close. A first confirmed recontact after the window also requires
+   `recontact_observed_until` at or past the window end to prove no earlier
+   qualifying recontact was missed. Use ISO 8601 timestamps in UTC. A gap in
+   coverage or uncertain event ordering leaves the reopen criterion unprovable.
    See the [two-order example](conformance/external/recontact-ledger-001/README.md).
    `verovo prepare` can map supported native exports; it leaves judgement
    fields empty for review. Missing evidence remains unknown.

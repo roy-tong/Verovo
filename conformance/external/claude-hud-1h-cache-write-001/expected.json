@@ -1,0 +1,119 @@
+{
+  "fixture": "claude-hud-1h-cache-write-001",
+  "synthetic": true,
+  "source_pr": "https://github.com/jarrodwatts/claude-hud/pull/758",
+  "pricing": {
+    "input_usd_per_million": "3",
+    "output_usd_per_million": "15",
+    "cache_write_usd_per_million": null,
+    "cache_read_usd_per_million": null
+  },
+  "expected_session": {
+    "input_tokens": 300,
+    "output_tokens": 90,
+    "cache_read_tokens": 50000,
+    "cache_creation_tokens": 3000000,
+    "cache_creation_one_hour_tokens": 2400000,
+    "cache_creation_five_minute_tokens": 600000,
+    "input_usd": "0.0009",
+    "output_usd": "0.00135",
+    "cache_read_usd": "0.015",
+    "cache_creation_5m_usd": "2.25",
+    "cache_creation_1h_usd": "14.40",
+    "cache_creation_usd": "16.65",
+    "total_usd": "16.66725",
+    "pre_fix_cache_creation_usd": "11.25"
+  },
+  "unit_cases": [
+    {
+      "id": "pure_1h_2m_pr_example",
+      "tokens": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheCreationTokens": 2000000,
+        "cacheReadTokens": 0,
+        "cacheCreationOneHourTokens": 2000000
+      },
+      "pricing": {
+        "input_usd_per_million": "3",
+        "output_usd_per_million": "15",
+        "cache_write_usd_per_million": null,
+        "cache_read_usd_per_million": null
+      },
+      "expected_cache_creation_usd": "12.00",
+      "expected_pre_fix_cache_creation_usd": "7.50"
+    },
+    {
+      "id": "pure_5m_2m_bit_for_bit_unchanged",
+      "tokens": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheCreationTokens": 2000000,
+        "cacheReadTokens": 0,
+        "cacheCreationOneHourTokens": 0
+      },
+      "pricing": {
+        "input_usd_per_million": "3",
+        "output_usd_per_million": "15",
+        "cache_write_usd_per_million": null,
+        "cache_read_usd_per_million": null
+      },
+      "expected_cache_creation_usd": "7.50",
+      "expected_pre_fix_cache_creation_usd": "7.50"
+    },
+    {
+      "id": "mixed_600k_5m_400k_1h",
+      "tokens": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheCreationTokens": 1000000,
+        "cacheReadTokens": 0,
+        "cacheCreationOneHourTokens": 400000
+      },
+      "pricing": {
+        "input_usd_per_million": "3",
+        "output_usd_per_million": "15",
+        "cache_write_usd_per_million": null,
+        "cache_read_usd_per_million": null
+      },
+      "expected_cache_creation_usd": "4.65",
+      "expected_pre_fix_cache_creation_usd": "3.75"
+    },
+    {
+      "id": "clamp_1h_to_total_write",
+      "tokens": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheCreationTokens": 1000000,
+        "cacheReadTokens": 0,
+        "cacheCreationOneHourTokens": 5000000
+      },
+      "pricing": {
+        "input_usd_per_million": "3",
+        "output_usd_per_million": "15",
+        "cache_write_usd_per_million": null,
+        "cache_read_usd_per_million": null
+      },
+      "expected_cache_creation_usd": "6",
+      "expected_pre_fix_cache_creation_usd": "3.75"
+    },
+    {
+      "id": "published_cache_write_rate_covers_both_tiers",
+      "tokens": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheCreationTokens": 1000000,
+        "cacheReadTokens": 0,
+        "cacheCreationOneHourTokens": 400000
+      },
+      "pricing": {
+        "input_usd_per_million": "3",
+        "output_usd_per_million": "15",
+        "cache_write_usd_per_million": "0.375",
+        "cache_read_usd_per_million": null
+      },
+      "expected_cache_creation_usd": "0.375",
+      "expected_pre_fix_cache_creation_usd": "0.375"
+    }
+  ]
+}

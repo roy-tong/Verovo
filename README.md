@@ -68,7 +68,7 @@ After merging, 4 questions gained a hit and 5 lost one compared with page one. T
 
 A single Claude Code message can span several JSONL rows, each repeating the same usage. Counting all three rows of a three-block message triples the apparent cost. Our [source audit of roughly 110 repositories](campaigns/audit-report-2026-09.md) describes five recurring accounting errors and how to reproduce them.
 
-As of December 22, 2026, [26 external projects had merged 27 contributions](https://github.com/search?q=author%3Aroy-tong+is%3Apr+is%3Amerged+-user%3Aroy-tong+merged%3A%3C%3D2026-12-22&type=pullrequests), including fixes and directory listings. See [tokendash #37](https://github.com/zhangferry/tokendash/pull/37) and [OpenLIT #1543](https://github.com/openlit/openlit/pull/1543).
+As of December 22, 2026, [26 external projects had merged 27 contributions](https://github.com/search?q=author%3Aroy-tong+is%3Apr+is%3Amerged+-user%3Aroy-tong+merged%3A%3C%3D2026-12-22&type=pullrequests) (20 code/pricing/compatibility/test changes, 1 evaluation sample, 6 directory listings as verified 2027-01-02). See [tokendash #37](https://github.com/zhangferry/tokendash/pull/37) and [OpenLIT #1543](https://github.com/openlit/openlit/pull/1543).
 
 [Browser bill check](https://roy-tong.github.io/ovo/checkup/en.html) · [Accounting benchmark](https://roy-tong.github.io/ovo/benchmark/en.html) · [Verify a proof bundle](https://roy-tong.github.io/ovo/verify/en.html)
 

@@ -1,0 +1,85 @@
+{
+  "fixture": "codeburn-missing-cumulative-001",
+  "synthetic": true,
+  "source_pr": "https://github.com/getagentseal/codeburn/pull/1264",
+  "files": {
+    "rollout.jsonl": {
+      "expected_calls": 9,
+      "input_tokens_non_cached": 796,
+      "cached_input_tokens": 0,
+      "output_tokens": 144,
+      "unique_deduplication_keys": 9,
+      "segments": [
+        {
+          "name": "identical_x3_absent_cumulative_collapses_to_one",
+          "lines": [
+            2,
+            3,
+            4
+          ],
+          "expected_calls": 1,
+          "input_tokens_non_cached": 100,
+          "output_tokens": 20
+        },
+        {
+          "name": "equal_last_usage_differing_info_absent_cumulative_are_3_calls",
+          "lines": [
+            5,
+            6,
+            7
+          ],
+          "expected_calls": 3,
+          "input_tokens_non_cached": 150,
+          "output_tokens": 30
+        },
+        {
+          "name": "differing_last_usage_absent_cumulative_are_3_calls",
+          "lines": [
+            8,
+            9,
+            10
+          ],
+          "expected_calls": 3,
+          "input_tokens_non_cached": 306,
+          "output_tokens": 66
+        },
+        {
+          "name": "finite_cumulative_guard_plus_partial_total_missing_identity",
+          "lines": [
+            11,
+            12,
+            13
+          ],
+          "expected_calls": 2,
+          "input_tokens_non_cached": 240,
+          "output_tokens": 28
+        }
+      ]
+    },
+    "identical-null-cumulative.jsonl": {
+      "expected_calls": 1,
+      "input_tokens_non_cached": 70,
+      "cached_input_tokens": 0,
+      "output_tokens": 15,
+      "unique_deduplication_keys": 1
+    },
+    "identical-partial-cumulative.jsonl": {
+      "expected_calls": 1,
+      "input_tokens_non_cached": 70,
+      "cached_input_tokens": 0,
+      "output_tokens": 15,
+      "unique_deduplication_keys": 1
+    }
+  },
+  "cross_file_boundary": {
+    "primary_segment_lines": [
+      8,
+      9,
+      10
+    ],
+    "copy_file": "cross-file-replay-copy.jsonl",
+    "shared_seen_keys_calls_across_two_paths": 6,
+    "shared_seen_keys_unique_dedup_keys": 6,
+    "note": "Cross-file replay dedup WITHOUT cumulative identity is NOT claimed: keys use (absolute path, line number), so replaying the same missing-cumulative events from a forked/renamed file counts them again. Same-file re-read / resume at the same line positions stays deduplicated."
+  }
+}

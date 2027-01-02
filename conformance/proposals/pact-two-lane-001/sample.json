@@ -1,0 +1,628 @@
+{
+  "fixture_id": "pact-two-lane-001",
+  "status": "proposed_for_joint_review",
+  "notice": "Not an agreed PACT/Verovo standard; pending PACT author review (Balanov).",
+  "discussion_url": "https://github.com/roy-tong/Verovo/discussions/178",
+  "pact_spec_url": "https://github.com/Balanov/pact/blob/main/SPEC.md",
+  "synthetic": true,
+  "verified_at": "2027-01-02T00:01:00Z",
+  "case_b_billing": {
+    "csv_file": "case-b-lines.csv",
+    "currency": "USD",
+    "source_csv": "examples/showcase/case-b-both-directions-intercom.csv",
+    "unit_price": "0.99",
+    "expected_totals": {
+      "gross_overcharge": "1.98",
+      "undercharge_offset": "0.99",
+      "net_claim": "0.99"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "exact_match_control",
+      "summary": "Settled equals quote, valid consent and chain, committed within offer lifetime.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "prev_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 100.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:c0d76e03abb018eaf576b3984156af387177a892fd4fbf54ea8258ad41ce926f",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    },
+    {
+      "id": "undercharge_099_pure_amount_mismatch",
+      "summary": "Receipt settles 99.01 against quote 100.00 (quote minus $0.99 undercharge) with intact digests.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "prev_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 99.01,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:2fb32dc3d69b136566dd1b1f265edf117f7f9100b713e248e208fb7ad00822b4",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    },
+    {
+      "id": "overcharge_198_amount_mismatch",
+      "summary": "Receipt settles 101.98 against quote 100.00 (overcharge $1.98) with intact digests.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "prev_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 101.98,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:861fa3f99353ae477783fd48efebdb6ca2fd87f6cd77d34e5a0904c8a455fd25",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    },
+    {
+      "id": "offsetting_components_settled_equal_quote",
+      "summary": "Receipt total equals quote (100.00), but line l1 over-settles by +1.98 and line l2 under-settles by -1.98. Proposal rejects component netting in authorization; PACT total-only check passes.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "authorization_lines": [
+        {
+          "line_id": "l1",
+          "quoted": "50.00",
+          "settled": "51.98"
+        },
+        {
+          "line_id": "l2",
+          "quoted": "50.00",
+          "settled": "48.02"
+        }
+      ],
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "prev_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 100.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:c0d76e03abb018eaf576b3984156af387177a892fd4fbf54ea8258ad41ce926f",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing_consent_amounts_equal",
+      "summary": "Consent step removed without rewriting other steps (same construction as PACT's no-consent vector). Quote equals settled (100.00) and owed is 100.00.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 100.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:c0d76e03abb018eaf576b3984156af387177a892fd4fbf54ea8258ad41ce926f",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tampered_receipt_digest_and_amount_mismatch",
+      "summary": "Receipt settled_amount edited to 1.0 while keeping the old receipt_digest (PACT tampered pattern: digest_mismatch + amount_mismatch). No independent PSP record supplied.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "prev_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 1.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:c0d76e03abb018eaf576b3984156af387177a892fd4fbf54ea8258ad41ce926f",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tampered_receipt_with_independent_psp_record",
+      "summary": "Same broken receipt digest, but an external synthetic PSP settlement record independently attests 100.00 settled. Authorization stays UNPROVABLE on broken link; billing amount uses independent settled evidence.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "independent_psp_settled_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "prev_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 1.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:c0d76e03abb018eaf576b3984156af387177a892fd4fbf54ea8258ad41ce926f",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    },
+    {
+      "id": "offer_expired_at_verification_committed_before_expiry",
+      "summary": "Offer expires 2027-01-01, commit at 2026-12-31T12:00Z (before expiry), verified at 2027-01-02T00:01Z (after expiry). PACT checks expires_at against verification time.",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-01T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:547915889027ca96965e46413fd5afded567704b51b9f9385de924bbada143bb",
+            "prev_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984",
+            "consent_digest": "sha256:547915889027ca96965e46413fd5afded567704b51b9f9385de924bbada143bb",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2026-12-31T12:00:00Z",
+            "commit_digest": "sha256:405bc96302ebc3503dd2febe401868b8ca891364e26f352cd9e03c32bc26f88d",
+            "prev_digest": "sha256:547915889027ca96965e46413fd5afded567704b51b9f9385de924bbada143bb"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:405bc96302ebc3503dd2febe401868b8ca891364e26f352cd9e03c32bc26f88d",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 100.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:41c83673d68e4a313ca3a81631501cb6fecffe05286eb6ef5e4ea6d99408dca7",
+            "prev_digest": "sha256:405bc96302ebc3503dd2febe401868b8ca891364e26f352cd9e03c32bc26f88d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "offer_expired_committed_after_expiry",
+      "summary": "Offer expires 2027-01-01, commit at 2027-01-01T12:00Z (after expiry).",
+      "policy": {},
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-01T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:547915889027ca96965e46413fd5afded567704b51b9f9385de924bbada143bb",
+            "prev_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0807acff8b2ab09688cfd9dcc10192e454cc8d1f56127b13f14883c46b496984",
+            "consent_digest": "sha256:547915889027ca96965e46413fd5afded567704b51b9f9385de924bbada143bb",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-01T12:00:00Z",
+            "commit_digest": "sha256:61e7ff9cb0eea33d3beaf0e4a8c37e0c0679e210e46ca57b220ba790fbe20958",
+            "prev_digest": "sha256:547915889027ca96965e46413fd5afded567704b51b9f9385de924bbada143bb"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:61e7ff9cb0eea33d3beaf0e4a8c37e0c0679e210e46ca57b220ba790fbe20958",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 100.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:7a64f8b2eb2671b38a7efe2af4112992faadb56462a7c5443086340461eacb03",
+            "prev_digest": "sha256:61e7ff9cb0eea33d3beaf0e4a8c37e0c0679e210e46ca57b220ba790fbe20958"
+          }
+        ]
+      }
+    },
+    {
+      "id": "policy_max_amount_exceeded_exact_amount_match",
+      "summary": "Verifier policy caps quote at max_amount 50 while quote is 100; consent and settlement both match quote 100.",
+      "policy": {
+        "max_amount": 50.0
+      },
+      "billing_owed_amount": "100.00",
+      "trail": {
+        "kind": "trail",
+        "version": "0.1.0",
+        "steps": [
+          {
+            "kind": "offer",
+            "merchant": "https://shop.synthetic.example",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SYN-1",
+                "qty": 1,
+                "unit_price": 100.0,
+                "name": "Synthetic review item"
+              }
+            ],
+            "expires_at": "2027-01-10T00:00:00Z",
+            "idempotency_key": null,
+            "created_at": "2027-01-02T00:00:00Z",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "prev_digest": null
+          },
+          {
+            "kind": "consent",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "approver": "user:synthetic-reviewer",
+            "decided_at": "2027-01-02T00:00:04Z",
+            "scope": "commit",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "prev_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177"
+          },
+          {
+            "kind": "commit",
+            "offer_digest": "sha256:0f0aebf00c3506a47788a869fdba8ee8348b3df93e440ce2d073cc4bbc872177",
+            "consent_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f",
+            "idempotency_key": "idem-synthetic-0001",
+            "at": "2027-01-02T00:00:05Z",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "prev_digest": "sha256:b07f61d619afe1cc78e61a6e7bd76435baf7ee07cd2df18fb942b58d98d51c0f"
+          },
+          {
+            "kind": "receipt",
+            "commit_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258",
+            "merchant": "https://shop.synthetic.example",
+            "reference": "PSP-SYNTHETIC-0001",
+            "settled_amount": 100.0,
+            "currency": "USD",
+            "at": "2027-01-02T00:00:09Z",
+            "provider_assertion": null,
+            "receipt_digest": "sha256:c0d76e03abb018eaf576b3984156af387177a892fd4fbf54ea8258ad41ce926f",
+            "prev_digest": "sha256:d0cddc8970e281124f259f90584da4d9435a8fe23a4c1911ffaac426d66bf258"
+          }
+        ]
+      }
+    }
+  ]
+}

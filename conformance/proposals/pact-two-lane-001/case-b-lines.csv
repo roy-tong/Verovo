@@ -1,0 +1,6 @@
+conversation_id,owed_usd,settled_usd,source_note
+c-101,0.99,0.99,case-b agrees: billable resolution billed at $0.99
+c-102,0.00,0.99,case-b overcharge: reopen inside vendor window billed at $0.99
+c-103,0.00,0.99,case-b overcharge: human default escalation billed at $0.99
+c-104,0.99,0.00,case-b undercharge: billable resolution not billed ($0.99 vendor favour)
+c-105,0.00,0.00,case-b agrees: issue not addressed so not billable and not billed

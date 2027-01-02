@@ -80,13 +80,14 @@ class TestOutcomeLane(unittest.TestCase):
             os.unlink(p)
 
     def _lane(self, rows):
-        """rows: dicts over the canonical columns (+ optional)."""
+        """rows: tuples over the canonical columns (+ optional recontact_observed_until)."""
         header = ("conversation_id,human_agent_participated,issue_addressed,"
                   "customer_recontacted_within_window,vendor_billed,"
-                  "closed_at,customer_recontacted_at\n")
+                  "closed_at,customer_recontacted_at,recontact_observed_until\n")
         lines = [header]
         for r in rows:
-            lines.append(",".join(r) + "\n")
+            padded = list(r) + [""] * (8 - len(r))
+            lines.append(",".join(padded) + "\n")
         tmp = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False,
                                           encoding="utf-8", newline="")
         tmp.write("".join(lines))
@@ -105,8 +106,43 @@ class TestOutcomeLane(unittest.TestCase):
 
     def test_reopen_outside_window_meets_standard(self):
         lane = self._lane([("C-1", "no", "yes", "no", "yes",
-                            "2026-08-01T10:00:00Z", "2026-08-09T10:00:00Z")])
+                            "2026-08-01T10:00:00Z", "2026-08-09T10:00:00Z",
+                            "2026-08-04T10:00:00Z")])
         self.assertEqual(lane["counts"]["meets_buyer_standard"], 1)
+
+    def test_post_window_recontact_still_requires_window_coverage(self):
+        # closed = 2026-08-01T10:00:00Z, window end = 2026-08-04T10:00:00Z.
+        closed = "2026-08-01T10:00:00Z"
+        after = "2026-08-04T10:00:00.001Z"
+        for until, expected in (
+            ("", "unprovable"),
+            ("2026-08-02T10:00:00Z", "unprovable"),
+            ("2026-08-04T09:59:59.999Z", "unprovable"),
+            ("2026-08-04T10:00:00Z", "meets_buyer_standard"),
+            ("2026-08-04T10:00:00.001Z", "meets_buyer_standard"),
+        ):
+            with self.subTest(until=until):
+                lane = outcome_lane({"records": [{
+                    "vendor_billed": "yes", "human_agent_participated": "no",
+                    "closed_at": closed, "customer_recontacted_at": after,
+                    "recontact_observed_until": until}]},
+                    "generic", self.contract)
+                line = lane["lines"][0]
+                self.assertEqual(line["outcome_verdict"], expected)
+                self.assertEqual(line["reasons"], [])
+                if expected == "unprovable":
+                    self.assertIn("recontact_observed_until",
+                                  line["missing_evidence"])
+                else:
+                    self.assertNotIn("missing_evidence", line)
+
+        # Exact boundary is inside the window; no coverage field needed to fail.
+        exact = outcome_lane({"records": [{
+            "vendor_billed": "yes", "human_agent_participated": "no",
+            "closed_at": closed, "customer_recontacted_at": "2026-08-04T10:00:00Z",
+            "recontact_observed_until": ""}]}, "generic", self.contract)
+        self.assertEqual(exact["lines"][0]["outcome_verdict"],
+                         "fails_buyer_standard")
 
     def test_boolean_alone_cannot_judge_a_contract_window(self):
         # The exported boolean is judged against the vendor's window, not ours.
@@ -121,19 +157,22 @@ class TestOutcomeLane(unittest.TestCase):
         end = "2026-08-04T10:00:00Z"
         short = "2026-08-04T09:59:59Z"
         closed = "2026-08-01T10:00:00Z"
-        for contact, until, expected in (
-            ("", short, "unprovable"),
-            ("", "invalid", "unprovable"),
-            ("", "2026-08-05", "unprovable"),
-            ("", end, "meets_buyer_standard"),
-            ("", "2026-08-04T12:30:00+02:00", "meets_buyer_standard"),
-            ("invalid", end, "unprovable"),
-            ("2026-08-01T09:59:59Z", "", "unprovable"),
-            ("2026-08-01T09:59:59Z", end, "unprovable"),
-            (closed, "", "unprovable"),
-            ("2026-08-01T12:00:00+02:00", end, "unprovable"),
-            (end, "", "fails_buyer_standard"),
-            ("2026-08-04T10:00:01Z", "", "meets_buyer_standard"),
+        for contact, until, expected, field in (
+            ("", short, "unprovable", "recontact_observed_until"),
+            ("", "invalid", "unprovable", "recontact_observed_until"),
+            ("", "2026-08-05", "unprovable", "recontact_observed_until"),
+            ("", end, "meets_buyer_standard", None),
+            ("", "2026-08-04T12:30:00+02:00", "meets_buyer_standard", None),
+            ("invalid", end, "unprovable", "customer_recontacted_at"),
+            ("2026-08-01T09:59:59Z", "", "unprovable", "customer_recontacted_at"),
+            ("2026-08-01T09:59:59Z", end, "unprovable", "customer_recontacted_at"),
+            (closed, "", "unprovable", "customer_recontacted_at"),
+            ("2026-08-01T12:00:00+02:00", end, "unprovable", "customer_recontacted_at"),
+            (end, "", "fails_buyer_standard", None),
+            ("2026-08-04T10:00:00.001Z", "", "unprovable", "recontact_observed_until"),
+            ("2026-08-04T10:00:00.001Z", "2026-08-02T10:00:00Z", "unprovable",
+             "recontact_observed_until"),
+            ("2026-08-04T10:00:00.001Z", end, "meets_buyer_standard", None),
         ):
             with self.subTest(contact=contact, until=until):
                 row = {"vendor_billed": "yes", "human_agent_participated": "no",
@@ -142,8 +181,7 @@ class TestOutcomeLane(unittest.TestCase):
                 lane = outcome_lane({"records": [row]}, "generic", self.contract)
                 line = lane["lines"][0]
                 self.assertEqual(line["outcome_verdict"], expected)
-                if expected == "unprovable":
-                    field = "customer_recontacted_at" if contact else "recontact_observed_until"
+                if field is not None:
                     self.assertIn(field, line["missing_evidence"])
 
     def test_human_takeover_fails_when_contract_disqualifies(self):
@@ -168,17 +206,23 @@ class TestOutcomeLane(unittest.TestCase):
         lane = self._lane([("C-1", "no", "yes", "no", "yes",
                             "2026-08-01T10:00:00Z", "2026-08-02T10:00:00Z"),
                            ("C-2", "no", "yes", "no", "yes",
-                            "2026-08-01T10:00:00Z", "2026-08-09T10:00:00Z")])
+                            "2026-08-01T10:00:00Z", "2026-08-09T10:00:00Z",
+                            "2026-08-04T10:00:00Z")])
         self.assertEqual(lane["at_risk_amount"], 0.99)
         self.assertEqual(lane["at_risk_note"], "not part of the claim")
         self.assertIn("not", lane["claim_rule"])
 
     def test_naive_timestamps_are_read_as_utc(self):
         # Naive local-looking timestamps parse; nine days later is outside
-        # the 72h window, so the line meets the standard.
+        # the 72h window, and naive coverage through +72h meets the standard.
         lane = self._lane([("C-1", "no", "yes", "no", "yes",
-                            "2026-08-01T10:00:00", "2026-08-10T10:00:00")])
+                            "2026-08-01T10:00:00", "2026-08-10T10:00:00",
+                            "2026-08-04T10:00:00")])
         self.assertEqual(lane["counts"]["meets_buyer_standard"], 1)
+        uncovered = self._lane([("C-2", "no", "yes", "no", "yes",
+                                 "2026-08-01T10:00:00", "2026-08-10T10:00:00",
+                                 "")])
+        self.assertEqual(uncovered["lines"][0]["outcome_verdict"], "unprovable")
 
     def test_unparseable_timestamp_is_unprovable(self):
         lane = self._lane([("C-1", "no", "yes", "no", "yes",

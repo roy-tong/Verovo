@@ -112,6 +112,17 @@ python3 conformance/runners/run_replay_digest.py     # replay 字节级成本保
 提交新 fixture：PR 附 events + expected + mapping（或 sidecar）三件套，
 runner 按上面四类守卫生成；claim boundary 由提交方声明、Verovo 复核。
 
+### 近期外部夹具索引（`conformance/external/`）
+
+部分近期夹具直接放在 `conformance/external/<name>/`（由 `healthcheck/tests/` 的 unittest 自动发现并在 CI 中运行）：
+
+- `recontact-ledger-001` — 72h 买方重开窗口两单样例（#166 / PR #173）。
+- `rksharma-ci-action-required-001` — CI `status: completed` 但 `conclusion: action_required`、`jobs: []` 不得误报测试通过的守卫（感谢 @rksharma-owg，PR #171 评论提出；合成数据，自带 `verify_ci.py`）。覆盖 `completed`+`success`+空 `jobs` 也不得判 PASS。
+- `codeburn-missing-cumulative-001` — [codeburn #1264](https://github.com/getagentseal/codeburn/pull/1264) 三层 `token_count` 去重独立合成 JSONL + `expected.json`（同内容重复 ×3→1 次；无累计但载荷不同 ×3→3 次；有限累计守卫；跨文件无累计身份不去重的边界明确保留），自带无需安装 Verovo 的 `check_expected.py`。语料背景见 `conformance/evidence/codex-rollout-topology/`。
+- `claude-hud-1h-cache-write-001` — [claude-hud #758](https://github.com/jarrodwatts/claude-hud/pull/758) 1 小时缓存写入按 2.0×（而非 1.25×）计价的独立合成转录与 `expected.json`，自带 Decimal `check_expected.py`。
+
+`conformance/proposals/` 只存放**提议评审中**的联合评审样本（例如 `pact-two-lane-001`，`status: proposed_for_joint_review`），**不是**已达成或已采纳的标准，也不代表外部项目作者认可。
+
 ## 语言无关性
 
 `conformance/vectors/*.json` 是语言无关契约：Go/Rust/TS 实现应对同一 vectors

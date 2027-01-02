@@ -425,7 +425,8 @@ def outcome_lane(export: Dict[str, Any], vendor_id: str,
     Verdicts per line: fails_buyer_standard / meets_buyer_standard /
     unprovable / not_reviewed (the vendor did not bill the line, so there is
     no vendor outcome to contest). Each failing or unevaluable criterion names
-    its reason. Absence of a recontact requires evidence of window coverage.
+    its reason. Passing the window, with or without a recontact, requires
+    continuous coverage evidence through the window end.
     """
     vendor = get_vendor(vendor_id)
     price = vendor.get("unit_price")
@@ -477,17 +478,22 @@ def outcome_lane(export: Dict[str, Any], vendor_id: str,
                 until = _parse_ts(rec.get("recontact_observed_until"))
                 if until is None:
                     missing.extend(["customer_recontacted_at", "recontact_observed_until"])
-                elif (until - closed).total_seconds() < window * 3600:
+                elif until < closed + datetime.timedelta(hours=window):
                     missing.append("recontact_observed_until")
             elif recontact is None or recontact <= closed:
                 # An invalid value or unresolved ordering is not an empty window.
                 missing.append("customer_recontacted_at")
             else:
-                delta = (recontact - closed).total_seconds() / 3600.0
-                if delta <= window:
+                coverage_end = closed + datetime.timedelta(hours=window)
+                if recontact <= coverage_end:
+                    delta = (recontact - closed).total_seconds() / 3600.0
                     reasons.append(
                         "customer recontacted %.1fh after close, inside the "
                         "contractual %dh window" % (delta, window))
+                else:
+                    until = _parse_ts(rec.get("recontact_observed_until"))
+                    if until is None or until < coverage_end:
+                        missing.append("recontact_observed_until")
 
         if reasons:
             fails += 1

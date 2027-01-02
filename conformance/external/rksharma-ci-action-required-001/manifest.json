@@ -1,0 +1,30 @@
+{
+  "fixture": "rksharma-ci-action-required-001",
+  "status": "synthetic_conformance_fixture",
+  "contributor_credit": "@rksharma-owg",
+  "reported_in": "https://github.com/roy-tong/Verovo/pull/171",
+  "source_run_url": "https://github.com/modelcontextprotocol/mcpb/actions/runs/52185015517",
+  "synthetic": true,
+  "files": [
+    {
+      "file": "records.json",
+      "sha256": "043ef79d98ac33246209f7d7b93e4c22f4e9fab140f8edca751082b86a1df93e",
+      "bytes": 2431
+    },
+    {
+      "file": "expected.json",
+      "sha256": "cbee568ea01271569dbccf917c87f9c7cee8bae339f69da89c0363d6890b43cf",
+      "bytes": 2466
+    },
+    {
+      "file": "README.md",
+      "sha256": "792c82f07ed0152a4d76bdbfe253518f8ba080bc350c347bf6125e2eeff682c9",
+      "bytes": 4698
+    },
+    {
+      "file": "verify_ci.py",
+      "sha256": "03ed5057ead0ae0633f78818fd6855848d7de6c89992eb21dc7e40dde78584eb",
+      "bytes": 5725
+    }
+  ]
+}
