@@ -12,7 +12,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   return {
   "_comment": "Verovo vendor billing rules — SINGLE SOURCE OF TRUTH. Read by the Python CLI (healthcheck/verovo_healthcheck/vendors.py) and by the browser-local recount (website/recount.js). A parity test in CI fails if the two disagree on the same fixture. Do not edit a consumer; edit this file.",
-  "_comment_optional": "customer_recontacted_at is the recontact TIMESTAMP. The within_window boolean is judged against the vendor's window; only the timestamp lets the outcome-standard lane judge a contractual window (e.g. 72h). Absent is fine — the lane then reads UNPROVABLE instead of guessing.",
+  "_comment_optional": "For the buyer's reopen window, customer_recontacted_at records the first confirmed same-issue recontact. With no such event, recontact_observed_until records continuous reviewed coverage from close. The within_window boolean belongs to the vendor's own window.",
   "canonical_columns": [
     "conversation_id",
     "opened_at",
@@ -83,6 +83,9 @@
       "conversation created at",
       "created time"
     ],
+    "recontact_observed_until": [
+      "recontact_observed_until"
+    ],
     "vendor_billed": [
       "vendor_billed",
       "billed",
@@ -93,6 +96,7 @@
   },
   "optional_columns": [
     "customer_recontacted_at",
+    "recontact_observed_until",
     "handoff_type"
   ],
   "prepare_hints": {
